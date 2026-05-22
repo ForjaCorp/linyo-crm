@@ -1,6 +1,6 @@
 # EPIC-01 — Auth, Workspaces e Permissões
 
-Status: `planned`  
+Status: `completed`  
 Prioridade: `critical`  
 Fase: MVP  
 Depende de: `EPIC-00 — Foundation`

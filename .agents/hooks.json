@@ -1,0 +1,122 @@
+{
+  "$schema": "https://antigravity.google/schema/hooks.json",
+  "version": 1,
+  "description": "Lightweight local guardrails for Linyo CRM agents. Hooks must not access production resources or run destructive commands.",
+  "hooks": {
+    "before_command": [
+      {
+        "name": "block-production-secrets-access",
+        "description": "Warn before commands that appear to access production env files or secrets.",
+        "match": {
+          "command_contains_any": [
+            ".env.production",
+            "PRODUCTION_DATABASE_URL",
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "R2_SECRET_ACCESS_KEY",
+            "EVOLUTION_API_KEY",
+            "VPS_SSH_KEY"
+          ]
+        },
+        "action": {
+          "type": "warn",
+          "message": "This command appears to reference production secrets or sensitive environment variables. Stop unless a human explicitly approved this."
+        }
+      },
+      {
+        "name": "block-destructive-database-commands",
+        "description": "Warn before destructive database commands.",
+        "match": {
+          "command_contains_any": [
+            " prisma migrate reset",
+            "prisma migrate reset",
+            "DROP DATABASE",
+            "DROP TABLE",
+            "TRUNCATE",
+            "DELETE FROM"
+          ]
+        },
+        "action": {
+          "type": "warn",
+          "message": "This command may be destructive. Confirm the target environment and get human approval before proceeding."
+        }
+      },
+      {
+        "name": "warn-production-ssh",
+        "description": "Warn before SSH commands that may target production.",
+        "match": {
+          "command_contains_any": [
+            "ssh ",
+            "scp ",
+            "rsync "
+          ]
+        },
+        "action": {
+          "type": "warn",
+          "message": "SSH/SCP/rsync can touch production infrastructure. MCP/agents must not access production. Continue only for local/dev with human approval."
+        }
+      }
+    ],
+    "after_file_edit": [
+      {
+        "name": "schema-prisma-reminder",
+        "description": "Remind to create migrations and update docs when Prisma schema changes.",
+        "match": {
+          "path_contains_any": [
+            "schema.prisma"
+          ]
+        },
+        "action": {
+          "type": "warn",
+          "message": "Prisma schema changed. Create a migration, update docs/product/03-data-model.md if needed, and run Prisma validation."
+        }
+      },
+      {
+        "name": "product-docs-reminder",
+        "description": "Remind to keep product docs aligned when product behavior changes.",
+        "match": {
+          "path_contains_any": [
+            "apps/api",
+            "apps/web",
+            "apps/worker",
+            "packages/shared"
+          ]
+        },
+        "action": {
+          "type": "warn",
+          "message": "Code changed. If product behavior changed, update docs/product business rules, data model or critical flows."
+        }
+      },
+      {
+        "name": "agent-docs-reminder",
+        "description": "Remind to avoid oversized or duplicated agent instructions.",
+        "match": {
+          "path_contains_any": [
+            ".agents/"
+          ]
+        },
+        "action": {
+          "type": "warn",
+          "message": "Agent config changed. Keep instructions concise, avoid duplicating full docs, and preserve context efficiency."
+        }
+      }
+    ],
+    "before_finish": [
+      {
+        "name": "quality-check-reminder",
+        "description": "Remind agents to run quality checks before finishing implementation tasks.",
+        "action": {
+          "type": "warn",
+          "message": "Before finishing, run relevant checks when available: pnpm check, pnpm typecheck, pnpm test, pnpm build. If unavailable, state why."
+        }
+      },
+      {
+        "name": "final-report-reminder",
+        "description": "Remind agents to report changes clearly.",
+        "action": {
+          "type": "warn",
+          "message": "Final response should include: Done, Files changed, Checks run, Docs updated, Notes/risks."
+        }
+      }
+    ]
+  }
+}

@@ -18,5 +18,8 @@
   "packageManager": "pnpm@10.32.1",
   "engines": {
     "node": ">=24.14.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "prisma", "@swc/core"]
   }
 }

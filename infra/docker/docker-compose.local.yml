@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: linyo-postgres-local
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: linyo_crm
+    ports:
+      - "5432:5432"
+    volumes:
+      - linyo_postgres_data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d
+    networks:
+      - linyo-network-local
+
+  redis:
+    image: redis:7-alpine
+    container_name: linyo-redis-local
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - linyo_redis_data:/data
+    networks:
+      - linyo-network-local
+
+  evolution-api:
+    image: atendare/evolution-api:v2.1.1
+    container_name: linyo-evolution-local
+    restart: always
+    environment:
+      # Base configurations
+      PORT: 8080
+      AUTHENTICATION_TYPE: apikey
+      AUTHENTICATION_API_KEY: your-evolution-api-key
+      
+      # Redis connection for caching
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: "redis://redis:6379"
+      
+      # Database connection (SQLite/Memory is perfect for lightweight dev setup)
+      DATABASE_ENABLED: "false"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redis
+    networks:
+      - linyo-network-local
+
+volumes:
+  linyo_postgres_data:
+    driver: local
+  linyo_redis_data:
+    driver: local
+
+networks:
+  linyo-network-local:
+    driver: bridge

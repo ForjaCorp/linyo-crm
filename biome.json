@@ -9,6 +9,18 @@
       "recommended": true
     }
   },
+  "overrides": [
+    {
+      "include": ["apps/api/**/*.ts", "apps/worker/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportType": "off"
+          }
+        }
+      }
+    }
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

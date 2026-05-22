@@ -1,0 +1,10 @@
+{
+  "name": "@linyo/database",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "echo 'No build script needed yet'"
+  }
+}

@@ -44,11 +44,7 @@
         "name": "warn-production-ssh",
         "description": "Warn before SSH commands that may target production.",
         "match": {
-          "command_contains_any": [
-            "ssh ",
-            "scp ",
-            "rsync "
-          ]
+          "command_contains_any": ["ssh ", "scp ", "rsync "]
         },
         "action": {
           "type": "warn",
@@ -61,9 +57,7 @@
         "name": "schema-prisma-reminder",
         "description": "Remind to create migrations and update docs when Prisma schema changes.",
         "match": {
-          "path_contains_any": [
-            "schema.prisma"
-          ]
+          "path_contains_any": ["schema.prisma"]
         },
         "action": {
           "type": "warn",
@@ -74,12 +68,7 @@
         "name": "product-docs-reminder",
         "description": "Remind to keep product docs aligned when product behavior changes.",
         "match": {
-          "path_contains_any": [
-            "apps/api",
-            "apps/web",
-            "apps/worker",
-            "packages/shared"
-          ]
+          "path_contains_any": ["apps/api", "apps/web", "apps/worker", "packages/shared"]
         },
         "action": {
           "type": "warn",
@@ -90,9 +79,7 @@
         "name": "agent-docs-reminder",
         "description": "Remind to avoid oversized or duplicated agent instructions.",
         "match": {
-          "path_contains_any": [
-            ".agents/"
-          ]
+          "path_contains_any": [".agents/"]
         },
         "action": {
           "type": "warn",

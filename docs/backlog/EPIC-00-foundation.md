@@ -2,7 +2,7 @@
 
 Produto: **Linyo**
 Repositório: **linyo-crm**
-Status: `planned`
+Status: Concluído parcialmente (Fundação de Engenharia entregue; Integrações externas adiadas para épicos específicos)
 Tipo: Fundação técnica
 Prioridade: Máxima
 
@@ -189,7 +189,49 @@ linyo-crm/
 
 # 5. Tarefas
 
+## Status de Implementação das Tarefas
+
+Abaixo está o status atual de cada tarefa definida para a fundação técnica do projeto (EPIC-00):
+
+| ID | Tarefa | Status | Observação / Justificativa |
+|---|---|---|---|
+| **0.1** | Criar repositório privado `linyo-crm` | `Concluído` | Repositório criado e configurado como privado. |
+| **0.2** | Criar arquivos seed do projeto | `Concluído` | Estrutura de pastas `docs/` e arquivos base criados. |
+| **0.3** | Criar `README.md` | `Concluído` | README com descrição geral e stack configurado. |
+| **0.4** | Criar `AGENTS.md` | `Concluído` | Arquivo contendo regras inegociáveis para os agentes. |
+| **0.5** | Criar rules do Antigravity | `Concluído` | Regras em `.agents/rules/` configuradas. |
+| **0.6** | Criar skills do Antigravity | `Concluído` | Skills em `.agents/skills/` documentadas. |
+| **0.7** | Criar workflows do Antigravity | `Concluído` | Workflows em `.agents/workflows/` estruturados. |
+| **0.8** | Criar `hooks.json` do Antigravity | `Concluído` | Hooks de segurança e linter configurados. |
+| **0.9** | Documentar MCPs locais recomendados | `Concluído` | Criada documentação em `docs/engineering/03-mcp-setup.md`. |
+| **0.10** | Inicializar `pnpm` workspace | `Concluído` | Workspace do monorepo inicializado e testado. |
+| **0.11** | Configurar Turborepo | `Concluído` | Pipelines e turbo.json configurados. |
+| **0.12** | Criar apps base | `Concluído` | Criados apps `web`, `api`, `worker` e `docs`. |
+| **0.13** | Criar pacotes internos | `Concluído` | Estrutura de `database`, `shared`, `config` e `ui` criada. |
+| **0.14** | Configurar Biome | `Concluído` | Configuração global e overrides do Biome ativos. |
+| **0.15** | Configurar TypeScript compartilhado | `Concluído` | tsconfig estendidos e compartilhados. |
+| **0.16** | Configurar Git hooks locais | `Concluído` | Husky + lint-staged configurados e ativos. |
+| **0.17** | Configurar Conventional Commits e commitlint | `Concluído` | commitlint configurado para validar mensagens de commit. |
+| **0.18** | Configurar versionamento e Release Please | `Concluído` | Versão única na raiz configurada com manifest. |
+| **0.19** | Criar documentação de versionamento | `Concluído` | Documentação em `docs/engineering/05-versioning-and-releases.md`. |
+| **0.20** | Configurar CI no GitHub Actions | `Concluído` | Pipeline de CI configurado em `.github/workflows/ci.yml`. |
+| **0.21** | Configurar Docker Compose local | `Concluído` | Ambiente local com isolamento de databases pronto. |
+| **0.22** | Configurar Postgres local | `Concluído` | Banco `linyo_crm` e banco `evolution` isolados no Compose. |
+| **0.23** | Configurar Redis local | `Concluído` | Banco de cache Redis operando em container. |
+| **0.24** | Inicializar Prisma | `Concluído` | Modelos mínimos (`User`, `Workspace`, `WorkspaceMember`) migrados. |
+| **0.25** | Configurar Supabase Auth para dev | `Pendente (Adiado)` | Adiado para o **EPIC-01** (Auth, Workspaces e Permissões). |
+| **0.26** | Configurar Cloudflare R2 dev | `Pendente (Adiado)` | Adiado para a fase de integração de mídia e arquivos. |
+| **0.27** | Configurar Evolution API local | `Concluído` | Evolution rodando no Docker Compose com DB independente. |
+| **0.28** | Criar camada inicial `WhatsAppProvider` | `Pendente (Adiado)` | Adiado para a implementação real de WhatsApp no CRM. |
+| **0.29** | Criar setup de testes | `Concluído` | Vitest configurado com compilação SWC para NestJS. |
+| **0.30** | Criar portal de documentação do usuário | `Pendente (Adiado)` | Nextra scaffold configurado; conteúdo completo pós-MVP. |
+| **0.31** | Criar documentação de ambientes | `Concluído` | Criada documentação em `docs/engineering/02-environments.md`. |
+| **0.32** | Criar `.env.example` | `Concluído` | .env.example preenchido com variáveis do monorepo. |
+| **0.33** | Criar workflow de release | `Concluído` | Integrado via GitHub Actions + Release Please. |
+| **0.34** | Criar checklist de segurança inicial | `Concluído` | Incluído nas diretrizes e regras globais de segurança. |
+
 ---
+
 
 ## 0.1 — Criar repositório privado `linyo-crm`
 

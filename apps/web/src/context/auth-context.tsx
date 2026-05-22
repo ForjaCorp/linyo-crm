@@ -50,29 +50,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Helper function to call the backend API with the active token and workspace header
-  const apiFetch = async (path: string, options: RequestInit = {}): Promise<Response> => {
-    const currentSession = session || (await supabase.auth.getSession()).data.session;
-    const headers = new Headers(options.headers || {});
+  // Helper function to call the backend API with a fresh token on every call.
+  // Always fetches from Supabase storage instead of relying on React state,
+  // which can be stale at call time (e.g. on the first render after login).
+  const apiFetch = useCallback(
+    async (path: string, options: RequestInit = {}): Promise<Response> => {
+      const { data } = await supabase.auth.getSession();
+      const freshSession = data.session;
 
-    if (currentSession?.access_token) {
-      headers.set("Authorization", `Bearer ${currentSession.access_token}`);
-    }
+      const headers = new Headers(options.headers || {});
 
-    if (activeWorkspace?.id) {
-      headers.set("x-workspace-id", activeWorkspace.id);
-    }
+      if (freshSession?.access_token) {
+        headers.set("Authorization", `Bearer ${freshSession.access_token}`);
+      } else {
+        console.warn("[apiFetch] No active session found when calling", path);
+      }
 
-    // Default headers
-    if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
-      headers.set("Content-Type", "application/json");
-    }
+      if (activeWorkspace?.id) {
+        headers.set("x-workspace-id", activeWorkspace.id);
+      }
 
-    return fetch(`${API_URL}${path}`, {
-      ...options,
-      headers,
-    });
-  };
+      if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
+        headers.set("Content-Type", "application/json");
+      }
+
+      return fetch(`${API_URL}${path}`, {
+        ...options,
+        headers,
+      });
+    },
+    [activeWorkspace],
+  );
 
   const refreshWorkspaces = async () => {
     if (!session) return;

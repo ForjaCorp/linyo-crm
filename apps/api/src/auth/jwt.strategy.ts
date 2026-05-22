@@ -47,6 +47,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       const user = await this.authService.validateOrCreateUser(payload);
       return user;
     } catch (error) {
+      // Log the real cause in development so we can diagnose without exposing details to the client.
+      if (process.env.NODE_ENV !== "production") {
+        console.error("[JwtStrategy] validateOrCreateUser failed:", error);
+      }
       throw new UnauthorizedException("User verification failed");
     }
   }

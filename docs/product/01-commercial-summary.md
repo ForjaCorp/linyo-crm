@@ -1,388 +1,388 @@
-# Linyo — Commercial Summary
+# Linyo — Resumo Comercial
 
 Status: `draft`  
-Audience: marketing, sales, product and leadership  
-Product name: **Linyo**  
-Repository: `linyo-crm`
+Público: marketing, vendas, produto e liderança  
+Produto: **Linyo**  
+Repositório: `linyo-crm`
 
 ---
 
-## 1. What Linyo is
+## 1. O que é o Linyo
 
-**Linyo** is a simple CRM for teams that sell through WhatsApp.
+**Linyo** é um CRM simples para equipes que vendem pelo WhatsApp.
 
-It helps small and medium-sized businesses centralize conversations, organize leads in a visual pipeline, track commercial opportunities and connect simple automations without adopting a complex, expensive or dollar-priced CRM.
+Ele ajuda pequenos e médios negócios a centralizar conversas, organizar leads em um funil visual, acompanhar oportunidades comerciais e conectar automações simples sem precisar adotar um CRM caro, complexo ou cobrado em dólar.
 
-Core positioning:
+Posicionamento central:
 
-> Linyo is the easy CRM for teams that sell through WhatsApp.
-
----
-
-## 2. The problem
-
-Many small businesses already sell through WhatsApp, but their operation is usually messy.
-
-Common problems:
-
-- leads get lost in conversations;
-- sellers forget follow-ups;
-- managers do not know who is handling each lead;
-- leads from paid traffic are not organized properly;
-- campaign performance is hard to connect with sales;
-- conversations, notes and opportunities are spread across people and devices;
-- traditional CRMs are too expensive, too complex or require long onboarding;
-- many CRM tools are priced in dollars and do not fit the reality of smaller Brazilian businesses.
-
-The main pain is not the lack of a CRM with hundreds of features.
-
-The main pain is:
-
-> The business already sells through WhatsApp, but lacks a simple operating system to organize leads, conversations and sales.
+> Linyo é o CRM fácil para equipes que vendem pelo WhatsApp.
 
 ---
 
-## 3. Target audience
+## 2. O problema
 
-Initial target users:
+Muitos pequenos negócios já vendem pelo WhatsApp, mas a operação costuma ser bagunçada.
 
-- small commercial teams;
-- small and medium businesses;
-- businesses that use WhatsApp as their main sales channel;
-- businesses investing in paid traffic;
-- agencies managing leads for clients;
-- education businesses, courses and infoproducts;
-- clinics and healthcare-related businesses;
-- real estate operations;
-- service providers;
-- local businesses with sales teams.
+Problemas comuns:
 
-The ideal customer does not want a heavy CRM implementation.
+- leads se perdem nas conversas;
+- vendedores esquecem follow-ups;
+- gestores não sabem quem está atendendo cada lead;
+- leads de tráfego pago não são organizados corretamente;
+- é difícil conectar campanhas com vendas;
+- conversas, anotações e oportunidades ficam espalhadas entre pessoas e aparelhos;
+- CRMs tradicionais são caros, complexos ou exigem implantação longa;
+- muitas ferramentas são cobradas em dólar e não se encaixam na realidade de pequenos negócios brasileiros.
 
-They want something that:
+A dor principal não é a falta de um CRM com centenas de funcionalidades.
 
-- is easy to understand;
-- is fast to start using;
-- works close to how they already sell;
-- helps avoid losing leads;
-- gives managers visibility;
-- has accessible pricing;
-- does not require a highly structured sales team.
+A dor principal é:
+
+> O negócio já vende pelo WhatsApp, mas não tem uma operação simples para organizar leads, conversas e vendas.
 
 ---
 
-## 4. Product thesis
+## 3. Público-alvo
 
-Small businesses do not need a giant CRM at first.
+Usuários iniciais:
 
-They need a simple tool that organizes the channel where the sale already happens: **WhatsApp**.
+- pequenos times comerciais;
+- pequenos e médios negócios;
+- negócios que usam WhatsApp como principal canal de venda;
+- negócios que investem em tráfego pago;
+- agências que gerenciam leads para clientes;
+- negócios de educação, cursos e infoprodutos;
+- clínicas e negócios relacionados à saúde;
+- operações imobiliárias;
+- prestadores de serviço;
+- negócios locais com equipe comercial.
 
-Linyo combines:
+O cliente ideal não quer uma implantação pesada de CRM.
+
+Ele quer algo que:
+
+- seja fácil de entender;
+- seja rápido de começar a usar;
+- funcione próximo do jeito que ele já vende;
+- ajude a parar de perder leads;
+- dê visibilidade para o gestor;
+- tenha preço acessível;
+- não exija uma equipe comercial altamente estruturada.
+
+---
+
+## 4. Tese do produto
+
+Pequenos negócios não precisam, no início, de um CRM gigante.
+
+Eles precisam de uma ferramenta simples que organize o canal onde a venda já acontece: **WhatsApp**.
+
+O Linyo combina:
 
 ```txt
-WhatsApp inbox
-Lead and contact management
-Commercial pipeline
-Conversation history
-Simple automations
-Lead source tracking
-Basic reporting
+Inbox de WhatsApp
+Gestão de contatos e leads
+Funil comercial
+Histórico de conversas
+Automações simples
+Rastreamento de origem dos leads
+Relatórios básicos
 ```
 
-The value is not in having every possible CRM feature.
+O valor não está em ter todas as funcionalidades possíveis de um CRM.
 
-The value is in making the daily sales operation clearer, faster and harder to mess up.
-
----
-
-## 5. MVP positioning
-
-The MVP should be positioned as:
-
-> A simple CRM with WhatsApp inbox, visual pipeline and easy integrations for teams that want to stop losing leads.
-
-Alternative positioning lines:
-
-> Organize your WhatsApp leads in one simple CRM.
-
-> Stop losing leads in WhatsApp conversations.
-
-> Turn WhatsApp into an organized sales operation.
-
-> Less spreadsheet, less chaos, more sales follow-up.
+O valor está em tornar a operação comercial diária mais clara, rápida e menos sujeita a erros.
 
 ---
 
-## 6. Main MVP features
+## 5. Posicionamento do MVP
 
-The MVP includes:
+O MVP deve ser posicionado como:
+
+> Um CRM simples com inbox de WhatsApp, funil visual e integrações fáceis para equipes que querem parar de perder leads.
+
+Variações possíveis:
+
+> Organize seus leads do WhatsApp em um CRM simples.
+
+> Pare de perder leads nas conversas do WhatsApp.
+
+> Transforme o WhatsApp em uma operação comercial organizada.
+
+> Menos planilha, menos bagunça, mais follow-up de vendas.
+
+---
+
+## 6. Principais recursos do MVP
+
+O MVP includes:
 
 ```txt
 WhatsApp via QR Code
-Inbox for conversations
-Contacts
-Deals/opportunities
-Visual pipeline
-Manual lead creation
-Spreadsheet lead import
-Incoming webhooks
-Outgoing webhooks
-Lead source and campaign tracking
-Timeline/history
-Tasks
-Notes
+Inbox de conversas
+Contatos
+Oportunidades/negócios
+Funil visual
+Criação manual de leads
+Importação de leads por planilha
+Webhooks de entrada
+Webhooks de saída
+Rastreamento de origem e campanha
+Timeline/histórico
+Tarefas
+Notas
 Tags
-Quick replies
-Basic dashboard
-User documentation
+Respostas rápidas
+Dashboard básico
+Documentação de usuário
 ```
 
-The MVP focuses on organizing the sales workflow, not on replacing every tool the business uses.
+O MVP foca em organizar o fluxo comercial, não em substituir todas as ferramentas que o negócio usa.
 
 ---
 
-## 7. What the MVP is not
+## 7. O que o MVP não é
 
-The MVP should not be positioned as:
+O MVP não deve ser posicionado como:
 
 ```txt
-A mass messaging tool
-A spam tool
-A complete chatbot platform
-An enterprise CRM
-An omnichannel platform
-A full marketing automation suite
-A Salesforce/HubSpot replacement
-An official WhatsApp API solution
+Ferramenta de disparo em massa
+Ferramenta de spam
+Plataforma completa de chatbot
+CRM enterprise
+Plataforma omnichannel
+Suite completa de automação de marketing
+Substituto completo de Salesforce/HubSpot
+Solução oficial de WhatsApp API
 ```
 
-Important product boundary:
+Limite importante de produto:
 
-> Linyo is not a tool for mass WhatsApp blasts. It is a CRM to organize conversations, leads and sales follow-up.
-
----
-
-## 8. Core benefits by persona
-
-### 8.1 Seller
-
-For sellers, Linyo helps answer:
-
-* Who do I need to respond to?
-* Which leads are mine?
-* What stage is this opportunity in?
-* What was already said to this contact?
-* What is the next step?
-
-Seller value proposition:
-
-> Know who needs attention and move leads forward without losing context.
-
-Benefits:
-
-* fewer forgotten leads;
-* organized conversations;
-* contact history in one place;
-* quick replies;
-* clear pipeline stage;
-* easier handoff between team members.
+> Linyo não é uma ferramenta para disparos em massa no WhatsApp. É um CRM para organizar conversas, leads e follow-up comercial.
 
 ---
 
-### 8.2 Manager
+## 8. Benefícios por persona
 
-For managers, Linyo helps answer:
+### 8.1 Vendedor
 
-* How many leads are open?
-* Who is handling each lead?
-* Which leads are stuck?
-* Which campaigns are generating opportunities?
-* How many sales were won or lost?
-* Why are deals being lost?
+Para vendedores, o Linyo ajuda a responder:
 
-Manager value proposition:
+* quem eu preciso responder?
+* quais leads são meus?
+* em que etapa está essa oportunidade?
+* o que já foi conversado com esse contato?
+* qual é o próximo passo?
 
-> See the real sales pipeline and manage the team without depending on messy spreadsheets.
+Proposta de valor para o vendedor:
 
-Benefits:
+> Saiba quem precisa de atenção e avance os leads sem perder contexto.
 
-* visibility into sales activity;
-* better lead distribution;
-* better follow-up control;
-* basic campaign and source insights;
-* lost reason analysis;
-* reduced operational chaos.
+Benefícios:
 
----
-
-### 8.3 Business owner
-
-For owners, Linyo helps answer:
-
-* Are we losing paid leads?
-* Is the team following up properly?
-* Which sources bring better opportunities?
-* Is WhatsApp sales chaos costing money?
-* Can we organize sales without buying an expensive CRM?
-
-Owner value proposition:
-
-> Stop losing money because WhatsApp sales are disorganized.
-
-Benefits:
-
-* more control over the sales operation;
-* better use of paid traffic leads;
-* accessible CRM option;
-* lower implementation friction;
-* more visibility into what is working.
+* menos leads esquecidos;
+* conversas organizadas;
+* histórico do contato em um só lugar;
+* respostas rápidas;
+* etapa do funil visível;
+* passagem de atendimento mais simples entre membros do time.
 
 ---
 
-## 9. Differentiators
+### 8.2 Gerente
 
-### 9.1 WhatsApp-first
+Para gerentes, o Linyo ajuda a responder:
 
-Linyo starts from the reality of the customer: sales already happen on WhatsApp.
+* quantos leads estão abertos?
+* quem está cuidando de cada lead?
+* quais leads estão parados?
+* quais campanhas estão gerando oportunidades?
+* quantas vendas foram ganhas ou perdidas?
+* por que os negócios estão sendo perdidos?
 
-The product does not force the business to adopt a complex CRM process before seeing value.
+Proposta de valor para o gerente:
 
-### 9.2 Simple CRM experience
+> Enxergue o funil real da operação comercial sem depender de planilhas bagunçadas.
 
-The product should be easy enough for a small team to understand quickly.
+Benefícios:
 
-The experience should prioritize:
+* visibilidade da atividade comercial;
+* melhor distribuição de leads;
+* mais controle de follow-up;
+* insights básicos de origem e campanha;
+* análise de motivos de perda;
+* redução da bagunça operacional.
+
+---
+
+### 8.3 Dono do negócio
+
+Para donos, o Linyo ajuda a responder:
+
+* estamos perdendo leads pagos?
+* o time está fazendo follow-up corretamente?
+* quais fontes trazem melhores oportunidades?
+* a bagunça no WhatsApp está custando dinheiro?
+* é possível organizar vendas sem contratar um CRM caro?
+
+Proposta de valor para o dono:
+
+> Pare de perder dinheiro porque as vendas pelo WhatsApp estão desorganizadas.
+
+Benefícios:
+
+* mais controle da operação comercial;
+* melhor aproveitamento dos leads de tráfego pago;
+* alternativa de CRM mais acessível;
+* menor fricção de implantação;
+* mais visibilidade sobre o que está funcionando.
+
+---
+
+## 9. Diferenciais
+
+### 9.1 WhatsApp em primeiro lugar
+
+O Linyo parte da realidade do cliente: a venda já acontece no WhatsApp.
+
+O produto não força o negócio a adotar um processo comercial complexo antes de perceber valor.
+
+### 9.2 Experiência simples de CRM
+
+O produto deve ser simples o suficiente para um time pequeno entender rapidamente.
+
+A experiência deve priorizar:
 
 * inbox;
-* pipeline;
-* contact history;
-* next action;
-* lead ownership.
+* funil;
+* histórico do contato;
+* próxima ação;
+* responsável pelo lead.
 
-### 9.3 Accessible for the Brazilian market
+### 9.3 Acessível para o mercado brasileiro
 
-Linyo should be positioned as more accessible and easier to adopt than dollar-priced or enterprise-oriented CRMs.
+O Linyo deve ser posicionado como uma opção mais acessível e fácil de adotar do que CRMs dolarizados ou voltados para empresas grandes.
 
-### 9.4 Automation without complexity
+### 9.4 Automação sem complexidade
 
-The MVP uses webhooks as the first automation mechanism.
+O MVP usa webhooks como primeiro mecanismo de automação.
 
-Commercially, this can be described as:
+Comercialmente, isso pode ser descrito como:
 
-> Connect your forms, landing pages, checkouts and automation tools to Linyo.
+> Conecte seus formulários, landing pages, checkouts e ferramentas de automação ao Linyo.
 
-### 9.5 Lead source visibility
+### 9.5 Visibilidade da origem dos leads
 
-Linyo should help users understand where leads came from, especially for paid traffic operations.
+O Linyo deve ajudar usuários a entender de onde os leads vieram, principalmente em operações com tráfego pago.
 
-The system should make source and campaign data useful through views, filters and reports, not by exposing technical fields to sellers.
-
----
-
-## 10. Messaging principles
-
-Use simple, direct language.
-
-Avoid overpromising.
-
-Avoid positioning Linyo as a mass messaging or spam platform.
-
-Prefer messages like:
-
-```txt
-Organize leads from WhatsApp.
-See your sales pipeline clearly.
-Know who is responsible for each lead.
-Stop losing paid traffic leads.
-Connect your forms and automations.
-Sell more with less operational chaos.
-```
-
-Avoid messages like:
-
-```txt
-Send thousands of WhatsApp messages.
-Automate all your sales.
-Replace your entire sales team.
-Guaranteed increase in sales.
-Never lose a lead again.
-Official WhatsApp API included.
-```
+O sistema deve transformar dados de origem e campanha em visualizações, filtros e relatórios úteis, sem jogar campos técnicos na frente dos vendedores.
 
 ---
 
-## 11. Possible headlines
+## 10. Princípios de mensagem
 
-### Direct
+Usar linguagem simples e direta.
 
-> The simple CRM for teams that sell through WhatsApp.
+Evitar prometer demais.
 
-### Pain-driven
+Evitar posicionar o Linyo como ferramenta de disparo em massa ou spam.
 
-> Stop losing leads in WhatsApp.
-
-### Operational
-
-> Turn WhatsApp into an organized sales operation.
-
-### Paid traffic angle
-
-> Organize and follow up with every lead from your campaigns.
-
-### Manager angle
-
-> See your WhatsApp sales pipeline without spreadsheets.
-
----
-
-## 12. Possible subheadlines
+Preferir mensagens como:
 
 ```txt
-Centralize conversations, organize leads in a visual pipeline and connect your automations without the complexity of traditional CRMs.
+Organize leads do WhatsApp.
+Veja seu funil de vendas com clareza.
+Saiba quem é responsável por cada lead.
+Pare de perder leads de tráfego pago.
+Conecte seus formulários e automações.
+Venda mais com menos bagunça operacional.
 ```
 
-```txt
-A simple CRM with WhatsApp inbox, pipeline and webhooks for small teams that need to sell more without complicating the operation.
-```
+Evitar mensagens como:
 
 ```txt
-Capture, organize and follow up with leads from WhatsApp, forms, campaigns and spreadsheets in one simple sales workspace.
+Envie milhares de mensagens no WhatsApp.
+Automatize todas as suas vendas.
+Substitua sua equipe comercial.
+Aumento garantido de vendas.
+Nunca mais perca um lead.
+API oficial do WhatsApp inclusa.
 ```
 
 ---
 
-## 13. Strategic product boundary
+## 11. Possíveis headlines
 
-The strongest commercial direction for Linyo is:
+### Direta
 
-> CRM operational simplicity for WhatsApp-based sales teams.
+> O CRM simples para equipes que vendem pelo WhatsApp.
 
-The weakest direction would be:
+### Focada na dor
 
-> Cheap WhatsApp blasting tool.
+> Pare de perder leads no WhatsApp.
 
-Linyo should compete on organization, visibility, simplicity and affordability — not on mass sending.
+### Operacional
+
+> Transforme o WhatsApp em uma operação comercial organizada.
+
+### Ângulo de tráfego pago
+
+> Organize e acompanhe todos os leads das suas campanhas.
+
+### Ângulo de gestão
+
+> Veja seu funil de vendas pelo WhatsApp sem depender de planilhas.
 
 ---
 
-## 14. MVP commercial promise
+## 12. Possíveis subheadlines
 
-Recommended MVP promise:
+```txt
+Centralize conversas, organize leads em um funil visual e conecte suas automações sem a complexidade dos CRMs tradicionais.
+```
 
-> Linyo helps your team organize WhatsApp conversations, manage leads in a visual pipeline and connect simple automations so fewer opportunities are lost.
+```txt
+Um CRM simples com inbox de WhatsApp, funil e webhooks para pequenos times que precisam vender mais sem complicar a operação.
+```
 
-This promise is strong, clear and realistic for the MVP.
+```txt
+Capture, organize e acompanhe leads vindos do WhatsApp, formulários, campanhas e planilhas em um único espaço comercial.
+```
 
 ---
 
-## 15. Open marketing questions
+## 13. Limite estratégico do produto
 
-Questions to validate with the marketing team:
+A direção comercial mais forte para o Linyo é:
 
-1. Should the primary angle be “WhatsApp CRM” or “stop losing leads”?
-2. Should the first ICP focus on paid traffic operations, small sales teams or agencies?
-3. Should the landing page emphasize affordability versus simplicity?
-4. Should QR Code WhatsApp connection be presented as a benefit or kept neutral?
-5. What level of transparency should we use around WhatsApp QR limitations?
-6. Should the product name be only `Linyo` or `Linyo CRM` in early messaging?
-7. Which market segment should be used in examples first: courses, clinics, real estate, services or agencies?
+> Simplicidade operacional de CRM para equipes que vendem pelo WhatsApp.
+
+A direção mais fraca seria:
+
+> Ferramenta barata de disparo no WhatsApp.
+
+O Linyo deve competir por organização, visibilidade, simplicidade e acessibilidade — não por disparo em massa.
+
+---
+
+## 14. Promessa comercial do MVP
+
+Promessa recomendada para o MVP:
+
+> O Linyo ajuda sua equipe a organizar conversas do WhatsApp, gerenciar leads em um funil visual e conectar automações simples para que menos oportunidades sejam perdidas.
+
+Essa promessa é forte, clara e realista para o MVP.
+
+---
+
+## 15. Perguntas abertas para marketing
+
+Perguntas para validar com o time de marketing:
+
+1. O ângulo principal deve ser “CRM para WhatsApp” ou “pare de perder leads”?
+2. O primeiro ICP deve focar em operações com tráfego pago, pequenos times comerciais ou agências?
+3. A landing page deve enfatizar mais preço acessível ou simplicidade?
+4. A conexão por QR Code deve aparecer como benefício ou ficar neutra?
+5. Qual nível de transparência devemos usar sobre limitações do WhatsApp via QR?
+6. O nome deve aparecer como `Linyo` ou `Linyo CRM` na comunicação inicial?
+7. Qual segmento deve ser usado primeiro nos exemplos: cursos, clínicas, imobiliárias, serviços ou agências?

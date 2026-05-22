@@ -1,0 +1,1888 @@
+# Linyo — Fluxos Críticos do MVP
+
+Status: `draft`  
+Produto: **Linyo**  
+Repositório: `linyo-crm`  
+Escopo: MVP
+
+---
+
+## 1. Objetivo deste documento
+
+Este documento descreve os principais fluxos operacionais do MVP do Linyo.
+
+Ele deve orientar:
+
+- implementação backend;
+- implementação frontend;
+- criação de testes;
+- modelagem de eventos;
+- definição de filas/jobs;
+- criação de timeline;
+- webhooks;
+- documentação de usuário.
+
+Antes de implementar qualquer fluxo abaixo, consultar também:
+
+```txt
+docs/product/02-business-rules.md
+docs/product/03-data-model.md
+docs/engineering/01-architecture.md
+```
+
+---
+
+## 2. Fluxos cobertos
+
+Fluxos críticos do MVP:
+
+```txt
+1. Criação manual de lead
+2. Importação de leads por planilha
+3. Lead entra via webhook
+4. Lead manda mensagem no WhatsApp
+5. Vendedor responde pelo inbox
+6. Lead muda de etapa no funil
+7. Lead entra novamente por outra campanha
+8. Venda é ganha ou perdida
+9. Webhook de saída dispara
+10. Número de WhatsApp desconecta
+```
+
+---
+
+# 3. Fluxo 1 — Criação manual de lead
+
+## 3.1 Objetivo
+
+Permitir que um usuário crie um lead manualmente.
+
+Casos comuns:
+
+```txt
+indicação
+evento
+ligação
+conversa presencial
+base antiga
+lead baixado manualmente de plataforma de anúncios
+lead recebido por canal ainda não integrado
+```
+
+Importante:
+
+> Lead criado manualmente não significa que a origem comercial dele é manual.
+
+Exemplo:
+
+```txt
+Método de entrada: manual
+Origem real: Meta Ads
+Campanha: Curso X - Maio
+```
+
+---
+
+## 3.2 Campos da interface
+
+Campos mínimos:
+
+```txt
+nome
+telefone
+email opcional
+origem do lead
+campanha opcional
+responsável
+etapa do funil
+tags
+observação
+```
+
+Campos avançados opcionais:
+
+```txt
+source_platform
+source_channel
+utm_source
+utm_medium
+utm_campaign
+utm_content
+utm_term
+campaign_id
+campaign_name
+adset_id
+adset_name
+adgroup_id
+adgroup_name
+ad_id
+ad_name
+creative_id
+creative_name
+form_id
+form_name
+gclid
+fbclid
+li_fat_id
+external_lead_id
+```
+
+Esses campos avançados devem ficar ocultos ou em área expandida.
+
+---
+
+## 3.3 Processo interno
+
+```txt
+1. Validar permissão do usuário.
+2. Validar workspace.
+3. Normalizar telefone.
+4. Buscar contato por workspace_id + phone_e164.
+5. Se contato não existir, criar contato.
+6. Se contato existir, atualizar apenas campos seguros.
+7. Criar lead_event com ingestion_method = manual.
+8. Verificar se contato tem oportunidade aberta no funil principal.
+9. Se não houver oportunidade aberta, criar oportunidade.
+10. Se houver oportunidade aberta, não duplicar; criar deal_touchpoint.
+11. Aplicar tags.
+12. Criar nota se houver observação.
+13. Criar timeline_events.
+14. Disparar outgoing webhooks relevantes, se configurados.
+15. Retornar contato, oportunidade e lead_event.
+```
+
+---
+
+## 3.4 Regras de contato
+
+### Telefone novo
+
+Criar contato.
+
+Preencher:
+
+```txt
+workspace_id
+name
+phone_e164
+email
+owner_id
+original_source
+last_source
+first_lead_event_id
+last_lead_event_id
+last_interaction_channel
+last_interaction_at
+```
+
+### Telefone existente
+
+Não criar duplicado.
+
+Regra padrão:
+
+```txt
+preencher campos vazios
+não sobrescrever campos preenchidos
+```
+
+Exemplo:
+
+- contato existente tem nome “João Silva”;
+- usuário digitou “João”;
+- manter “João Silva”.
+
+---
+
+## 3.5 Regras de oportunidade
+
+### Sem oportunidade aberta
+
+Criar oportunidade:
+
+```txt
+status = open
+pipeline_stage_id = etapa selecionada ou etapa padrão
+created_from_lead_event_id = lead_event criado
+first_touch_lead_event_id = lead_event criado
+last_touch_lead_event_id = lead_event criado
+```
+
+Criar `deal_touchpoint`:
+
+```txt
+touchpoint_type = created_from
+```
+
+### Com oportunidade aberta
+
+Não criar nova oportunidade.
+
+Criar `deal_touchpoint`:
+
+```txt
+touchpoint_type = reentry
+```
+
+Atualizar:
+
+```txt
+deals.last_touch_lead_event_id = novo lead_event
+contacts.last_lead_event_id = novo lead_event
+contacts.last_source = nova origem
+```
+
+---
+
+## 3.6 Timeline
+
+Eventos possíveis:
+
+```txt
+contact.created
+contact.updated
+lead_event.created
+deal.created
+deal.reentry
+tag.added
+note.created
+```
+
+Exemplo:
+
+```txt
+Lead criado manualmente por Maria.
+Origem: Meta Ads.
+Campanha: Curso X - Maio.
+```
+
+---
+
+## 3.7 Webhooks de saída
+
+Eventos possíveis:
+
+```txt
+contact.created
+contact.updated
+lead_event.created
+deal.created
+```
+
+---
+
+## 3.8 Critérios de aceite
+
+- Não cria contato duplicado com mesmo telefone no workspace.
+- Cria `lead_event` sempre que o lead manual é salvo.
+- Cria oportunidade apenas se não houver uma aberta.
+- Preserva origem real separada do método de entrada.
+- Gera timeline.
+- Não cria conversa automaticamente.
+
+---
+
+# 4. Fluxo 2 — Importação de leads por planilha
+
+## 4.1 Objetivo
+
+Permitir que usuários importem leads por planilha para alimentar o CRM.
+
+Casos comuns:
+
+```txt
+base antiga
+leads baixados do Meta Ads
+leads baixados do Google/LinkedIn
+lista de evento
+lista de indicação
+planilha de operação anterior
+```
+
+A importação por planilha serve para gestão comercial.
+
+> Não deve virar ferramenta de disparo em massa no MVP.
+
+---
+
+## 4.2 Formatos aceitos
+
+No MVP:
+
+```txt
+.csv
+.xlsx
+```
+
+---
+
+## 4.3 Modelo base da planilha
+
+Colunas recomendadas:
+
+```txt
+nome
+telefone
+email
+origem
+canal
+campanha
+anuncio
+responsavel_email
+etapa
+tags
+observacao
+produto_interesse
+```
+
+Colunas técnicas opcionais:
+
+```txt
+source_platform
+source_channel
+utm_source
+utm_medium
+utm_campaign
+utm_content
+utm_term
+campaign_id
+campaign_name
+adset_id
+adset_name
+adgroup_id
+adgroup_name
+ad_id
+ad_name
+creative_id
+creative_name
+form_id
+form_name
+gclid
+fbclid
+li_fat_id
+external_lead_id
+```
+
+Campo obrigatório:
+
+```txt
+telefone
+```
+
+---
+
+## 4.4 Processo interno
+
+```txt
+1. Usuário faz upload da planilha.
+2. Sistema cria import_job com status = uploaded.
+3. Arquivo é salvo em storage.
+4. Sistema lê a planilha.
+5. Sistema valida cabeçalhos e linhas.
+6. Sistema cria import_job_rows.
+7. Sistema mostra prévia da importação.
+8. Usuário confirma.
+9. Sistema altera import_job para processing.
+10. Worker processa linhas em background.
+11. Para cada linha válida, normaliza telefone.
+12. Busca ou cria contato.
+13. Cria lead_event com ingestion_method = spreadsheet_import.
+14. Cria oportunidade ou touchpoint.
+15. Aplica tags.
+16. Cria nota, se houver observação.
+17. Atualiza contadores do import_job.
+18. Ao finalizar, status = completed ou failed.
+19. Interface mostra resultado.
+```
+
+---
+
+## 4.5 Prévia antes de importar
+
+Antes de confirmar, mostrar:
+
+```txt
+total de linhas
+novos contatos
+contatos já existentes
+linhas duplicadas
+linhas com erro
+linhas válidas
+```
+
+Exemplo:
+
+```txt
+Total de linhas: 500
+Novos contatos: 320
+Contatos existentes: 140
+Linhas duplicadas: 10
+Linhas com erro: 30
+```
+
+---
+
+## 4.6 Validações
+
+Validar:
+
+```txt
+telefone existe?
+telefone pode ser normalizado?
+telefone já existe no CRM?
+telefone se repete na própria planilha?
+responsavel_email existe no workspace?
+etapa existe no pipeline?
+tags estão em formato válido?
+source_platform é reconhecida?
+```
+
+---
+
+## 4.7 Duplicidade
+
+### Telefone novo
+
+```txt
+criar contato
+criar lead_event
+criar oportunidade
+aplicar tags
+criar nota, se houver
+```
+
+### Telefone existente no CRM
+
+```txt
+não criar contato duplicado
+criar novo lead_event
+atualizar last_source
+atualizar last_lead_event_id
+anexar à oportunidade aberta, se existir
+criar nova oportunidade apenas se não houver aberta
+```
+
+### Telefone duplicado na própria planilha
+
+No MVP:
+
+```txt
+processar primeira ocorrência
+marcar ocorrências seguintes como duplicate ou ignored
+```
+
+---
+
+## 4.8 Atualização segura
+
+Por padrão:
+
+```txt
+preencher campos vazios
+não sobrescrever campos preenchidos
+```
+
+Configuração futura:
+
+```txt
+permitir sobrescrever dados existentes
+```
+
+Fora do MVP, salvo se for simples.
+
+---
+
+## 4.9 Mensagens após importação
+
+Não permitir:
+
+```txt
+importar planilha → enviar mensagem automática para todos
+```
+
+Permitido:
+
+```txt
+importar planilha → criar contatos
+importar planilha → criar oportunidades
+importar planilha → aplicar tags
+importar planilha → atribuir responsáveis
+importar planilha → criar tarefas
+```
+
+---
+
+## 4.10 Timeline
+
+Eventos possíveis:
+
+```txt
+contact.created
+contact.updated
+lead_event.created
+deal.created
+deal.reentry
+tag.added
+note.created
+import.completed
+```
+
+---
+
+## 4.11 Critérios de aceite
+
+- Importação não trava request principal.
+- Importação gera job e linhas rastreáveis.
+- Usuário vê prévia antes de confirmar.
+- Linhas com erro são identificadas.
+- Telefone é obrigatório.
+- Não cria contatos duplicados.
+- Cria lead_events para linhas válidas.
+- Não dispara mensagens em massa.
+
+---
+
+# 5. Fluxo 3 — Lead entra via webhook
+
+## 5.1 Objetivo
+
+Permitir que ferramentas externas enviem leads para o Linyo.
+
+Exemplos:
+
+```txt
+Make
+n8n
+landing page
+formulário próprio
+checkout
+Typeform
+RD Station
+Google Sheets
+Meta Lead Ads via automação
+sistema próprio
+```
+
+---
+
+## 5.2 Payload recomendado
+
+Payload simples:
+
+```json
+{
+  "name": "João Silva",
+  "phone": "+5582999999999",
+  "email": "joao@email.com",
+  "source_platform": "meta_ads",
+  "source_channel": "paid_social",
+  "campaign_name": "Curso X - Maio",
+  "tags": ["curso-x", "lead-quente"],
+  "custom_fields": {
+    "produto_interesse": "Curso X",
+    "temperatura": "quente"
+  }
+}
+```
+
+Payload completo opcional:
+
+```json
+{
+  "name": "João Silva",
+  "phone": "+5582999999999",
+  "email": "joao@email.com",
+
+  "source_platform": "meta_ads",
+  "source_channel": "paid_social",
+
+  "utm_source": "meta",
+  "utm_medium": "paid_social",
+  "utm_campaign": "curso_x_maio",
+  "utm_content": "criativo_03",
+  "utm_term": "curso online",
+
+  "campaign_id": "123",
+  "campaign_name": "Curso X - Maio",
+  "adset_id": "456",
+  "adset_name": "Lookalike",
+  "ad_id": "789",
+  "ad_name": "Criativo 03",
+
+  "external_lead_id": "META_LEAD_123",
+  "form_id": "FORM_456",
+  "form_name": "Formulário Curso X",
+
+  "owner_email": "vendedor@empresa.com",
+  "stage": "Novo lead",
+  "tags": ["meta", "curso-x"],
+
+  "custom_fields": {
+    "produto_interesse": "Curso X",
+    "cidade": "Maceió"
+  }
+}
+```
+
+---
+
+## 5.3 Processo interno
+
+```txt
+1. Autenticar chamada pelo token do workspace.
+2. Criar incoming_webhook_log com status = received.
+3. Validar payload.
+4. Normalizar telefone.
+5. Buscar contato por workspace_id + phone_e164.
+6. Criar ou atualizar contato.
+7. Criar lead_event com ingestion_method = webhook.
+8. Verificar oportunidade aberta.
+9. Criar oportunidade ou registrar touchpoint.
+10. Aplicar tags.
+11. Salvar campos personalizados.
+12. Criar nota, se enviada.
+13. Criar timeline_events.
+14. Disparar outgoing webhooks, se configurados.
+15. Atualizar incoming_webhook_log como processed ou failed.
+16. Retornar resposta clara.
+```
+
+---
+
+## 5.4 Regras importantes
+
+Webhook é método de entrada, não origem real.
+
+Exemplo:
+
+```txt
+ingestion_method = webhook
+source_platform = meta_ads
+source_channel = paid_social
+campaign_name = Curso X - Maio
+```
+
+Regra:
+
+> Todo webhook válido deve criar `lead_event`.
+
+---
+
+## 5.5 Responsável
+
+Se payload vier com `owner_email`:
+
+```txt
+buscar usuário no workspace
+se ativo, atribuir
+se não existir, ignorar ou mandar para fila geral
+```
+
+Se não vier responsável:
+
+```txt
+usar regra de distribuição do workspace
+```
+
+No MVP, opções simples:
+
+```txt
+sem distribuição automática
+usuário fixo
+rodízio entre vendedores ativos
+```
+
+Distribuição avançada fica para pós-MVP.
+
+---
+
+## 5.6 Respostas da API
+
+Contato novo:
+
+```json
+{
+  "success": true,
+  "result": "created",
+  "contact_id": "uuid",
+  "deal_id": "uuid",
+  "lead_event_id": "uuid"
+}
+```
+
+Contato existente:
+
+```json
+{
+  "success": true,
+  "result": "updated_existing_contact",
+  "contact_id": "uuid",
+  "deal_id": "uuid",
+  "lead_event_id": "uuid"
+}
+```
+
+Erro:
+
+```json
+{
+  "success": false,
+  "error": "invalid_phone",
+  "message": "Telefone ausente ou inválido."
+}
+```
+
+---
+
+## 5.7 Timeline
+
+Eventos possíveis:
+
+```txt
+webhook.received
+contact.created
+contact.updated
+lead_event.created
+deal.created
+deal.reentry
+tag.added
+note.created
+```
+
+---
+
+## 5.8 Critérios de aceite
+
+- Token autentica workspace.
+- Payload inválido retorna erro claro.
+- Telefone é normalizado.
+- Contato não é duplicado.
+- Lead_event é sempre criado para webhook válido.
+- Oportunidade aberta não é duplicada.
+- Webhook recebido gera log.
+- Falha não fica invisível.
+
+---
+
+# 6. Fluxo 4 — Lead manda mensagem no WhatsApp
+
+## 6.1 Objetivo
+
+Quando alguém manda mensagem para o número conectado, o Linyo deve criar ou atualizar:
+
+```txt
+contato
+conversa
+mensagem
+lead_event, quando aplicável
+oportunidade, quando aplicável
+timeline
+```
+
+---
+
+## 6.2 Evento recebido da Evolution
+
+Exemplo conceitual:
+
+```json
+{
+  "instance_id": "evolution_instance_123",
+  "from": "+5582999999999",
+  "push_name": "João Silva",
+  "message_id": "ABC123",
+  "message_type": "text",
+  "text": "Oi, quero saber mais sobre o curso",
+  "timestamp": "2026-05-21T15:20:00Z"
+}
+```
+
+---
+
+## 6.3 Processo interno
+
+```txt
+1. Receber webhook/evento da Evolution.
+2. Identificar whatsapp_account pelo provider_instance_id.
+3. Validar workspace.
+4. Normalizar telefone do remetente.
+5. Buscar contato por workspace_id + phone_e164.
+6. Se contato não existir, criar contato.
+7. Se contato existir, atualizar última interação.
+8. Criar lead_event se for contato novo ou reentrada relevante.
+9. Buscar ou criar conversa.
+10. Salvar mensagem inbound.
+11. Atualizar last_message_at da conversa.
+12. Atualizar last_inbound_message_at.
+13. Incrementar unread_count.
+14. Reabrir conversa se estava resolved/archived/waiting_contact.
+15. Criar oportunidade se não houver aberta.
+16. Vincular conversa ao deal aberto, se aplicável.
+17. Criar timeline_events.
+18. Disparar outgoing webhook message.received, se configurado.
+19. Notificar frontend via WebSocket.
+```
+
+---
+
+## 6.4 Criação de contato
+
+Se contato não existir:
+
+```txt
+criar contato
+name = push_name ou telefone
+phone_e164 = telefone normalizado
+original_source = whatsapp
+last_source = whatsapp
+last_interaction_channel = whatsapp
+last_interaction_at = now
+```
+
+Criar lead_event:
+
+```txt
+ingestion_method = whatsapp_message
+source_platform = whatsapp
+source_channel = whatsapp
+event_type = whatsapp_first_message
+```
+
+---
+
+## 6.5 Contato existente
+
+Se contato já existir:
+
+```txt
+não sobrescrever nome bom com push_name genérico
+atualizar last_interaction_channel = whatsapp
+atualizar last_interaction_at = now
+```
+
+Importante:
+
+> Mensagem recebida no WhatsApp não deve necessariamente trocar a origem comercial do lead.
+
+Exemplo:
+
+- lead veio de Meta Ads;
+- depois respondeu no WhatsApp.
+
+Origem comercial continua Meta Ads. Última interação é WhatsApp.
+
+---
+
+## 6.6 Lead_event em mensagens WhatsApp
+
+Criar lead_event quando:
+
+```txt
+contato é novo
+contato existente não tem oportunidade aberta
+contato reabre relacionamento depois de período relevante
+oportunidade anterior estava ganha ou perdida
+```
+
+Para MVP, regra simples:
+
+```txt
+se contato novo → criar lead_event
+se não existe oportunidade aberta → criar lead_event
+se existe oportunidade aberta → apenas registrar mensagem e timeline
+```
+
+---
+
+## 6.7 Conversa
+
+Buscar conversa por:
+
+```txt
+workspace_id
+contact_id
+whatsapp_account_id
+```
+
+Se não existir:
+
+```txt
+criar conversa
+status = new ou open
+owner_id = contact.owner_id ou null
+```
+
+Se existir:
+
+```txt
+atualizar last_message_at
+atualizar last_inbound_message_at
+incrementar unread_count
+```
+
+Se status era:
+
+```txt
+resolved
+archived
+waiting_contact
+```
+
+Alterar para:
+
+```txt
+open
+```
+
+---
+
+## 6.8 Oportunidade
+
+Se contato não tem oportunidade aberta:
+
+```txt
+criar deal na etapa Novo lead
+```
+
+Se contato já tem oportunidade aberta:
+
+```txt
+não criar outra
+vincular conversa ao deal aberto, se ainda não estiver vinculada
+```
+
+Regra:
+
+> Mensagem nova não deve duplicar card no funil.
+
+---
+
+## 6.9 Metadados Click-to-WhatsApp
+
+Se a Evolution entregar metadados de anúncio, salvar quando possível:
+
+```txt
+ctwa_clid
+ctwa_payload
+conversion_data
+entry_point_conversion_source
+entry_point_conversion_app
+external_ad_reply
+ad_referral_raw
+```
+
+No MVP:
+
+```txt
+salvar dados
+mostrar insight simples
+não enviar evento para Meta
+não prometer pixel de WhatsApp
+```
+
+---
+
+## 6.10 Timeline
+
+Eventos possíveis:
+
+```txt
+contact.created
+lead_event.created
+conversation.created
+message.received
+deal.created
+conversation.status_changed
+```
+
+---
+
+## 6.11 Critérios de aceite
+
+- Mensagem recebida cria contato se necessário.
+- Mensagem recebida cria/reabre conversa.
+- Mensagem recebida não duplica oportunidade aberta.
+- Última interação é atualizada.
+- Origem comercial não é sobrescrita indevidamente.
+- Mensagem aparece em tempo real no inbox.
+- Payload bruto relevante é preservado.
+
+---
+
+# 7. Fluxo 5 — Vendedor responde pelo inbox
+
+## 7.1 Objetivo
+
+Permitir que vendedor responda pelo Linyo, mantendo histórico, status, permissões e atualização em tempo real.
+
+---
+
+## 7.2 Processo interno
+
+```txt
+1. Frontend envia mensagem para backend.
+2. Backend valida token/auth.
+3. Backend valida workspace.
+4. Backend valida permissão do usuário.
+5. Backend valida acesso à conversa.
+6. Backend valida status do WhatsApp.
+7. Backend valida opt_out do contato.
+8. Criar mensagem outbound com status = pending.
+9. Enfileirar envio em message-send-queue.
+10. Worker busca mensagem.
+11. Worker chama WhatsAppProvider.
+12. Provider envia via Evolution.
+13. Atualizar mensagem para sent ou failed.
+14. Salvar provider_message_id, se houver.
+15. Atualizar conversa.
+16. Criar timeline.
+17. Disparar outgoing webhook message.sent, se configurado.
+18. Emitir atualização via WebSocket.
+```
+
+---
+
+## 7.3 Permissões
+
+Vendedor pode responder se:
+
+```txt
+é membro ativo do workspace
+tem role seller, manager ou admin
+tem acesso à conversa
+```
+
+Regra de acesso:
+
+```txt
+admin vê tudo
+manager vê tudo
+seller vê próprias conversas ou conversas sem responsável
+```
+
+Se conversa está sem responsável e vendedor responde:
+
+```txt
+atribuir conversa ao vendedor automaticamente
+```
+
+---
+
+## 7.4 Validações antes de enviar
+
+Validar:
+
+```txt
+whatsapp_account.status = connected
+contact.opt_out != true
+conteúdo não está vazio
+conversation pertence ao workspace
+usuário pode acessar conversation
+```
+
+Se WhatsApp estiver desconectado:
+
+```txt
+criar mensagem como failed ou bloquear com erro claro
+```
+
+Preferência:
+
+> Registrar mensagem como failed para manter histórico da tentativa.
+
+Mensagem de erro:
+
+```txt
+Não foi possível enviar. O WhatsApp está desconectado.
+```
+
+---
+
+## 7.5 Status da mensagem
+
+Fluxo de status:
+
+```txt
+pending
+sent
+delivered
+read
+failed
+```
+
+Campos atualizados:
+
+```txt
+sent_at
+delivered_at
+read_at
+failed_at
+error_message
+provider_message_id
+```
+
+---
+
+## 7.6 Conversa após envio
+
+Após envio bem-sucedido:
+
+```txt
+last_message_at = now
+last_outbound_message_at = now
+status = waiting_contact
+unread_count = 0
+```
+
+Se envio falhar:
+
+```txt
+status pode permanecer open
+message.status = failed
+error_message preenchido
+```
+
+---
+
+## 7.7 Timeline
+
+Eventos possíveis:
+
+```txt
+message.sent
+message.failed
+conversation.assigned
+conversation.status_changed
+```
+
+---
+
+## 7.8 Critérios de aceite
+
+- Usuário sem permissão não responde conversa.
+- Seller não acessa conversa de outro seller se regra não permitir.
+- Conversa sem responsável é assumida ao responder.
+- Mensagem passa por fila.
+- Falha de envio é visível.
+- WhatsApp desconectado não gera falso sucesso.
+- Frontend é atualizado em tempo real.
+
+---
+
+# 8. Fluxo 6 — Lead muda de etapa no funil
+
+## 8.1 Objetivo
+
+Permitir mover oportunidade entre etapas do pipeline com histórico, permissões e eventos.
+
+---
+
+## 8.2 Processo interno
+
+```txt
+1. Usuário move card no Kanban ou altera etapa.
+2. Backend valida auth.
+3. Backend valida workspace.
+4. Backend valida permissão.
+5. Buscar deal.
+6. Validar se nova etapa pertence ao mesmo pipeline/workspace.
+7. Salvar etapa anterior.
+8. Se nova etapa stage_type = open, atualizar etapa e manter status = open.
+9. Se stage_type = won, chamar fluxo de venda ganha.
+10. Se stage_type = lost, chamar fluxo de venda perdida.
+11. Criar timeline_event.
+12. Disparar webhook deal.stage_changed, se aplicável.
+13. Atualizar frontend via WebSocket.
+```
+
+---
+
+## 8.3 Regras
+
+Se nova etapa for normal:
+
+```txt
+status continua open
+won_at continua null
+lost_at continua null
+```
+
+Se nova etapa for ganho:
+
+```txt
+executar fluxo deal.won
+```
+
+Se nova etapa for perdido:
+
+```txt
+executar fluxo deal.lost
+```
+
+---
+
+## 8.4 Timeline
+
+Exemplo:
+
+```txt
+Maria moveu a oportunidade de "Novo lead" para "Qualificado".
+```
+
+Metadata:
+
+```json
+{
+  "from_stage_id": "uuid",
+  "from_stage_name": "Novo lead",
+  "to_stage_id": "uuid",
+  "to_stage_name": "Qualificado"
+}
+```
+
+---
+
+## 8.5 Critérios de aceite
+
+- Apenas usuários com permissão movem oportunidades.
+- Etapa precisa pertencer ao mesmo workspace/pipeline.
+- Movimento gera timeline.
+- Movimento dispara evento/webhook quando configurado.
+- Ganho/perda executam seus fluxos próprios.
+
+---
+
+# 9. Fluxo 7 — Lead entra novamente por outra campanha
+
+## 9.1 Objetivo
+
+Tratar reentrada de lead sem perder origem, sem sobrescrever histórico e sem duplicar oportunidade aberta.
+
+---
+
+## 9.2 Exemplo
+
+Primeira entrada:
+
+```txt
+João entrou por Meta Ads
+Campanha: Curso X - Maio
+```
+
+Reentrada:
+
+```txt
+João voltou por Google Ads
+Campanha: Pesquisa Curso X
+```
+
+---
+
+## 9.3 Processo interno
+
+```txt
+1. Lead entra por webhook, planilha ou criação manual.
+2. Sistema normaliza telefone.
+3. Sistema encontra contato existente.
+4. Criar novo lead_event com nova origem.
+5. Atualizar contacts.last_lead_event_id.
+6. Atualizar contacts.last_source.
+7. Verificar se existe oportunidade aberta.
+8. Se existe, criar deal_touchpoint com touchpoint_type = reentry.
+9. Atualizar deals.last_touch_lead_event_id.
+10. Se não existe oportunidade aberta, criar nova oportunidade.
+11. Gerar timeline_event.
+12. Disparar webhooks relevantes.
+```
+
+---
+
+## 9.4 Regras
+
+Nunca fazer:
+
+```txt
+sobrescrever first_lead_event_id
+sobrescrever original_source
+apagar lead_event antigo
+duplicar oportunidade aberta automaticamente
+```
+
+Sempre fazer:
+
+```txt
+criar novo lead_event
+preservar histórico
+atualizar last_source
+atualizar last_lead_event_id
+registrar touchpoint na oportunidade aberta
+```
+
+---
+
+## 9.5 Se existe oportunidade aberta
+
+Não criar nova.
+
+Fazer:
+
+```txt
+lead_event novo
+deal_touchpoint novo
+last_touch atualizado
+timeline
+```
+
+---
+
+## 9.6 Se não existe oportunidade aberta
+
+Criar nova oportunidade.
+
+Isso acontece se:
+
+```txt
+oportunidade anterior foi ganha
+oportunidade anterior foi perdida
+não havia oportunidade criada antes
+```
+
+---
+
+## 9.7 Timeline
+
+Exemplo:
+
+```txt
+João retornou por Google Ads — Campanha Pesquisa Curso X.
+```
+
+---
+
+## 9.8 Critérios de aceite
+
+- Histórico de origem não é perdido.
+- `original_source` não muda.
+- `last_source` muda.
+- Oportunidade aberta não é duplicada.
+- Reentrada aparece na timeline.
+- Deal touchpoint é criado.
+
+---
+
+# 10. Fluxo 8 — Venda é ganha ou perdida
+
+## 10.1 Venda ganha
+
+### Objetivo
+
+Fechar oportunidade como venda realizada.
+
+### Processo interno
+
+```txt
+1. Usuário move para etapa de ganho ou clica em Marcar como ganho.
+2. Backend valida permissão.
+3. Validar valor se workspace exigir.
+4. Atualizar deal.status = won.
+5. Definir won_at = now.
+6. Atualizar pipeline_stage_id para etapa de ganho.
+7. Salvar valor final.
+8. Criar timeline_event deal.won.
+9. Disparar webhook deal.won.
+10. Atualizar dashboard.
+11. Emitir evento realtime.
+```
+
+### Campos alterados
+
+```txt
+status = won
+won_at = now
+value = valor informado ou existente
+pipeline_stage_id = etapa de ganho
+```
+
+### Valor
+
+No MVP:
+
+```txt
+permitir valor vazio ou zero
+incentivar preenchimento
+```
+
+Configuração futura:
+
+```txt
+exigir valor ao ganhar
+```
+
+### Timeline
+
+```txt
+Maria marcou a oportunidade como ganha.
+Valor: R$ 1.200,00.
+```
+
+### Critérios de aceite
+
+- Deal muda para won.
+- `won_at` é preenchido.
+- Timeline é criada.
+- Webhook é disparado se configurado.
+- Oportunidade sai da visão ativa principal.
+
+---
+
+## 10.2 Venda perdida
+
+### Objetivo
+
+Fechar oportunidade como perdida com motivo.
+
+### Processo interno
+
+```txt
+1. Usuário move para etapa de perda ou clica em Marcar como perdido.
+2. Backend valida permissão.
+3. Exigir motivo de perda.
+4. Atualizar deal.status = lost.
+5. Definir lost_at = now.
+6. Atualizar lost_reason_id.
+7. Salvar observação opcional.
+8. Atualizar pipeline_stage_id para etapa de perda.
+9. Criar timeline_event deal.lost.
+10. Disparar webhook deal.lost.
+11. Atualizar dashboard.
+12. Emitir evento realtime.
+```
+
+### Campos alterados
+
+```txt
+status = lost
+lost_at = now
+lost_reason_id = motivo escolhido
+lost_reason_note = observação opcional
+pipeline_stage_id = etapa de perda
+```
+
+### Motivos padrão
+
+```txt
+Sem resposta
+Preço
+Sem interesse
+Comprou de concorrente
+Sem fit
+Duplicado
+Outro
+```
+
+### Timeline
+
+```txt
+Maria marcou a oportunidade como perdida.
+Motivo: Preço.
+Observação: Cliente achou caro para o momento.
+```
+
+### Critérios de aceite
+
+- Deal muda para lost.
+- `lost_at` é preenchido.
+- Motivo é obrigatório.
+- Timeline é criada.
+- Webhook é disparado se configurado.
+- Oportunidade sai da visão ativa principal.
+
+---
+
+# 11. Fluxo 9 — Webhook de saída dispara
+
+## 11.1 Objetivo
+
+Permitir que eventos do Linyo acionem ferramentas externas.
+
+Exemplos:
+
+```txt
+Make
+n8n
+Zapier
+Google Sheets
+sistema próprio
+checkout
+plataforma de e-mail
+área de membros
+```
+
+---
+
+## 11.2 Eventos MVP
+
+```txt
+contact.created
+contact.updated
+lead_event.created
+deal.created
+deal.stage_changed
+deal.won
+deal.lost
+conversation.created
+message.received
+message.sent
+task.created
+task.completed
+```
+
+---
+
+## 11.3 Processo interno
+
+```txt
+1. Evento de domínio acontece.
+2. Sistema verifica outgoing_webhooks ativos para o evento.
+3. Para cada webhook, cria outgoing_webhook_delivery.
+4. Enfileira delivery em webhook-delivery-queue.
+5. Worker faz POST para URL configurada.
+6. Salva status code e response body.
+7. Se sucesso, status = success.
+8. Se falha, status = retrying ou failed.
+9. Agenda retry se aplicável.
+10. Exibe logs na área de configuração.
+```
+
+---
+
+## 11.4 Regra crítica
+
+> Webhook de saída não pode travar a ação principal.
+
+Exemplo:
+
+Se usuário move lead de etapa, o funil deve atualizar mesmo que webhook externo falhe.
+
+---
+
+## 11.5 Retry MVP
+
+Sugestão:
+
+```txt
+tentativa 1: imediata
+tentativa 2: depois de 1 minuto
+tentativa 3: depois de 5 minutos
+tentativa 4: depois de 30 minutos
+```
+
+Depois disso:
+
+```txt
+status = failed
+```
+
+---
+
+## 11.6 Payload mínimo
+
+Exemplo `deal.stage_changed`:
+
+```json
+{
+  "event": "deal.stage_changed",
+  "api_version": "v1",
+  "occurred_at": "2026-05-21T15:30:00Z",
+  "workspace_id": "uuid",
+  "contact": {
+    "id": "uuid",
+    "name": "João Silva",
+    "phone": "+5582999999999",
+    "email": "joao@email.com"
+  },
+  "deal": {
+    "id": "uuid",
+    "title": "Compra Curso X",
+    "status": "open",
+    "stage": {
+      "id": "uuid",
+      "name": "Qualificado"
+    },
+    "previous_stage": {
+      "id": "uuid",
+      "name": "Em atendimento"
+    }
+  }
+}
+```
+
+Exemplo `lead_event.created`:
+
+```json
+{
+  "event": "lead_event.created",
+  "api_version": "v1",
+  "occurred_at": "2026-05-21T15:30:00Z",
+  "workspace_id": "uuid",
+  "contact": {
+    "id": "uuid",
+    "name": "João Silva",
+    "phone": "+5582999999999"
+  },
+  "lead_event": {
+    "id": "uuid",
+    "ingestion_method": "webhook",
+    "source_platform": "meta_ads",
+    "source_channel": "paid_social",
+    "campaign_name": "Curso X - Maio",
+    "ad_name": "Criativo 03"
+  }
+}
+```
+
+---
+
+## 11.7 Segurança
+
+Usar secret para assinatura do payload quando configurado.
+
+Header sugerido:
+
+```txt
+X-Linyo-Signature
+```
+
+---
+
+## 11.8 Critérios de aceite
+
+- Webhook is assíncrono.
+- Falha não bloqueia ação principal.
+- Tentativas são logadas.
+- Retry básico funciona.
+- Payload tem versão.
+- Admin consegue ver falhas.
+
+---
+
+# 12. Fluxo 10 — Número de WhatsApp desconecta
+
+## 12.1 Objetivo
+
+Lidar com queda da sessão de WhatsApp via QR sem esconder problema do usuário.
+
+---
+
+## 12.2 Estados possíveis
+
+```txt
+pending_qr
+connected
+disconnected
+reconnecting
+error
+blocked
+```
+
+---
+
+## 12.3 Processo de desconexão
+
+```txt
+1. Evolution envia evento de desconexão ou backend detecta falha.
+2. Backend identifica whatsapp_account.
+3. Atualiza status = disconnected ou reconnecting.
+4. Salva last_disconnected_at.
+5. Cria timeline_event whatsapp.disconnected.
+6. Notifica frontend via WebSocket.
+7. Mostra alerta no inbox/configurações.
+8. Bloqueia ou falha novos envios.
+```
+
+---
+
+## 12.4 Como aparece no produto
+
+No inbox:
+
+```txt
+WhatsApp desconectado. Escaneie o QR Code novamente para voltar a enviar e receber mensagens.
+```
+
+Na tela de configuração:
+
+```txt
+Status: desconectado
+Última conexão: hoje às 14:10
+Última queda: hoje às 16:42
+Botão: reconectar
+```
+
+---
+
+## 12.5 Se vendedor tentar enviar mensagem
+
+Regra:
+
+```txt
+não enviar
+registrar tentativa como failed
+mostrar erro claro
+```
+
+Mensagem:
+
+```txt
+Não foi possível enviar. O WhatsApp está desconectado.
+```
+
+---
+
+## 12.6 Mensagens recebidas durante desconexão
+
+Regra de produto:
+
+> O sistema não deve prometer recuperar mensagens recebidas enquanto o WhatsApp estava desconectado.
+
+Pode ser que algumas mensagens sejam recuperadas pelo provedor, mas isso não deve ser promessa comercial.
+
+---
+
+## 12.7 Reconexão
+
+Processo:
+
+```txt
+1. Admin clica em reconectar.
+2. Sistema solicita novo QR ao provider.
+3. Interface mostra QR Code.
+4. Cliente escaneia com WhatsApp.
+5. Provider confirma conexão.
+6. Sistema atualiza status = connected.
+7. Salva last_connected_at.
+8. Cria timeline_event whatsapp.connected.
+9. Notifica frontend.
+```
+
+---
+
+## 12.8 Fila de mensagens
+
+No MVP:
+
+```txt
+se WhatsApp estiver desconectado, não deixar mensagem pendente indefinidamente
+marcar como failed imediatamente
+```
+
+Motivo:
+
+> Em atendimento comercial, mensagem pendente invisível gera confusão.
+
+No futuro, pode existir fila com retry automático.
+
+---
+
+## 12.9 Critérios de aceite
+
+- Desconexão fica visível.
+- Status do número é atualizado.
+- Tentativa de envio falha claramente.
+- Usuário sabe que precisa reconectar.
+- Timeline registra conexão/desconexão.
+- Produto não promete recuperar mensagens perdidas.
+
+---
+
+# 13. Eventos de domínio envolvidos
+
+Eventos principais que atravessam os fluxos:
+
+```txt
+contact.created
+contact.updated
+lead_event.created
+deal.created
+deal.stage_changed
+deal.won
+deal.lost
+deal.reentry
+conversation.created
+conversation.assigned
+conversation.status_changed
+message.received
+message.sent
+message.failed
+tag.added
+tag.removed
+note.created
+task.created
+task.completed
+webhook.received
+webhook.sent
+webhook.failed
+import.started
+import.completed
+import.failed
+whatsapp.connected
+whatsapp.disconnected
+```
+
+Esses eventos podem alimentar:
+
+```txt
+timeline
+webhooks de saída
+notificações realtime
+dashboard
+logs
+automações futuras
+```
+
+---
+
+# 14. Requisitos técnicos derivados
+
+Estes fluxos exigem:
+
+```txt
+banco relacional com workspace_id
+fila de jobs
+workers
+logs de webhook
+logs de importação
+WebSocket
+polling fallback
+storage para arquivos
+provider isolado para WhatsApp
+timeline obrigatória
+eventos de domínio
+```
+
+Esses requisitos são detalhados em:
+
+```txt
+docs/engineering/01-architecture.md
+```
+
+---
+
+# 15. Decisões consolidadas
+
+```txt
+Criação manual pode ter origem real de campanhas.
+Importação por planilha não é disparo em massa.
+Webhook é método de entrada, não origem real.
+Mensagem WhatsApp não sobrescreve origem comercial automaticamente.
+Reentrada cria lead_event.
+Reentrada não duplica oportunidade aberta.
+Vendedor assume conversa sem responsável ao responder.
+Mudança de etapa gera evento e timeline.
+Ganho/perda são fluxos próprios.
+Perda exige motivo.
+Webhooks de saída são assíncronos.
+Falha de webhook não trava ação principal.
+WhatsApp desconectado deve falhar envios claramente.
+Produto não promete recuperar mensagens durante desconexão.
+```

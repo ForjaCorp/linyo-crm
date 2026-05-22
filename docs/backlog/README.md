@@ -1,0 +1,199 @@
+# Linyo CRM — Backlog
+
+This folder contains the versioned product and engineering backlog for **Linyo CRM**.
+
+The backlog is written in Markdown so humans and AI agents can read the same source of truth directly from the repository.
+
+---
+
+## Current active epic
+
+```txt
+EPIC-00 — Foundation
+```
+
+File:
+
+```txt
+docs/backlog/EPIC-00-foundation.md
+```
+
+This epic must be completed before starting CRM product features.
+
+---
+
+## Epic list
+
+```txt
+EPIC-00 — Foundation
+EPIC-01 — Auth, Workspaces and Permissions
+EPIC-02 — Contacts, Leads and Deals
+EPIC-03 — Pipeline
+EPIC-04 — WhatsApp QR and Inbox
+EPIC-05 — Webhooks
+EPIC-06 — Spreadsheet Imports
+EPIC-07 — Timeline, Tasks and Notes
+EPIC-08 — Basic Dashboard
+EPIC-09 — User Documentation
+EPIC-10 — MVP Deployment
+```
+
+---
+
+## Backlog rules
+
+Before implementing any task:
+
+1. Read `AGENTS.md`.
+2. Read `docs/INDEX.md`.
+3. Read the relevant epic file.
+4. Read the relevant product/engineering docs.
+5. Load relevant `.agents` rules, skills or workflows when available.
+
+---
+
+## Task format
+
+Each backlog task should include:
+
+```txt
+Title
+Objective
+Implementation method
+Impacted files/folders
+Main steps
+Acceptance criteria
+Risks/cautions
+```
+
+This format helps humans and agents understand not only **what** to do, but also **how** to do it safely.
+
+---
+
+## Implementation method types
+
+Use one or more of these labels in each task:
+
+```txt
+Manual
+CLI
+Versioned file
+Docker
+Dashboard
+Script
+GitHub Actions
+Agent-assisted
+```
+
+Examples:
+
+```txt
+Create GitHub repository → Manual
+Initialize pnpm workspace → CLI + Versioned file
+Configure Biome → Versioned file
+Configure R2 bucket → Dashboard or CLI
+Configure local Postgres → Docker
+Configure CI → GitHub Actions + Versioned file
+```
+
+---
+
+## Status values
+
+Use these values when tracking task or epic status:
+
+```txt
+planned
+in_progress
+blocked
+done
+deferred
+```
+
+---
+
+## Priority values
+
+Use these values when needed:
+
+```txt
+critical
+high
+medium
+low
+```
+
+---
+
+## MVP sequencing
+
+Do not start product feature implementation before the foundation has enough structure to support safe development.
+
+Minimum recommended completion before product features:
+
+```txt
+README.md
+AGENTS.md
+docs/INDEX.md
+docs/backlog/EPIC-00-foundation.md
+docs/product base docs
+docs/engineering base docs
+.agents base structure
+pnpm workspace
+Turborepo
+Biome
+TypeScript config
+Docker local
+Prisma initialized
+CI configured
+```
+
+---
+
+## Relationship with GitHub Issues
+
+For now, Markdown files in this folder are the source of truth.
+
+GitHub Issues or Projects may be used later for execution tracking, but they should not replace these files during early MVP planning.
+
+If GitHub Issues are created later, they should reference the relevant epic and task from this folder.
+
+---
+
+## Updating the backlog
+
+Update backlog files when:
+
+* a task is added;
+* a task is completed;
+* a task is deferred;
+* a task changes scope;
+* a dependency is discovered;
+* an implementation method changes;
+* a decision affects sequencing.
+
+Backlog updates should be committed like any other project change.
+
+Example commit:
+
+```txt
+docs(backlog): update foundation task status
+```
+
+---
+
+## Agent guidance
+
+AI agents should not invent new product scope without updating the backlog and relevant docs.
+
+When an agent completes a task, it should summarize:
+
+```txt
+What changed
+Files changed
+Checks run
+Docs updated
+Remaining risks or follow-ups
+```
+
+If a task requires credentials, production access or external dashboard actions, the agent must stop and ask a human to perform that step.

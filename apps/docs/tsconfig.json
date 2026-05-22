@@ -1,0 +1,10 @@
+{
+  "extends": "@linyo/config/tsconfig/next.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.md", "**/*.mdx"],
+  "exclude": ["node_modules"]
+}

@@ -1,0 +1,144 @@
+"use client";
+
+import { useAuth } from "@/context/auth-context";
+import { supabase } from "@/lib/supabase";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+export default function SignupPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      router.replace("/select-workspace");
+    }
+  }, [user, isLoading, router]);
+
+  if (isLoading || user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
+        <div className="text-center">
+          <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-400">Carregando...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const { error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+      });
+      if (signUpError) throw signUpError;
+      setMessage("Cadastro realizado com sucesso! Faça login na tela seguinte.");
+      setTimeout(() => {
+        router.push("/login");
+      }, 3000);
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : "Ocorreu um erro. Tente novamente.";
+      setError(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4">
+      <div className="w-full max-w-md space-y-8 rounded-lg border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+        <div className="text-center">
+          <h2 className="text-3xl font-extrabold text-white tracking-tight">Linyo CRM</h2>
+          <p className="mt-2 text-sm text-slate-400">Crie sua conta para começar</p>
+        </div>
+
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          {error && (
+            <div className="rounded-md bg-red-900/50 border border-red-800 p-3 text-sm text-red-200">
+              {error}
+            </div>
+          )}
+
+          {message && (
+            <div className="rounded-md bg-emerald-900/50 border border-emerald-800 p-3 text-sm text-emerald-200">
+              {message}
+            </div>
+          )}
+
+          <div className="space-y-4 rounded-md">
+            <div>
+              <label
+                htmlFor="email-address"
+                className="block text-sm font-medium text-slate-300 mb-1"
+              >
+                E-mail
+              </label>
+              <input
+                id="email-address"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full rounded-md border border-slate-700 bg-slate-850 px-3 py-2 text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 sm:text-sm"
+                placeholder="exemplo@linyo.com"
+              />
+            </div>
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-1">
+                Senha
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-md border border-slate-700 bg-slate-850 px-3 py-2 text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 sm:text-sm"
+                placeholder="Sua senha secreta"
+              />
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="group relative flex w-full justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-50"
+            >
+              {loading ? (
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                "Cadastrar"
+              )}
+            </button>
+          </div>
+        </form>
+
+        <div className="text-center mt-4">
+          <button
+            type="button"
+            onClick={() => router.push("/login")}
+            className="text-sm font-medium text-indigo-400 hover:text-indigo-300 focus:outline-none"
+          >
+            Já tem uma conta? Faça login
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

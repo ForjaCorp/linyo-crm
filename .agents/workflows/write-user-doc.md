@@ -1,3 +1,7 @@
+---
+description:
+---
+
 # Workflow — Write User Documentation
 
 Use this workflow when writing or changing user-facing documentation for Linyo CRM.

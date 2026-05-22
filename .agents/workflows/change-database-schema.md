@@ -1,3 +1,7 @@
+---
+description:
+---
+
 # Workflow — Change Database Schema
 
 Use this workflow when changing Prisma schema, migrations, database constraints, indexes, seed data or persistence behavior.

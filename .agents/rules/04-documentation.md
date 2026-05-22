@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Documentation Rules
 
 These rules guide documentation work for Linyo CRM.

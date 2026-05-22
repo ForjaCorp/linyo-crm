@@ -74,11 +74,11 @@ packages/shared
 
 Rules:
 
-* API handles request/response flows.
-* Worker handles async jobs.
-* API can enqueue jobs.
-* Worker should reuse domain services where practical.
-* Do not duplicate core business logic between API and worker.
+- API handles request/response flows.
+- Worker handles async jobs.
+- API can enqueue jobs.
+- Worker should reuse domain services where practical.
+- Do not duplicate core business logic between API and worker.
 
 ---
 
@@ -112,10 +112,10 @@ RealtimeModule
 
 Rules:
 
-* Keep business rules in domain services.
-* Keep controllers thin.
-* Keep provider-specific code inside provider modules.
-* Avoid giant generic services.
+- Keep business rules in domain services.
+- Keep controllers thin.
+- Keep provider-specific code inside provider modules.
+- Avoid giant generic services.
 
 ---
 
@@ -158,9 +158,9 @@ job payload
 
 Rules:
 
-* Controllers/services must not operate on tenant data without workspace context.
-* Jobs must carry or resolve workspace_id.
-* WebSocket connections must join workspace-scoped rooms only after auth.
+- Controllers/services must not operate on tenant data without workspace context.
+- Jobs must carry or resolve workspace_id.
+- WebSocket connections must join workspace-scoped rooms only after auth.
 
 ---
 
@@ -205,11 +205,11 @@ workspace settings
 
 Rules:
 
-* Normalize phone numbers in backend.
-* Validate required fields.
-* Return clear errors.
-* Do not trust frontend payloads.
-* Do not trust webhook payloads.
+- Normalize phone numbers in backend.
+- Validate required fields.
+- Return clear errors.
+- Do not trust frontend payloads.
+- Do not trust webhook payloads.
 
 ---
 
@@ -344,10 +344,10 @@ media processing
 
 Rules:
 
-* Jobs must include workspace_id.
-* Jobs must be safe to retry when possible.
-* Jobs must log failures.
-* Jobs must not access production resources in local/dev.
+- Jobs must include workspace_id.
+- Jobs must be safe to retry when possible.
+- Jobs must log failures.
+- Jobs must not access production resources in local/dev.
 
 ---
 
@@ -365,10 +365,10 @@ user:{user_id}
 
 Rules:
 
-* Authenticate socket connection.
-* Validate workspace membership before joining room.
-* Do not broadcast tenant data globally.
-* Keep polling fallback available for important views.
+- Authenticate socket connection.
+- Validate workspace membership before joining room.
+- Do not broadcast tenant data globally.
+- Keep polling fallback available for important views.
 
 ---
 
@@ -410,10 +410,10 @@ EvolutionWhatsAppProvider
 
 Rules:
 
-* Normalize provider responses.
-* Store provider raw payload where useful.
-* Keep core CRM model provider-agnostic.
-* Fail clearly if account is disconnected.
+- Normalize provider responses.
+- Store provider raw payload where useful.
+- Keep core CRM model provider-agnostic.
+- Fail clearly if account is disconnected.
 
 ---
 

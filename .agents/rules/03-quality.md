@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Quality Rules
 
 These rules guide code quality, tests, commits, CI and release hygiene for Linyo CRM.
@@ -43,10 +47,10 @@ pnpm check:fix
 
 Rules:
 
-* Do not add ESLint + Prettier unless Biome has a confirmed limitation.
-* If adding ESLint later, document why.
-* CI should run Biome.
-* Formatting should be automated where possible.
+- Do not add ESLint + Prettier unless Biome has a confirmed limitation.
+- If adding ESLint later, document why.
+- CI should run Biome.
+- Formatting should be automated where possible.
 
 ---
 
@@ -62,10 +66,10 @@ pnpm typecheck
 
 Rules:
 
-* Avoid `any` unless there is a clear reason.
-* Prefer explicit types at module boundaries.
-* Shared DTOs/enums should live in `packages/shared` when reused.
-* Do not ignore type errors just to pass CI.
+- Avoid `any` unless there is a clear reason.
+- Prefer explicit types at module boundaries.
+- Shared DTOs/enums should live in `packages/shared` when reused.
+- Do not ignore type errors just to pass CI.
 
 ---
 

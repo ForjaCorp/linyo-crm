@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Architecture Rules
 
 These rules guide architecture decisions for Linyo CRM.
@@ -123,10 +127,10 @@ MessagesModule
 
 Rules:
 
-* Do not leak Evolution-specific field names into core CRM models.
-* Normalize provider payloads into Linyo domain events.
-* Keep future providers possible.
-* Do not expose Evolution as a customer-facing concept.
+- Do not leak Evolution-specific field names into core CRM models.
+- Normalize provider payloads into Linyo domain events.
+- Keep future providers possible.
+- Do not expose Evolution as a customer-facing concept.
 
 ---
 
@@ -241,11 +245,11 @@ Use Postgres and Prisma.
 
 Rules:
 
-* Tenant-owned tables must include `workspace_id`.
-* Core CRM data should be relational.
-* JSONB can be used for raw payloads and flexible metadata.
-* Prisma migrations are required for schema changes.
-* Add indexes for workspace-scoped queries.
+- Tenant-owned tables must include `workspace_id`.
+- Core CRM data should be relational.
+- JSONB can be used for raw payloads and flexible metadata.
+- Prisma migrations are required for schema changes.
+- Add indexes for workspace-scoped queries.
 
 Do not make tenant-owned records global by accident.
 

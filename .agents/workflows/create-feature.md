@@ -1,3 +1,7 @@
+---
+description:
+---
+
 # Workflow — Create Feature
 
 Use this workflow when implementing a new Linyo CRM feature or meaningful product behavior.
@@ -108,14 +112,14 @@ Prefer small, reviewable steps.
 
 Rules:
 
-* backend validates permissions;
-* backend enforces workspace isolation;
-* frontend does not become source of truth;
-* long-running work goes to worker/queue;
-* important actions create timeline;
-* external webhooks are async;
-* WhatsApp calls go through provider;
-* APIs/webhooks are versioned when external-facing.
+- backend validates permissions;
+- backend enforces workspace isolation;
+- frontend does not become source of truth;
+- long-running work goes to worker/queue;
+- important actions create timeline;
+- external webhooks are async;
+- WhatsApp calls go through provider;
+- APIs/webhooks are versioned when external-facing.
 
 ---
 

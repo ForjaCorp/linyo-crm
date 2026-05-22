@@ -1,3 +1,7 @@
+---
+description:
+---
+
 # Workflow — Prepare Release
 
 Use this workflow when preparing a Linyo CRM release, changelog, version bump, release PR, deployment validation or release notes.

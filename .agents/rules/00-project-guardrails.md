@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Project Guardrails
 
 These are non-negotiable rules for AI agents working on Linyo CRM.

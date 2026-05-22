@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Security Rules
 
 These rules guide security decisions for Linyo CRM.
@@ -68,10 +72,10 @@ whatsapp_accounts
 
 Rules:
 
-* Never query tenant-owned data without workspace scope.
-* Never update tenant-owned data without workspace scope.
-* Never delete tenant-owned data without workspace scope.
-* Never expose data from one workspace to another.
+- Never query tenant-owned data without workspace scope.
+- Never update tenant-owned data without workspace scope.
+- Never delete tenant-owned data without workspace scope.
+- Never expose data from one workspace to another.
 
 ---
 
@@ -184,10 +188,10 @@ Incoming webhook tokens must be protected.
 
 Rules:
 
-* Store webhook tokens hashed when possible.
-* Show raw token only once when created.
-* Log webhook calls, but avoid logging secrets.
-* Return clear errors without exposing internals.
+- Store webhook tokens hashed when possible.
+- Show raw token only once when created.
+- Log webhook calls, but avoid logging secrets.
+- Return clear errors without exposing internals.
 
 Outgoing webhook signing should use a secret.
 
@@ -230,11 +234,11 @@ Files should be stored in R2.
 
 Rules:
 
-* Do not store binary files in Postgres.
-* Do not make sensitive files public by default.
-* Prefer signed URLs.
-* Separate dev and production buckets.
-* Do not expose R2 secret keys to frontend.
+- Do not store binary files in Postgres.
+- Do not make sensitive files public by default.
+- Prefer signed URLs.
+- Separate dev and production buckets.
+- Do not expose R2 secret keys to frontend.
 
 Potential sensitive files:
 

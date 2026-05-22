@@ -9,6 +9,11 @@
       "recommended": true
     }
   },
+  "javascript": {
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    }
+  },
   "overrides": [
     {
       "include": ["apps/api/**/*.ts", "apps/worker/**/*.ts"],

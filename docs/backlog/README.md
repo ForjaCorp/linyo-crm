@@ -25,17 +25,17 @@ This epic must be completed before starting CRM product features.
 ## Epic list
 
 ```txt
-EPIC-00 — Foundation
-EPIC-01 — Auth, Workspaces and Permissions
-EPIC-02 — Contacts, Leads and Deals
-EPIC-03 — Pipeline
-EPIC-04 — WhatsApp QR and Inbox
-EPIC-05 — Webhooks
-EPIC-06 — Spreadsheet Imports
-EPIC-07 — Timeline, Tasks and Notes
-EPIC-08 — Basic Dashboard
-EPIC-09 — User Documentation
-EPIC-10 — MVP Deployment
+EPIC-00 — Fundação de Engenharia, Ambientes e Agentes
+EPIC-01 — Auth, Workspaces e Permissões
+EPIC-02 — Contatos, Leads e Oportunidades
+EPIC-03 — Funil Comercial
+EPIC-04 — Integração WhatsApp (Evolution API)
+EPIC-05 — Inbox Compartilhado
+EPIC-06 — Integrações e Webhooks
+EPIC-07 — Importação de Planilhas
+EPIC-08 — Tarefas, Notas e Timeline
+EPIC-09 — Dashboard e Relatórios Básicos
+EPIC-10 — Deploy do MVP
 ```
 
 ---

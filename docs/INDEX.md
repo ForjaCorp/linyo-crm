@@ -249,22 +249,32 @@ Current files:
 ```txt
 docs/backlog/README.md
 docs/backlog/EPIC-00-foundation.md
+docs/backlog/EPIC-01-auth-workspaces.md
+docs/backlog/EPIC-02-contacts-deals.md
+docs/backlog/EPIC-03-pipeline.md
+docs/backlog/EPIC-04-whatsapp-integration.md
+docs/backlog/EPIC-05-inbox.md
+docs/backlog/EPIC-06-integrations-webhooks.md
+docs/backlog/EPIC-07-imports.md
+docs/backlog/EPIC-08-tasks-notes.md
+docs/backlog/EPIC-09-dashboard-reports.md
+docs/backlog/EPIC-10-mvp-deployment.md
 ```
 
 Planned epics:
 
 ```txt
-EPIC-00 — Foundation
-EPIC-01 — Auth, Workspaces and Permissions
-EPIC-02 — Contacts, Leads and Deals
-EPIC-03 — Pipeline
-EPIC-04 — WhatsApp QR and Inbox
-EPIC-05 — Webhooks
-EPIC-06 — Spreadsheet Imports
-EPIC-07 — Timeline, Tasks and Notes
-EPIC-08 — Basic Dashboard
-EPIC-09 — User Documentation
-EPIC-10 — MVP Deployment
+EPIC-00 — Fundação de Engenharia, Ambientes e Agentes
+EPIC-01 — Auth, Workspaces e Permissões
+EPIC-02 — Contatos, Leads e Oportunidades
+EPIC-03 — Funil Comercial
+EPIC-04 — Integração WhatsApp (Evolution API)
+EPIC-05 — Inbox Compartilhado
+EPIC-06 — Integrações e Webhooks
+EPIC-07 — Importação de Planilhas
+EPIC-08 — Tarefas, Notas e Timeline
+EPIC-09 — Dashboard e Relatórios Básicos
+EPIC-10 — Deploy do MVP
 ```
 
 Before implementing a task, always read the relevant epic.

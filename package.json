@@ -1,6 +1,6 @@
 {
   "name": "linyo-crm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Linyo CRM for teams that sell through WhatsApp",
   "scripts": {
@@ -25,7 +25,12 @@
     "node": ">=24.14.0"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "prisma", "@swc/core"]
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "@swc/core"
+    ]
   },
   "lint-staged": {
     "*.{js,ts,tsx,json}": "biome check --write"

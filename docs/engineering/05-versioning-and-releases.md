@@ -314,6 +314,16 @@ Conventional Commits
   -> GitHub Release
 ```
 
+### 10.1 Automation Status (Temporarily Manual)
+
+> [!IMPORTANT]
+> The automatic execution of Release Please on every `push` to the `main` branch has been temporarily **paused** and reconfigured to run manually via **`workflow_dispatch`**.
+
+**Rationale and Limitations:**
+*   **GITHUB_TOKEN Limitation**: The default `GITHUB_TOKEN` in GitHub Actions does not have permissions to create release Pull Requests in this repository due to workflow security restrictions.
+*   **No PAT Approach**: We intentionally chose **not to use a PAT** (Personal Access Token) or external secrets at this stage of the MVP to avoid unnecessary security risks and the maintenance overhead of write-scope credentials on personal accounts.
+*   **Reevaluation**: Full automation on push will be reevaluated later using a minimal-scope GitHub App or a dedicated token when there is an actual need for stable, public/commercial releases.
+
 ---
 
 ## 11. Release files

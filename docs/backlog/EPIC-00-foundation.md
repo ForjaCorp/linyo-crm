@@ -212,9 +212,9 @@ Abaixo está o status atual de cada tarefa definida para a fundação técnica d
 | **0.15** | Configurar TypeScript compartilhado | `Concluído` | tsconfig estendidos e compartilhados. |
 | **0.16** | Configurar Git hooks locais | `Concluído` | Husky + lint-staged configurados e ativos. |
 | **0.17** | Configurar Conventional Commits e commitlint | `Concluído` | commitlint configurado para validar mensagens de commit. |
-| **0.18** | Configurar versionamento e Release Please | `Concluído` | Versão única na raiz configurada com manifest. |
+| **0.18** | Configurar versionamento e Release Please | `Concluído` | Versão única na raiz configurada com manifest; modo manual temporário via workflow_dispatch. |
 | **0.19** | Criar documentação de versionamento | `Concluído` | Documentação em `docs/engineering/05-versioning-and-releases.md`. |
-| **0.20** | Configurar CI no GitHub Actions | `Concluído` | Pipeline de CI configurado em `.github/workflows/ci.yml`. |
+| **0.20** | Configurar CI no GitHub Actions | `Concluído` | Pipeline de CI configurado em `.github/workflows/ci.yml` e validado com sucesso. |
 | **0.21** | Configurar Docker Compose local | `Concluído` | Ambiente local com isolamento de databases pronto. |
 | **0.22** | Configurar Postgres local | `Concluído` | Banco `linyo_crm` e banco `evolution` isolados no Compose. |
 | **0.23** | Configurar Redis local | `Concluído` | Banco de cache Redis operando em container. |
@@ -227,7 +227,7 @@ Abaixo está o status atual de cada tarefa definida para a fundação técnica d
 | **0.30** | Criar portal de documentação do usuário | `Pendente (Adiado)` | Nextra scaffold configurado; conteúdo completo pós-MVP. |
 | **0.31** | Criar documentação de ambientes | `Concluído` | Criada documentação em `docs/engineering/02-environments.md`. |
 | **0.32** | Criar `.env.example` | `Concluído` | .env.example preenchido com variáveis do monorepo. |
-| **0.33** | Criar workflow de release | `Concluído` | Integrado via GitHub Actions + Release Please. |
+| **0.33** | Criar workflow de release | `Concluído` | Integrado via GitHub Actions + Release Please em modo manual temporário. |
 | **0.34** | Criar checklist de segurança inicial | `Concluído` | Incluído nas diretrizes e regras globais de segurança. |
 
 ---

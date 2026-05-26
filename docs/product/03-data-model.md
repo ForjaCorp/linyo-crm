@@ -635,6 +635,7 @@ Representa uma etapa do funil.
 id
 workspace_id
 pipeline_id
+key
 name
 position
 stage_type
@@ -654,12 +655,12 @@ lost
 ### Etapas padrão
 
 ```txt
-Novo lead
-Em atendimento
-Qualificado
-Oferta enviada
-Ganho
-Perdido
+Novo lead (key: new_lead)
+Em atendimento (key: in_service)
+Qualificado (key: qualified)
+Oferta enviada (key: offer_sent)
+Ganho (key: won)
+Perdido (key: lost)
 ```
 
 ### Regras
@@ -672,7 +673,7 @@ Perdido
 ### Constraints
 
 ```txt
-unique(pipeline_id, position)
+unique(pipeline_id, key)
 ```
 
 ---

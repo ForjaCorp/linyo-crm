@@ -1,9 +1,14 @@
 import { prisma } from "@linyo/database";
 import { WorkspaceRole } from "@linyo/database";
 import { ConflictException, Injectable } from "@nestjs/common";
+import { CommercialWorkspaceInitializationService } from "./commercial-workspace-initialization.service";
 
 @Injectable()
 export class WorkspacesService {
+  constructor(
+    private readonly commercialWorkspaceInitializationService: CommercialWorkspaceInitializationService,
+  ) {}
+
   async getUserWorkspaces(userId: string) {
     const memberships = await prisma.workspaceMember.findMany({
       where: {
@@ -49,6 +54,9 @@ export class WorkspacesService {
           status: "active",
         },
       });
+
+      // Idempotently initialize the commercial default pipeline, stages, and lost reasons
+      await this.commercialWorkspaceInitializationService.initializeWorkspace(workspace.id, tx);
 
       return {
         ...workspace,

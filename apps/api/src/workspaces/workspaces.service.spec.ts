@@ -3,6 +3,7 @@ import { WorkspaceRole } from "@linyo/database";
 import { ConflictException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CommercialWorkspaceInitializationService } from "./commercial-workspace-initialization.service";
 import { WorkspacesService } from "./workspaces.service";
 
 vi.mock("@linyo/database", async (importOriginal) => {
@@ -25,13 +26,25 @@ vi.mock("@linyo/database", async (importOriginal) => {
 
 describe("WorkspacesService", () => {
   let service: WorkspacesService;
+  let initService: CommercialWorkspaceInitializationService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [WorkspacesService],
+      providers: [
+        WorkspacesService,
+        {
+          provide: CommercialWorkspaceInitializationService,
+          useValue: {
+            initializeWorkspace: vi.fn().mockResolvedValue({ id: "pipe-uuid-1" }),
+          },
+        },
+      ],
     }).compile();
 
     service = module.get<WorkspacesService>(WorkspacesService);
+    initService = module.get<CommercialWorkspaceInitializationService>(
+      CommercialWorkspaceInitializationService,
+    );
     vi.clearAllMocks();
   });
 

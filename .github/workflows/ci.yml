@@ -37,6 +37,8 @@ jobs:
         run: pnpm typecheck
 
       - name: Prisma Schema Validation
+        env:
+          DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/linyo_crm?schema=public"
         run: pnpm --filter @linyo/database prisma:validate
 
       - name: Run Vitest Suite

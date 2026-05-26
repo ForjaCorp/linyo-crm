@@ -170,8 +170,6 @@ Este épico estará concluído quando:
 
 ## 10. Notas para detalhamento futuro
 
-Antes de iniciar este épico, detalhar tarefas como:
-
 - configurar Supabase client no frontend;
 - configurar validação JWT no backend;
 - criar schema Prisma de users/workspaces/members;
@@ -180,3 +178,18 @@ Antes de iniciar este épico, detalhar tarefas como:
 - criar tela de seleção de workspace;
 - criar seed inicial;
 - criar testes de autorização.
+
+---
+
+## 11. Validação Manual Concluída
+
+O fluxo técnico e funcional foi totalmente validado e verificado localmente em 26/05/2026:
+
+- **Login Supabase real**: Fluxo de autenticação e recuperação de sessão totalmente operacional.
+- **Redirecionamento Inteligente**: Usuário direcionado automaticamente para seleção de workspace quando não houver um ativo.
+- **Criação de Workspace**: Registro e persistência corretos no banco de dados local PostgreSQL.
+- **Vínculo de WorkspaceMember ADMIN**: Inserção automática do criador como administrador do workspace recém-criado na tabela `workspace_members`.
+- **Redirecionamento para Dashboard**: Acesso às rotas protegidas liberado após validação com sucesso do contexto.
+- **Mapeamento de Contexto**: Dashboard exibindo o e-mail do usuário autenticado, o nome do workspace ativo e a respectiva role (`ADMIN`).
+- **Segurança (x-workspace-id)**: Validação robusta e bloqueio de requisições sem o cabeçalho `x-workspace-id` nos guards autenticados do backend.
+

@@ -37,7 +37,7 @@ jobs:
         run: pnpm typecheck
 
       - name: Prisma Schema Validation
-        run: pnpm --filter @linyo/database prisma validate
+        run: pnpm --filter @linyo/database prisma:validate
 
       - name: Run Vitest Suite
         run: pnpm test

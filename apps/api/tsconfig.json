@@ -2,6 +2,7 @@
   "extends": "@linyo/config/tsconfig/nest.json",
   "compilerOptions": {
     "baseUrl": "./",
+    "outDir": "./dist",
     "paths": {
       "@/*": ["src/*"]
     }

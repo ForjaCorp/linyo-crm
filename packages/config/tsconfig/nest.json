@@ -10,7 +10,6 @@
     "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
     "target": "es2021",
-    "sourceMap": true,
-    "outDir": "./dist"
+    "sourceMap": true
   }
 }

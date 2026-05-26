@@ -1267,12 +1267,12 @@ Histórico do contato/oportunidade/conversa.
 id
 workspace_id
 
-contact_id
-deal_id
-conversation_id
+contact_id        (opcional)
+deal_id           (opcional)
+conversation_id   (opcional)
 
 actor_type
-actor_user_id
+actor_user_id     (opcional)
 
 event_type
 title
@@ -1323,7 +1323,9 @@ whatsapp.disconnected
 
 - Timeline é obrigatória no MVP.
 - Toda ação importante deve gerar timeline.
-- Timeline deve ser consultável por contato.
+- `contact_id` é opcional: eventos podem ser workspace-level sem contato associado.
+- Eventos de workspace (ex: pipeline criado, workspace configurado) não precisam de contato.
+- Timeline pode ser consultada por contato quando `contact_id` está presente.
 - Timeline pode ser filtrada por deal ou conversa.
 - `metadata` guarda detalhes estruturados em JSON.
 

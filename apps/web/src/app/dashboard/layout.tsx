@@ -1,7 +1,8 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function DashboardLayout({
@@ -11,6 +12,13 @@ export default function DashboardLayout({
 }) {
   const { user, activeWorkspace, isLoading, logout } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+
+  const navigationItems = [
+    { href: "/dashboard", label: "Início", icon: "🏠" },
+    { href: "/dashboard/contacts", label: "Contatos", icon: "👥" },
+    { href: "/dashboard/leads/new", label: "Novo Lead", icon: "➕" },
+  ];
 
   // Enforce auth & active workspace isolation on the frontend
   useEffect(() => {
@@ -85,13 +93,24 @@ export default function DashboardLayout({
                 Principal
               </div>
               <nav className="space-y-1">
-                <a
-                  href="/dashboard"
-                  className="flex items-center space-x-3 px-3 py-2 rounded-md bg-slate-800 text-white font-medium text-sm border border-slate-700"
-                >
-                  <span>🏠</span>
-                  <span>Início</span>
-                </a>
+                {navigationItems.map((item) => {
+                  const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm transition border ${
+                        isActive
+                          ? "bg-slate-800 text-white font-medium border-slate-700"
+                          : "border-transparent text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                      }`}
+                    >
+                      <span>{item.icon}</span>
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
               </nav>
             </div>
           </div>

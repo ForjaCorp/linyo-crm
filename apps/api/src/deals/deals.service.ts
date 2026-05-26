@@ -6,9 +6,10 @@ import {
   SourceChannel,
   SourcePlatform,
   TouchpointType,
+  WorkspaceRole,
   prisma,
 } from "@linyo/database";
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 
 export interface CreateOrTouchOpenDealData {
   workspaceId: string;
@@ -44,8 +45,77 @@ export interface CreateOrTouchOpenDealData {
   creativeName?: string;
 }
 
+export interface DealListParams {
+  workspaceId: string;
+  userId: string;
+  role: WorkspaceRole;
+  status?: DealStatus;
+  pipelineId?: string;
+  contactId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface DealListResult {
+  items: Deal[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface DealDetailParams {
+  workspaceId: string;
+  userId: string;
+  role: WorkspaceRole;
+  dealId: string;
+}
+
 @Injectable()
 export class DealsService {
+  async listDeals(params: DealListParams): Promise<DealListResult> {
+    const page = this.normalizePage(params.page);
+    const pageSize = this.normalizePageSize(params.pageSize);
+    const where = this.buildListWhere(params);
+
+    const [items, total] = await Promise.all([
+      prisma.deal.findMany({
+        where,
+        orderBy: {
+          createdAt: "desc",
+        },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.deal.count({ where }),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+    };
+  }
+
+  async getDealById(params: DealDetailParams): Promise<Deal> {
+    this.ensureWorkspaceId(params.workspaceId);
+
+    const deal = await prisma.deal.findFirst({
+      where: {
+        id: params.dealId,
+        workspaceId: params.workspaceId,
+        deletedAt: null,
+        ...(params.role === WorkspaceRole.SELLER ? { ownerId: params.userId } : {}),
+      },
+    });
+
+    if (!deal) {
+      throw new NotFoundException("Negócio não encontrado");
+    }
+
+    return deal;
+  }
+
   /**
    * Creates a new deal or reuses an existing open deal for a contact in a pipeline.
    *
@@ -226,5 +296,40 @@ export class DealsService {
     });
 
     return { deal, touchpoint };
+  }
+
+  private buildListWhere(params: DealListParams): Prisma.DealWhereInput {
+    this.ensureWorkspaceId(params.workspaceId);
+
+    return {
+      workspaceId: params.workspaceId,
+      deletedAt: null,
+      ...(params.role === WorkspaceRole.SELLER ? { ownerId: params.userId } : {}),
+      ...(params.status ? { status: params.status } : {}),
+      ...(params.pipelineId ? { pipelineId: params.pipelineId } : {}),
+      ...(params.contactId ? { contactId: params.contactId } : {}),
+    };
+  }
+
+  private ensureWorkspaceId(workspaceId: string) {
+    if (!workspaceId) {
+      throw new BadRequestException("O workspace_id é obrigatório");
+    }
+  }
+
+  private normalizePage(page?: number): number {
+    if (!page || Number.isNaN(page) || page < 1) {
+      return 1;
+    }
+
+    return Math.floor(page);
+  }
+
+  private normalizePageSize(pageSize?: number): number {
+    if (!pageSize || Number.isNaN(pageSize) || pageSize < 1) {
+      return 20;
+    }
+
+    return Math.min(Math.floor(pageSize), 100);
   }
 }

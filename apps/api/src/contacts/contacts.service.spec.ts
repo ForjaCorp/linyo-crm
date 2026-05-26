@@ -1,4 +1,5 @@
-import { Contact, LostReason, PipelineStage, prisma } from "@linyo/database";
+import { Contact, WorkspaceRole, prisma } from "@linyo/database";
+import { NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContactsService } from "./contacts.service";
@@ -9,6 +10,8 @@ vi.mock("@linyo/database", async (importOriginal) => {
     ...actual,
     prisma: {
       contact: {
+        count: vi.fn(),
+        findMany: vi.fn(),
         findFirst: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
@@ -314,5 +317,131 @@ describe("ContactsService", () => {
     });
 
     expect(result.id).toBe("contact-uuid");
+  });
+
+  it("lists contacts scoped by workspace with pagination and ordering", async () => {
+    const contacts = [
+      { id: "contact-1", workspaceId: "ws-123", deletedAt: null },
+      { id: "contact-2", workspaceId: "ws-123", deletedAt: null },
+    ] as unknown as Contact[];
+
+    vi.mocked(prisma.contact.findMany).mockResolvedValueOnce(contacts);
+    vi.mocked(prisma.contact.count).mockResolvedValueOnce(2);
+
+    const result = await service.listContacts({
+      workspaceId: "ws-123",
+      userId: "user-1",
+      role: WorkspaceRole.MANAGER,
+      page: 2,
+      pageSize: 10,
+    });
+
+    expect(prisma.contact.findMany).toHaveBeenCalledWith({
+      where: {
+        workspaceId: "ws-123",
+        deletedAt: null,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip: 10,
+      take: 10,
+    });
+    expect(prisma.contact.count).toHaveBeenCalledWith({
+      where: {
+        workspaceId: "ws-123",
+        deletedAt: null,
+      },
+    });
+    expect(result.items).toEqual(contacts);
+    expect(result.total).toBe(2);
+  });
+
+  it("searches contacts by name, phone or email", async () => {
+    vi.mocked(prisma.contact.findMany).mockResolvedValueOnce([]);
+    vi.mocked(prisma.contact.count).mockResolvedValueOnce(0);
+
+    await service.listContacts({
+      workspaceId: "ws-123",
+      userId: "user-1",
+      role: WorkspaceRole.ADMIN,
+      search: "joao 82-9999",
+    });
+
+    expect(prisma.contact.findMany).toHaveBeenCalledWith({
+      where: {
+        workspaceId: "ws-123",
+        deletedAt: null,
+        OR: [
+          {
+            name: {
+              contains: "joao 82-9999",
+              mode: "insensitive",
+            },
+          },
+          {
+            email: {
+              contains: "joao 82-9999",
+              mode: "insensitive",
+            },
+          },
+          {
+            phoneE164: {
+              contains: "829999",
+            },
+          },
+        ],
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip: 0,
+      take: 20,
+    });
+  });
+
+  it("returns 404 when contact detail belongs to another workspace", async () => {
+    vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce(null);
+
+    await expect(
+      service.getContactById({
+        workspaceId: "ws-123",
+        userId: "user-1",
+        role: WorkspaceRole.MANAGER,
+        contactId: "contact-1",
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(prisma.contact.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "contact-1",
+        workspaceId: "ws-123",
+        deletedAt: null,
+      },
+    });
+  });
+
+  it("limits seller contact list to owned contacts", async () => {
+    vi.mocked(prisma.contact.findMany).mockResolvedValueOnce([]);
+    vi.mocked(prisma.contact.count).mockResolvedValueOnce(0);
+
+    await service.listContacts({
+      workspaceId: "ws-123",
+      userId: "seller-1",
+      role: WorkspaceRole.SELLER,
+    });
+
+    expect(prisma.contact.findMany).toHaveBeenCalledWith({
+      where: {
+        workspaceId: "ws-123",
+        deletedAt: null,
+        ownerId: "seller-1",
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip: 0,
+      take: 20,
+    });
   });
 });

@@ -1,5 +1,13 @@
-import { Deal, DealStatus, DealTouchpoint, Prisma, TouchpointType, prisma } from "@linyo/database";
-import { BadRequestException } from "@nestjs/common";
+import {
+  Deal,
+  DealStatus,
+  DealTouchpoint,
+  Prisma,
+  TouchpointType,
+  WorkspaceRole,
+  prisma,
+} from "@linyo/database";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DealsService } from "./deals.service";
@@ -10,6 +18,8 @@ vi.mock("@linyo/database", async (importOriginal) => {
     ...actual,
     prisma: {
       deal: {
+        count: vi.fn(),
+        findMany: vi.fn(),
         findFirst: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
@@ -742,5 +752,113 @@ describe("DealsService", () => {
     expect(prisma.$transaction).toHaveBeenCalled();
     expect(mockTransactionClient.deal.create).toHaveBeenCalled();
     expect(mockTransactionClient.dealTouchpoint.create).toHaveBeenCalled();
+  });
+
+  it("lists deals scoped by workspace", async () => {
+    const deals = [{ id: "deal-1", workspaceId: "ws-123", deletedAt: null }] as unknown as Deal[];
+
+    vi.mocked(prisma.deal.findMany).mockResolvedValueOnce(deals);
+    vi.mocked(prisma.deal.count).mockResolvedValueOnce(1);
+
+    const result = await service.listDeals({
+      workspaceId: "ws-123",
+      userId: "user-1",
+      role: WorkspaceRole.MANAGER,
+    });
+
+    expect(prisma.deal.findMany).toHaveBeenCalledWith({
+      where: {
+        workspaceId: "ws-123",
+        deletedAt: null,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip: 0,
+      take: 20,
+    });
+    expect(prisma.deal.count).toHaveBeenCalledWith({
+      where: {
+        workspaceId: "ws-123",
+        deletedAt: null,
+      },
+    });
+    expect(result.items).toEqual(deals);
+  });
+
+  it("filters deals by status, pipeline and contact", async () => {
+    vi.mocked(prisma.deal.findMany).mockResolvedValueOnce([]);
+    vi.mocked(prisma.deal.count).mockResolvedValueOnce(0);
+
+    await service.listDeals({
+      workspaceId: "ws-123",
+      userId: "user-1",
+      role: WorkspaceRole.ADMIN,
+      status: DealStatus.OPEN,
+      pipelineId: "pipeline-1",
+      contactId: "contact-1",
+      page: 2,
+      pageSize: 5,
+    });
+
+    expect(prisma.deal.findMany).toHaveBeenCalledWith({
+      where: {
+        workspaceId: "ws-123",
+        deletedAt: null,
+        status: DealStatus.OPEN,
+        pipelineId: "pipeline-1",
+        contactId: "contact-1",
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip: 5,
+      take: 5,
+    });
+  });
+
+  it("returns 404 when deal detail belongs to another workspace", async () => {
+    vi.mocked(prisma.deal.findFirst).mockResolvedValueOnce(null);
+
+    await expect(
+      service.getDealById({
+        workspaceId: "ws-123",
+        userId: "user-1",
+        role: WorkspaceRole.MANAGER,
+        dealId: "deal-1",
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(prisma.deal.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "deal-1",
+        workspaceId: "ws-123",
+        deletedAt: null,
+      },
+    });
+  });
+
+  it("limits seller deal list to owned deals", async () => {
+    vi.mocked(prisma.deal.findMany).mockResolvedValueOnce([]);
+    vi.mocked(prisma.deal.count).mockResolvedValueOnce(0);
+
+    await service.listDeals({
+      workspaceId: "ws-123",
+      userId: "seller-1",
+      role: WorkspaceRole.SELLER,
+    });
+
+    expect(prisma.deal.findMany).toHaveBeenCalledWith({
+      where: {
+        workspaceId: "ws-123",
+        deletedAt: null,
+        ownerId: "seller-1",
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      skip: 0,
+      take: 20,
+    });
   });
 });

@@ -1,0 +1,258 @@
+import { type Conversation, Prisma, WorkspaceRole, prisma } from "@linyo/database";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { Test, type TestingModule } from "@nestjs/testing";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ConversationsService } from "./conversations.service";
+
+vi.mock("@linyo/database", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@linyo/database")>();
+  return {
+    ...actual,
+    prisma: {
+      conversation: {
+        findFirst: vi.fn(),
+        findMany: vi.fn(),
+        count: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+      },
+    },
+  };
+});
+
+describe("ConversationsService", () => {
+  let service: ConversationsService;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [ConversationsService],
+    }).compile();
+
+    service = module.get<ConversationsService>(ConversationsService);
+    vi.resetAllMocks();
+  });
+
+  // ---- upsertConversation ----
+
+  describe("upsertConversation", () => {
+    const baseData = {
+      workspaceId: "ws-1",
+      whatsappAccountId: "acc-1",
+      contactId: "cont-1",
+      providerChatId: "5511999999999@s.whatsapp.net",
+    };
+
+    it("should return created: true when conversation did not exist", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+      vi.mocked(prisma.conversation.create).mockResolvedValueOnce({
+        id: "conv-1",
+        providerChatId: baseData.providerChatId,
+      } as unknown as Conversation);
+
+      const result = await service.upsertConversation(baseData);
+
+      expect(result.created).toBe(true);
+      expect(result.conversation.id).toBe("conv-1");
+      expect(vi.mocked(prisma.conversation.create)).toHaveBeenCalledOnce();
+    });
+
+    it("should return created: false when conversation already existed", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        providerChatId: baseData.providerChatId,
+      } as unknown as Conversation);
+
+      const result = await service.upsertConversation(baseData);
+
+      expect(result.created).toBe(false);
+      expect(result.conversation.id).toBe("conv-1");
+      // create() must NOT be called when conversation already exists
+      expect(vi.mocked(prisma.conversation.create)).not.toHaveBeenCalled();
+    });
+
+    it("should update providerChatId and return created: false when chatId changed", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        providerChatId: "old-chat-id@s.whatsapp.net",
+      } as unknown as Conversation);
+      vi.mocked(prisma.conversation.update).mockResolvedValueOnce({
+        id: "conv-1",
+        providerChatId: baseData.providerChatId,
+      } as unknown as Conversation);
+
+      const result = await service.upsertConversation(baseData);
+
+      expect(result.created).toBe(false);
+      expect(vi.mocked(prisma.conversation.update)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "conv-1" },
+          data: { providerChatId: baseData.providerChatId },
+        }),
+      );
+    });
+
+    it("should recover from P2002 and return the winning conversation as created: false", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+      const p2002 = new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "5.0.0",
+        meta: { target: ["whatsapp_account_id", "contact_id"] },
+      });
+      vi.mocked(prisma.conversation.create).mockRejectedValueOnce(p2002);
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        providerChatId: baseData.providerChatId,
+      } as unknown as Conversation);
+
+      const result = await service.upsertConversation(baseData);
+
+      expect(result.created).toBe(false);
+      expect(result.conversation.id).toBe("conv-1");
+      expect(vi.mocked(prisma.conversation.create)).toHaveBeenCalledOnce();
+      expect(vi.mocked(prisma.conversation.findFirst)).toHaveBeenCalledTimes(2);
+    });
+
+    it("should throw BadRequestException when workspaceId is missing", async () => {
+      await expect(service.upsertConversation({ ...baseData, workspaceId: "" })).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
+  // ---- listConversations ----
+
+  describe("listConversations", () => {
+    it("ADMIN sees all workspace conversations", async () => {
+      vi.mocked(prisma.conversation.findMany).mockResolvedValueOnce([
+        { id: "conv-a", assigneeId: "user-other" } as unknown as Conversation,
+        { id: "conv-b", assigneeId: null } as unknown as Conversation,
+      ]);
+      vi.mocked(prisma.conversation.count).mockResolvedValueOnce(2);
+
+      const result = await service.listConversations({
+        workspaceId: "ws-1",
+        userId: "user-1",
+        role: WorkspaceRole.ADMIN,
+      });
+
+      expect(result.items).toHaveLength(2);
+      // ADMIN filter: no OR clause
+      expect(vi.mocked(prisma.conversation.findMany)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { workspaceId: "ws-1" },
+        }),
+      );
+    });
+
+    it("MANAGER sees all workspace conversations", async () => {
+      vi.mocked(prisma.conversation.findMany).mockResolvedValueOnce([]);
+      vi.mocked(prisma.conversation.count).mockResolvedValueOnce(0);
+
+      await service.listConversations({
+        workspaceId: "ws-1",
+        userId: "user-1",
+        role: WorkspaceRole.MANAGER,
+      });
+
+      expect(vi.mocked(prisma.conversation.findMany)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { workspaceId: "ws-1" },
+        }),
+      );
+    });
+
+    it("SELLER sees own assigned conversations", async () => {
+      vi.mocked(prisma.conversation.findMany).mockResolvedValueOnce([
+        { id: "conv-mine", assigneeId: "seller-1" } as unknown as Conversation,
+      ]);
+      vi.mocked(prisma.conversation.count).mockResolvedValueOnce(1);
+
+      const result = await service.listConversations({
+        workspaceId: "ws-1",
+        userId: "seller-1",
+        role: WorkspaceRole.SELLER,
+      });
+
+      expect(result.items).toHaveLength(1);
+      expect(vi.mocked(prisma.conversation.findMany)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            workspaceId: "ws-1",
+            OR: [{ assigneeId: "seller-1" }, { assigneeId: null }],
+          }),
+        }),
+      );
+    });
+
+    it("SELLER sees unassigned conversations (shared queue)", async () => {
+      vi.mocked(prisma.conversation.findMany).mockResolvedValueOnce([
+        { id: "conv-unassigned", assigneeId: null } as unknown as Conversation,
+      ]);
+      vi.mocked(prisma.conversation.count).mockResolvedValueOnce(1);
+
+      const result = await service.listConversations({
+        workspaceId: "ws-1",
+        userId: "seller-1",
+        role: WorkspaceRole.SELLER,
+      });
+
+      expect(result.items).toHaveLength(1);
+    });
+
+    it("SELLER does NOT see conversations assigned to another seller", async () => {
+      vi.mocked(prisma.conversation.findMany).mockResolvedValueOnce([]);
+      vi.mocked(prisma.conversation.count).mockResolvedValueOnce(0);
+
+      const result = await service.listConversations({
+        workspaceId: "ws-1",
+        userId: "seller-1",
+        role: WorkspaceRole.SELLER,
+      });
+
+      expect(result.items).toHaveLength(0);
+      // Verify OR clause excludes other-seller conversations
+      expect(vi.mocked(prisma.conversation.findMany)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: [{ assigneeId: "seller-1" }, { assigneeId: null }],
+          }),
+        }),
+      );
+    });
+  });
+
+  // ---- getConversationById ----
+
+  describe("getConversationById", () => {
+    it("should return conversation for ADMIN in same workspace", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+      } as unknown as Conversation);
+
+      const conv = await service.getConversationById(
+        "conv-1",
+        "ws-1",
+        "user-1",
+        WorkspaceRole.ADMIN,
+      );
+      expect(conv.id).toBe("conv-1");
+    });
+
+    it("should throw NotFoundException for conversation from another workspace", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+
+      await expect(
+        service.getConversationById("conv-other", "ws-1", "user-1", WorkspaceRole.ADMIN),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it("SELLER cannot access conversation assigned to another seller", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+
+      await expect(
+        service.getConversationById("conv-other-seller", "ws-1", "seller-1", WorkspaceRole.SELLER),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+});

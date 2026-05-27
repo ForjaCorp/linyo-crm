@@ -1,8 +1,10 @@
 import { Prisma, prisma } from "@linyo/database";
 import { Injectable, Logger } from "@nestjs/common";
 import { ContactsService } from "../contacts/contacts.service";
+import { ConversationsService } from "../conversations/conversations.service";
 import { DealsService } from "../deals/deals.service";
 import { LeadEventsService } from "../lead-events/lead-events.service";
+import { MessagesService } from "../messages/messages.service";
 import { TimelineService } from "../timeline/timeline.service";
 import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 import type { ParsedInboundMessage } from "./dto/evolution-webhook.dto";
@@ -13,6 +15,8 @@ export class WebhooksService {
 
   constructor(
     private readonly contactsService: ContactsService,
+    private readonly conversationsService: ConversationsService,
+    private readonly messagesService: MessagesService,
     private readonly leadEventsService: LeadEventsService,
     private readonly dealsService: DealsService,
     private readonly timelineService: TimelineService,
@@ -25,9 +29,8 @@ export class WebhooksService {
     });
 
     if (!account) {
-      // 2. Se não encontrar account, retornar 202 ignorado de forma consciente. Explique a escolha.
-      // Escolha: Retornamos sucesso logado (sem throw) para não travar a fila de webhooks da Evolution.
-      // Se retornarmos erro (400/404/500), a Evolution tentará reenviar o mesmo payload repetidas vezes.
+      // Returning without error intentionally: Evolution retries on non-2xx.
+      // Logging the miss is sufficient — no need to block the webhook queue.
       this.logger.warn(`WhatsApp account not found for instance ${parsed.instance}`);
       return;
     }
@@ -35,87 +38,76 @@ export class WebhooksService {
     const workspaceId = account.workspaceId;
 
     try {
+      // 1. Idempotência por findFirst (pre-flight before creating anything)
+      const existingMessage = await this.messagesService.findByProviderId(
+        account.id,
+        parsed.providerMessageId,
+      );
+
+      if (existingMessage) {
+        this.logger.log(`Message ${parsed.providerMessageId} already processed`);
+        return;
+      }
+
+      // 2. Criar/buscar contato fora da transaction para permitir que a conversa
+      // seja recuperada mesmo quando houver race de conversation.create.
+      const contact = await this.contactsService.createOrUpdateContact({
+        workspaceId,
+        name: parsed.pushName || "Contato WhatsApp",
+        phone: parsed.phone,
+        lastInteractionChannel: "WHATSAPP",
+        lastInteractionAt: parsed.occurredAt,
+        originalSource: "WHATSAPP",
+      });
+
+      // 3. Find-or-create Conversation fora da transaction.
+      // `created: true` só ocorre quando o create() realmente persistiu.
+      // Se houver race condition (P2002), o serviço recupera a conversa vencedora
+      // e devolve `created: false` sem descartar a mensagem válida.
+      const conversationResult = await this.conversationsService.upsertConversation({
+        workspaceId,
+        whatsappAccountId: account.id,
+        contactId: contact.id,
+        providerChatId: parsed.remoteJid,
+      });
+
       await prisma.$transaction(async (tx) => {
-        // 8. Idempotência
-        const existingMessage = await tx.message.findFirst({
-          where: {
-            whatsappAccountId: account.id,
-            providerMessageId: parsed.providerMessageId,
-          },
-        });
-
-        if (existingMessage) {
-          this.logger.log(`Message ${parsed.providerMessageId} already processed`);
-          return;
-        }
-
-        // 4. Buscar/Criar contato
-        const contact = await this.contactsService.createOrUpdateContact(
+        // 4. Criar Message.
+        // Em race condition (P2002 em message), a exceção propaga para o catch externo.
+        // Não fazemos query dentro da transaction após P2002 para evitar estado abortado no PG.
+        const messageResult = await this.messagesService.createInboundMessage(
           {
             workspaceId,
-            name: parsed.pushName || "Contato WhatsApp",
-            phone: parsed.phone,
-            lastInteractionChannel: "WHATSAPP",
-            lastInteractionAt: parsed.occurredAt,
-            originalSource: "WHATSAPP",
+            whatsappAccountId: account.id,
+            conversationId: conversationResult.conversation.id,
+            contactId: contact.id,
+            providerMessageId: parsed.providerMessageId,
+            messageType: parsed.messageType,
+            content: parsed.content,
+            rawPayload: parsed.rawPayload as Prisma.InputJsonObject,
+            occurredAt: parsed.occurredAt,
           },
           tx,
         );
 
-        // 5. Verificar se é uma nova interação antes do upsert
-        const existingConversation = await tx.conversation.findFirst({
-          where: {
-            whatsappAccountId: account.id,
-            contactId: contact.id,
-          },
-        });
+        // 5. Se a mensagem for duplicata (created: false), não faz mais nada.
+        // Evita incrementar unreadCount e acionar efeitos comerciais.
+        if (!messageResult.created) {
+          this.logger.log(
+            `Message ${parsed.providerMessageId} was duplicate — skipping CRM effects and unreadCount`,
+          );
+          return;
+        }
 
-        // Consideramos que deve criar eventos comerciais apenas se a conversa não existia (nova interação).
+        // 6. Efeitos Comerciais: apenas quando a conversa E a mensagem são novas.
+        // `shouldCreateCrmEvent` usa conversationResult.created para garantir que apenas
+        // a primeira mensagem de uma nova conversa dispara LeadEvent/Deal/Timeline.
+        //
         // Nota: a reentrada comercial real em conversas existentes será tratada em fase futura,
         // com base no status da conversa ou tempo sem interação, não em unreadCount.
-        const shouldCreateCrmEvent = !existingConversation;
+        const shouldCreateCrmEvent = conversationResult.created;
 
-        // 6. Upsert seguro da Conversation para lidar com concorrência
-        const conversation = await tx.conversation.upsert({
-          where: {
-            whatsappAccountId_contactId: {
-              whatsappAccountId: account.id,
-              contactId: contact.id,
-            },
-          },
-          create: {
-            workspaceId,
-            whatsappAccountId: account.id,
-            contactId: contact.id,
-            providerChatId: parsed.remoteJid,
-            status: "OPEN",
-            unreadCount: 0,
-          },
-          update: {
-            providerChatId: parsed.remoteJid,
-          },
-        });
-
-        // 7. Salvar Message
-        const message = await tx.message.create({
-          data: {
-            workspaceId,
-            whatsappAccountId: account.id,
-            conversationId: conversation.id,
-            contactId: contact.id,
-            providerMessageId: parsed.providerMessageId,
-            direction: "INBOUND",
-            messageType: parsed.messageType,
-            content: parsed.content,
-            status: "RECEIVED",
-            rawPayload: parsed.rawPayload as Prisma.InputJsonObject,
-            occurredAt: parsed.occurredAt,
-          },
-        });
-
-        // 8. Efeitos Comerciais (CRM) APÓS message.create ser bem-sucedido
         if (shouldCreateCrmEvent) {
-          // Garante funil e etapa 'new_lead'
           const pipeline = await this.commercialWorkspaceInitializationService.initializeWorkspace(
             workspaceId,
             tx,
@@ -131,7 +123,6 @@ export class WebhooksService {
           });
 
           if (newLeadStage) {
-            // A. Criar LeadEvent
             const leadEvent = await this.leadEventsService.createEvent(
               {
                 workspaceId,
@@ -146,7 +137,6 @@ export class WebhooksService {
               tx,
             );
 
-            // B. Criar ou tocar negócio (DealsService já reaproveita deal aberto e cria touchpoint)
             const dealResult = await this.dealsService.createOrTouchOpenDeal(
               {
                 workspaceId,
@@ -161,19 +151,18 @@ export class WebhooksService {
               tx,
             );
 
-            // C. TimelineEvent
             const isCreated = dealResult.touchpoint.touchpointType === "CREATED_FROM";
             await this.timelineService.createEvent(
               {
                 workspaceId,
                 contactId: contact.id,
                 dealId: dealResult.deal.id,
-                conversationId: conversation.id,
+                conversationId: conversationResult.conversation.id,
                 actorType: "system",
                 eventType: isCreated ? "deal.created" : "deal.reentry",
                 title: isCreated ? "Novo negócio via WhatsApp" : "Lead retornou via WhatsApp",
                 metadata: {
-                  messageId: message.id,
+                  messageId: messageResult.message.id,
                   whatsappAccountId: account.id,
                   providerMessageId: parsed.providerMessageId,
                   remoteJid: parsed.remoteJid,
@@ -184,25 +173,28 @@ export class WebhooksService {
           }
         }
 
-        // 9. Atualizar Conversation
-        await tx.conversation.update({
-          where: { id: conversation.id },
-          data: {
-            unreadCount: { increment: 1 },
-            lastMessageAt: parsed.occurredAt,
-          },
-        });
+        // 7. Atualizar unreadCount e lastMessageAt — somente para mensagens novas.
+        // Garantido pelo early return no passo 5.
+        await this.conversationsService.updateUnreadCount(
+          conversationResult.conversation.id,
+          parsed.occurredAt,
+          tx,
+        );
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const target = JSON.stringify(error.meta?.target || "");
-        if (target.includes("providerMessageId") || target.includes("provider_message_id")) {
+
+        // Message duplicate (concurrent webhook delivery for the same providerMessageId).
+        // The pre-flight guard handles the common case; this catches the narrow race window.
+        if (target.includes("provider_message_id") || target.includes("providerMessageId")) {
           this.logger.log(
-            `Message ${parsed.providerMessageId} already processed (concurrent P2002)`,
+            `Message ${parsed.providerMessageId} already processed (concurrent P2002 at tx level)`,
           );
           return;
         }
       }
+
       throw error;
     }
   }

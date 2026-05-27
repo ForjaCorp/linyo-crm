@@ -1,0 +1,192 @@
+import { type Conversation, type Message, Prisma, prisma } from "@linyo/database";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { Test, type TestingModule } from "@nestjs/testing";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MessagesService } from "./messages.service";
+
+vi.mock("@linyo/database", () => ({
+  Prisma: {
+    PrismaClientKnownRequestError: class extends Error {
+      code: string;
+      meta?: Record<string, unknown>;
+      constructor(
+        message: string,
+        options: { code: string; clientVersion?: string; meta?: Record<string, unknown> },
+      ) {
+        super(message);
+        this.code = options.code;
+        this.meta = options.meta;
+        this.name = "PrismaClientKnownRequestError";
+      }
+    },
+  },
+  prisma: {
+    message: {
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      create: vi.fn(),
+      count: vi.fn(),
+    },
+    conversation: {
+      findFirst: vi.fn(),
+    },
+  },
+}));
+
+describe("MessagesService", () => {
+  let service: MessagesService;
+
+  const baseData = {
+    workspaceId: "ws-1",
+    whatsappAccountId: "acc-1",
+    conversationId: "conv-1",
+    contactId: "cont-1",
+    providerMessageId: "msg-provider-1",
+    messageType: "TEXT" as Message["messageType"],
+    content: "Hello",
+    rawPayload: { event: "messages.upsert" } as Prisma.InputJsonObject,
+    occurredAt: new Date("2026-05-27T10:00:00Z"),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [MessagesService],
+    }).compile();
+
+    service = module.get<MessagesService>(MessagesService);
+    vi.clearAllMocks();
+  });
+
+  // ---- createInboundMessage ----
+
+  describe("createInboundMessage", () => {
+    it("should create message and return created: true", async () => {
+      vi.mocked(prisma.message.create).mockResolvedValueOnce({
+        id: "msg-db-1",
+      } as unknown as Message);
+
+      const result = await service.createInboundMessage(baseData);
+
+      expect(result.created).toBe(true);
+      if (!result.message) {
+        throw new Error("Expected created message");
+      }
+      expect(result.message.id).toBe("msg-db-1");
+    });
+
+    it("should return created: false when P2002 on providerMessageId (idempotency)", async () => {
+      vi.mocked(prisma.message.create).mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+          code: "P2002",
+          clientVersion: "5.0.0",
+          meta: { target: ["whatsapp_account_id", "provider_message_id"] },
+        }),
+      );
+
+      vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
+        id: "existing-msg",
+      } as unknown as Message);
+
+      const result = await service.createInboundMessage(baseData);
+
+      expect(result.created).toBe(false);
+      if (!result.message) {
+        throw new Error("Expected existing message");
+      }
+      expect(result.message.id).toBe("existing-msg");
+    });
+
+    it("should return created: false and message: null when P2002 occurs and the existing message cannot be re-read", async () => {
+      vi.mocked(prisma.message.create).mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+          code: "P2002",
+          clientVersion: "5.0.0",
+          meta: { target: ["whatsapp_account_id", "provider_message_id"] },
+        }),
+      );
+
+      vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(null);
+
+      const result = await service.createInboundMessage(baseData);
+
+      expect(result.created).toBe(false);
+      expect(result.message).toBeNull();
+    });
+
+    it("should re-throw P2002 on a non-providerMessageId constraint", async () => {
+      vi.mocked(prisma.message.create).mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+          code: "P2002",
+          clientVersion: "5.0.0",
+          meta: { target: ["some_other_unique_field"] },
+        }),
+      );
+
+      await expect(service.createInboundMessage(baseData)).rejects.toThrow(
+        Prisma.PrismaClientKnownRequestError,
+      );
+    });
+
+    it("should throw BadRequestException when workspaceId is missing", async () => {
+      await expect(service.createInboundMessage({ ...baseData, workspaceId: "" })).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
+  // ---- listMessages ----
+
+  describe("listMessages", () => {
+    it("should list messages for a valid workspace+conversation", async () => {
+      vi.mocked(prisma.message.findMany).mockResolvedValueOnce([
+        { id: "m1" } as unknown as Message,
+        { id: "m2" } as unknown as Message,
+      ]);
+      vi.mocked(prisma.message.count).mockResolvedValueOnce(2);
+
+      const result = await service.listMessages({
+        workspaceId: "ws-1",
+        conversationId: "conv-1",
+      });
+
+      expect(result.items).toHaveLength(2);
+      expect(vi.mocked(prisma.message.findMany)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            workspaceId: "ws-1",
+            conversationId: "conv-1",
+          }),
+        }),
+      );
+    });
+
+    it("should throw BadRequestException when workspaceId is missing", async () => {
+      await expect(
+        service.listMessages({ workspaceId: "", conversationId: "conv-1" }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ---- assertConversationBelongsToWorkspace ----
+
+  describe("assertConversationBelongsToWorkspace", () => {
+    it("should pass when conversation belongs to workspace", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+      } as unknown as Conversation);
+
+      await expect(
+        service.assertConversationBelongsToWorkspace("conv-1", "ws-1"),
+      ).resolves.not.toThrow();
+    });
+
+    it("should throw NotFoundException when conversation belongs to another workspace", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+
+      await expect(
+        service.assertConversationBelongsToWorkspace("conv-1", "ws-other"),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+});

@@ -3,10 +3,12 @@ import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { AuthModule } from "./auth/auth.module";
 import { ContactsModule } from "./contacts/contacts.module";
+import { ConversationsModule } from "./conversations/conversations.module";
 import { DealsModule } from "./deals/deals.module";
 import { LeadEventsModule } from "./lead-events/lead-events.module";
 import { LeadsModule } from "./leads/leads.module";
 import { LostReasonsModule } from "./lost-reasons/lost-reasons.module";
+import { MessagesModule } from "./messages/messages.module";
 import { PipelinesModule } from "./pipelines/pipelines.module";
 import { TimelineModule } from "./timeline/timeline.module";
 import { WhatsappModule } from "./whatsapp/whatsapp.module";
@@ -23,6 +25,8 @@ import { WorkspacesModule } from "./workspaces/workspaces.module";
     LeadsModule,
     PipelinesModule,
     LostReasonsModule,
+    ConversationsModule,
+    MessagesModule,
     WhatsappModule,
   ],
   controllers: [AppController],

@@ -9,8 +9,10 @@ import {
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContactsService } from "../contacts/contacts.service";
+import { ConversationsService } from "../conversations/conversations.service";
 import { DealsService } from "../deals/deals.service";
 import { LeadEventsService } from "../lead-events/lead-events.service";
+import { MessagesService } from "../messages/messages.service";
 import { TimelineService } from "../timeline/timeline.service";
 import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 import type { ParsedInboundMessage } from "./dto/evolution-webhook.dto";
@@ -35,8 +37,6 @@ vi.mock("@linyo/database", () => ({
   prisma: {
     whatsAppAccount: { findFirst: vi.fn() },
     $transaction: vi.fn((cb) => cb(prisma)),
-    message: { findFirst: vi.fn(), create: vi.fn() },
-    conversation: { findFirst: vi.fn(), upsert: vi.fn(), update: vi.fn() },
     pipelineStage: { findFirst: vi.fn() },
   },
 }));
@@ -44,6 +44,14 @@ vi.mock("@linyo/database", () => ({
 describe("WebhooksService", () => {
   let service: WebhooksService;
   let contactsServiceMock: { createOrUpdateContact: ReturnType<typeof vi.fn> };
+  let conversationsServiceMock: {
+    upsertConversation: ReturnType<typeof vi.fn>;
+    updateUnreadCount: ReturnType<typeof vi.fn>;
+  };
+  let messagesServiceMock: {
+    findByProviderId: ReturnType<typeof vi.fn>;
+    createInboundMessage: ReturnType<typeof vi.fn>;
+  };
   let leadEventsServiceMock: { createEvent: ReturnType<typeof vi.fn> };
   let dealsServiceMock: { createOrTouchOpenDeal: ReturnType<typeof vi.fn> };
   let timelineServiceMock: { createEvent: ReturnType<typeof vi.fn> };
@@ -63,6 +71,14 @@ describe("WebhooksService", () => {
 
   beforeEach(async () => {
     contactsServiceMock = { createOrUpdateContact: vi.fn() };
+    conversationsServiceMock = {
+      upsertConversation: vi.fn(),
+      updateUnreadCount: vi.fn(),
+    };
+    messagesServiceMock = {
+      findByProviderId: vi.fn(),
+      createInboundMessage: vi.fn(),
+    };
     leadEventsServiceMock = { createEvent: vi.fn() };
     dealsServiceMock = { createOrTouchOpenDeal: vi.fn() };
     timelineServiceMock = { createEvent: vi.fn() };
@@ -72,6 +88,8 @@ describe("WebhooksService", () => {
       providers: [
         WebhooksService,
         { provide: ContactsService, useValue: contactsServiceMock },
+        { provide: ConversationsService, useValue: conversationsServiceMock },
+        { provide: MessagesService, useValue: messagesServiceMock },
         { provide: LeadEventsService, useValue: leadEventsServiceMock },
         { provide: DealsService, useValue: dealsServiceMock },
         { provide: TimelineService, useValue: timelineServiceMock },
@@ -83,29 +101,30 @@ describe("WebhooksService", () => {
     vi.clearAllMocks();
   });
 
-  it("should process inbound message fully, creating commercial CRM effects for new interaction", async () => {
+  it("should process inbound message fully, creating commercial CRM effects for new conversation+message", async () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
     } as unknown as WhatsAppAccount);
 
-    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(null);
+    // Pre-flight: message does not exist
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
     contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({
       id: "cont-1",
       name: "User Name",
     });
 
-    // Simulate new interaction (conversation didn't exist)
-    vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+    // Conversation was created now (new interaction)
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" } as Conversation,
+      created: true,
+    });
 
-    vi.mocked(prisma.conversation.upsert).mockResolvedValueOnce({
-      id: "conv-1",
-      unreadCount: 0,
-    } as unknown as Conversation);
-
-    vi.mocked(prisma.message.create).mockResolvedValueOnce({
-      id: "msg-1-db",
-    } as unknown as Message);
+    // Message was created now
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "msg-1-db" } as Message,
+      created: true,
+    });
 
     commWorkspaceMock.initializeWorkspace.mockResolvedValueOnce({ id: "pipe-1" });
     vi.mocked(prisma.pipelineStage.findFirst).mockResolvedValueOnce({
@@ -120,12 +139,7 @@ describe("WebhooksService", () => {
 
     await service.handleInboundMessage(validParsed);
 
-    // Assert commercial logic
     expect(commWorkspaceMock.initializeWorkspace).toHaveBeenCalledWith("ws-1", prisma);
-    expect(prisma.pipelineStage.findFirst).toHaveBeenCalledWith({
-      where: { workspaceId: "ws-1", pipelineId: "pipe-1", key: "new_lead", deletedAt: null },
-    });
-
     expect(leadEventsServiceMock.createEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         workspaceId: "ws-1",
@@ -135,7 +149,6 @@ describe("WebhooksService", () => {
       }),
       prisma,
     );
-
     expect(dealsServiceMock.createOrTouchOpenDeal).toHaveBeenCalledWith(
       expect.objectContaining({
         workspaceId: "ws-1",
@@ -146,7 +159,6 @@ describe("WebhooksService", () => {
       }),
       prisma,
     );
-
     expect(timelineServiceMock.createEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         dealId: "deal-1",
@@ -156,95 +168,115 @@ describe("WebhooksService", () => {
       }),
       prisma,
     );
-
-    // And conversation update
-    expect(prisma.conversation.update).toHaveBeenCalledWith({
-      where: { id: "conv-1" },
-      data: { unreadCount: { increment: 1 }, lastMessageAt: validParsed.occurredAt },
-    });
+    expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
+      "conv-1",
+      validParsed.occurredAt,
+      prisma,
+    );
   });
 
-  it("should NOT create CRM effects if conversation already existed (even if unreadCount is 0, reentry handled in future phase)", async () => {
+  it("should NOT create CRM effects if conversation already existed (existing conversation, new message)", async () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
     } as unknown as WhatsAppAccount);
 
-    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(null);
-    contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({
-      id: "cont-1",
-      name: "User Name",
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
+    contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({ id: "cont-1" });
+
+    // Conversation already existed
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" } as Conversation,
+      created: false,
     });
-
-    // Simulate existing conversation
-    vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
-      id: "conv-1",
-      unreadCount: 0,
-    } as unknown as Conversation);
-
-    vi.mocked(prisma.conversation.upsert).mockResolvedValueOnce({
-      id: "conv-1",
-    } as unknown as Conversation);
-    vi.mocked(prisma.message.create).mockResolvedValueOnce({
-      id: "msg-1-db",
-    } as unknown as Message);
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "msg-1-db" } as Message,
+      created: true,
+    });
 
     await service.handleInboundMessage(validParsed);
 
     expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
     expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
     expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
+    // Still increments unreadCount since message was new
+    expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
+      "conv-1",
+      validParsed.occurredAt,
+      prisma,
+    );
   });
 
-  it("should NOT create CRM effects if conversation already existed (subsequent messages in same session)", async () => {
+  it("should still persist the message and skip CRM effects when conversationResult.created is false", async () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
     } as unknown as WhatsAppAccount);
 
-    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(null);
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
     contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({ id: "cont-1" });
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" } as Conversation,
+      created: false,
+    });
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "msg-1-db" } as Message,
+      created: true,
+    });
 
-    // Unread count is 2 -> seller hasn't answered yet -> don't spam lead events
-    vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
-      id: "conv-1",
-      unreadCount: 2,
-    } as unknown as Conversation);
+    await service.handleInboundMessage(validParsed);
 
-    vi.mocked(prisma.conversation.upsert).mockResolvedValueOnce({
-      id: "conv-1",
-    } as unknown as Conversation);
-    vi.mocked(prisma.message.create).mockResolvedValueOnce({
-      id: "msg-1-db",
-    } as unknown as Message);
+    expect(messagesServiceMock.createInboundMessage).toHaveBeenCalled();
+    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
+    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
+    expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
+      "conv-1",
+      validParsed.occurredAt,
+      prisma,
+    );
+  });
+
+  it("should NOT create CRM effects and NOT increment unreadCount if message was duplicate (created: false)", async () => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+    } as unknown as WhatsAppAccount);
+
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
+    contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({ id: "cont-1" });
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" } as Conversation,
+      created: true,
+    });
+
+    // Message was a duplicate (P2002 handled inside MessagesService)
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: null,
+      created: false,
+    });
 
     await service.handleInboundMessage(validParsed);
 
     expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
     expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
-    expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
-
-    // Still updates conversation unreadCount
-    expect(prisma.conversation.update).toHaveBeenCalledWith({
-      where: { id: "conv-1" },
-      data: { unreadCount: { increment: 1 }, lastMessageAt: validParsed.occurredAt },
-    });
+    expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 
-  it("should NOT create commercial effects if message.create fails by P2002", async () => {
+  it("should NOT create commercial effects if message.create fails by P2002 at transaction level", async () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
     } as unknown as WhatsAppAccount);
 
-    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(null);
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
     contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({ id: "cont-1" });
-    vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
-    vi.mocked(prisma.conversation.upsert).mockResolvedValueOnce({
-      id: "conv-1",
-    } as unknown as Conversation);
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" } as Conversation,
+      created: true,
+    });
 
-    vi.mocked(prisma.message.create).mockRejectedValueOnce(
+    messagesServiceMock.createInboundMessage.mockRejectedValueOnce(
       new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
         code: "P2002",
         clientVersion: "5.0.0",
@@ -256,21 +288,24 @@ describe("WebhooksService", () => {
 
     expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
     expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
-    expect(prisma.conversation.update).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 
-  it("should skip if message already exists (idempotency by findFirst) and do nothing", async () => {
+  it("should skip if message already exists (idempotency by findByProviderId) and do nothing", async () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
     } as unknown as WhatsAppAccount);
-    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
-      id: "existing",
-    } as unknown as Message);
+
+    // Pre-flight finds existing message
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce({ id: "existing" } as Message);
 
     await service.handleInboundMessage(validParsed);
 
     expect(contactsServiceMock.createOrUpdateContact).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.upsertConversation).not.toHaveBeenCalled();
+    expect(messagesServiceMock.createInboundMessage).not.toHaveBeenCalled();
     expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
     expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 });

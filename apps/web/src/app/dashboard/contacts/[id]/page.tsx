@@ -53,7 +53,7 @@ export default function ContactDetailPage() {
                 ? data.message.join(", ")
                 : data.message
               : undefined;
-          throw new Error(message || "Nao foi possivel carregar o contato.");
+          throw new Error(message || "Não foi possível carregar o contato.");
         }
 
         setContact(data as ContactDetail);
@@ -78,9 +78,9 @@ export default function ContactDetailPage() {
   }, [apiFetch, params.id]);
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-2">
+        <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">
             Detalhe do contato
           </p>
@@ -97,7 +97,7 @@ export default function ContactDetailPage() {
         </Link>
       </div>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-900 p-6">
+      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm">
         {isLoading ? (
           <div className="py-10 text-center text-sm text-slate-400">Carregando contato...</div>
         ) : error ? (
@@ -105,9 +105,9 @@ export default function ContactDetailPage() {
             {error}
           </div>
         ) : !contact ? (
-          <div className="py-10 text-center text-sm text-slate-400">Contato nao encontrado.</div>
+          <div className="py-10 text-center text-sm text-slate-400">Contato não encontrado.</div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             <DetailField label="Nome" value={contact.name} />
             <DetailField label="Telefone" value={contact.phoneE164} mono />
             <DetailField label="Email" value={contact.email || "-"} />
@@ -117,7 +117,7 @@ export default function ContactDetailPage() {
               mono
             />
             <DetailField label="Origem original" value={contact.originalSource || "-"} />
-            <DetailField label="Ultima origem" value={contact.lastSource || "-"} />
+            <DetailField label="Última origem" value={contact.lastSource || "-"} />
             <DetailField label="Owner ID" value={contact.ownerId || "-"} mono />
             <DetailField label="Criado por" value={contact.createdById || "-"} mono />
             <DetailField label="Primeiro lead event" value={contact.firstLeadEventId || "-"} mono />
@@ -131,7 +131,7 @@ export default function ContactDetailPage() {
               value={new Date(contact.updatedAt).toLocaleString("pt-BR")}
             />
             <DetailField
-              label="Ultima interacao"
+              label="Última interação"
               value={
                 contact.lastInteractionAt
                   ? new Date(contact.lastInteractionAt).toLocaleString("pt-BR")
@@ -155,9 +155,9 @@ function DetailField({
   mono?: boolean;
 }) {
   return (
-    <div className="rounded-md border border-slate-800 bg-slate-950/50 p-4">
+    <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-4">
       <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`mt-2 break-all text-sm text-slate-100 ${mono ? "font-mono" : ""}`}>
+      <div className={`mt-2 break-all text-sm leading-6 text-slate-100 ${mono ? "font-mono" : ""}`}>
         {value}
       </div>
     </div>

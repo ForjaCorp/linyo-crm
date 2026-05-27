@@ -48,33 +48,33 @@ interface ApiErrorResponse {
 }
 
 const SOURCE_PLATFORM_OPTIONS = [
-  "META_ADS",
-  "GOOGLE_ADS",
-  "LINKEDIN_ADS",
-  "INSTAGRAM",
-  "WHATSAPP",
-  "REFERRAL",
-  "EVENT",
-  "ORGANIC",
-  "DIRECT",
-  "COLD_OUTREACH",
-  "CHECKOUT",
-  "UNKNOWN",
-  "OTHER",
+  { value: "META_ADS", label: "Meta Ads" },
+  { value: "GOOGLE_ADS", label: "Google Ads" },
+  { value: "LINKEDIN_ADS", label: "LinkedIn Ads" },
+  { value: "INSTAGRAM", label: "Instagram" },
+  { value: "WHATSAPP", label: "WhatsApp" },
+  { value: "REFERRAL", label: "Indicação" },
+  { value: "EVENT", label: "Evento" },
+  { value: "ORGANIC", label: "Orgânico" },
+  { value: "DIRECT", label: "Direto" },
+  { value: "COLD_OUTREACH", label: "Prospecção ativa" },
+  { value: "CHECKOUT", label: "Checkout" },
+  { value: "UNKNOWN", label: "Não sei informar" },
+  { value: "OTHER", label: "Outro" },
 ] as const;
 
 const SOURCE_CHANNEL_OPTIONS = [
-  "PAID_SOCIAL",
-  "PAID_SEARCH",
-  "ORGANIC_SOCIAL",
-  "ORGANIC_SEARCH",
-  "WHATSAPP",
-  "REFERRAL",
-  "DIRECT",
-  "EVENT",
-  "EMAIL",
-  "UNKNOWN",
-  "OTHER",
+  { value: "PAID_SOCIAL", label: "Social pago" },
+  { value: "PAID_SEARCH", label: "Busca paga" },
+  { value: "ORGANIC_SOCIAL", label: "Social orgânico" },
+  { value: "ORGANIC_SEARCH", label: "Busca orgânica" },
+  { value: "WHATSAPP", label: "WhatsApp" },
+  { value: "REFERRAL", label: "Indicação" },
+  { value: "DIRECT", label: "Direto" },
+  { value: "EVENT", label: "Evento" },
+  { value: "EMAIL", label: "E-mail" },
+  { value: "UNKNOWN", label: "Não sei informar" },
+  { value: "OTHER", label: "Outro" },
 ] as const;
 
 const initialForm: ManualLeadFormState = {
@@ -157,14 +157,14 @@ export default function NewLeadPage() {
               ? data.message.join(", ")
               : data.message
             : undefined;
-        throw new Error(message || "Nao foi possivel criar o lead.");
+        throw new Error(message || "Não foi possível criar o lead.");
       }
 
       setResult(data as ManualLeadResult);
       setForm(initialForm);
     } catch (submitError) {
       setError(
-        submitError instanceof Error ? submitError.message : "Nao foi possivel criar o lead.",
+        submitError instanceof Error ? submitError.message : "Não foi possível criar o lead.",
       );
     } finally {
       setIsSubmitting(false);
@@ -172,17 +172,17 @@ export default function NewLeadPage() {
   };
 
   return (
-    <div className="max-w-4xl space-y-6">
-      <div className="space-y-2">
+    <div className="space-y-6">
+      <div className="space-y-1">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">EPIC-02</p>
-        <h2 className="text-3xl font-bold tracking-tight text-white">Criacao manual de lead</h2>
+        <h2 className="text-3xl font-bold tracking-tight text-white">Criação manual de lead</h2>
         <p className="text-sm text-slate-400">
-          Registre um lead no workspace ativo sem expor detalhes tecnicos por padrao.
+          Registre um lead no workspace ativo sem expor detalhes técnicos por padrão.
         </p>
       </div>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-900 p-6">
-        <div className="mb-5 rounded-md border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-300">
+      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm">
+        <div className="mb-6 rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-300">
           Workspace atual:{" "}
           <span className="font-mono text-xs text-slate-100">{activeWorkspace?.id}</span>
         </div>
@@ -218,15 +218,15 @@ export default function NewLeadPage() {
             </div>
           ) : null}
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             <label className="space-y-1 text-sm">
               <span className="block font-medium text-slate-300">Nome *</span>
               <input
                 required
                 value={form.name}
                 onChange={(event) => handleChange("name", event.target.value)}
-                className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
-                placeholder="Ex: Joao Silva"
+                className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                placeholder="Ex: João Silva"
               />
             </label>
 
@@ -236,7 +236,7 @@ export default function NewLeadPage() {
                 required
                 value={form.phone}
                 onChange={(event) => handleChange("phone", event.target.value)}
-                className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 placeholder="Ex: 82999999999"
               />
             </label>
@@ -247,20 +247,20 @@ export default function NewLeadPage() {
                 required
                 value={form.sourcePlatform}
                 onChange={(event) => handleChange("sourcePlatform", event.target.value)}
-                className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
               >
                 <option value="" disabled>
                   Selecione uma origem
                 </option>
                 {SOURCE_PLATFORM_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-slate-500">
-                Se escolher <span className="font-semibold text-slate-300">OTHER</span>, use o campo
-                raw nos detalhes avancados.
+              <p className="text-sm text-slate-500">
+                Se escolher <span className="font-semibold text-slate-300">Outro</span>, detalhe a
+                origem nos campos avançados.
               </p>
             </label>
 
@@ -270,20 +270,20 @@ export default function NewLeadPage() {
                 required
                 value={form.sourceChannel}
                 onChange={(event) => handleChange("sourceChannel", event.target.value)}
-                className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
               >
                 <option value="" disabled>
                   Selecione um canal
                 </option>
                 {SOURCE_CHANNEL_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-slate-500">
-                Se escolher <span className="font-semibold text-slate-300">OTHER</span>, use o campo
-                raw nos detalhes avancados.
+              <p className="text-sm text-slate-500">
+                Se escolher <span className="font-semibold text-slate-300">Outro</span>, detalhe o
+                canal nos campos avançados.
               </p>
             </label>
 
@@ -293,7 +293,7 @@ export default function NewLeadPage() {
                 type="email"
                 value={form.email}
                 onChange={(event) => handleChange("email", event.target.value)}
-                className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 placeholder="Ex: joao@email.com"
               />
             </label>
@@ -301,15 +301,15 @@ export default function NewLeadPage() {
 
           <details className="rounded-lg border border-slate-800 bg-slate-950/40">
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-200">
-              Campos avancados de marketing
+              Campos avançados de marketing
             </summary>
-            <div className="grid gap-4 border-t border-slate-800 px-4 py-4 md:grid-cols-2">
+            <div className="grid gap-5 border-t border-slate-800 px-4 py-4 md:grid-cols-2">
               <label className="space-y-1 text-sm">
                 <span className="block font-medium text-slate-300">sourcePlatformRaw</span>
                 <input
                   value={form.sourcePlatformRaw}
                   onChange={(event) => handleChange("sourcePlatformRaw", event.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 />
               </label>
 
@@ -318,7 +318,7 @@ export default function NewLeadPage() {
                 <input
                   value={form.sourceChannelRaw}
                   onChange={(event) => handleChange("sourceChannelRaw", event.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 />
               </label>
 
@@ -327,7 +327,7 @@ export default function NewLeadPage() {
                 <input
                   value={form.utmSource}
                   onChange={(event) => handleChange("utmSource", event.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 />
               </label>
 
@@ -336,7 +336,7 @@ export default function NewLeadPage() {
                 <input
                   value={form.utmMedium}
                   onChange={(event) => handleChange("utmMedium", event.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 />
               </label>
 
@@ -345,7 +345,7 @@ export default function NewLeadPage() {
                 <input
                   value={form.utmCampaign}
                   onChange={(event) => handleChange("utmCampaign", event.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 />
               </label>
 
@@ -354,7 +354,7 @@ export default function NewLeadPage() {
                 <input
                   value={form.campaignName}
                   onChange={(event) => handleChange("campaignName", event.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 />
               </label>
 
@@ -363,7 +363,7 @@ export default function NewLeadPage() {
                 <input
                   value={form.adSetName}
                   onChange={(event) => handleChange("adSetName", event.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 />
               </label>
 
@@ -372,24 +372,24 @@ export default function NewLeadPage() {
                 <input
                   value={form.adName}
                   onChange={(event) => handleChange("adName", event.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
                 />
               </label>
 
               <label className="space-y-1 text-sm md:col-span-2">
-                <span className="block font-medium text-slate-300">Observacao</span>
+                <span className="block font-medium text-slate-300">Observação</span>
                 <textarea
                   rows={4}
                   value={form.observation}
                   onChange={(event) => handleChange("observation", event.target.value)}
-                  className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-indigo-500"
+                  className="min-h-28 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-3 text-white outline-none focus:border-indigo-500"
                   placeholder="Contexto adicional do lead"
                 />
               </label>
             </div>
           </details>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="submit"
               disabled={isSubmitting}

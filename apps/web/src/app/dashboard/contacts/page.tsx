@@ -67,7 +67,7 @@ export default function ContactsPage() {
                 ? data.message.join(", ")
                 : data.message
               : undefined;
-          throw new Error(message || "Nao foi possivel carregar os contatos.");
+          throw new Error(message || "Não foi possível carregar os contatos.");
         }
 
         setContacts((data as ContactsResponse).items);
@@ -103,7 +103,7 @@ export default function ContactsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div className="space-y-2">
+        <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">
             Workspace ativo
           </p>
@@ -121,13 +121,13 @@ export default function ContactsPage() {
         </Link>
       </div>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-900 p-5">
+      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm">
         <form className="flex flex-col gap-3 md:flex-row" onSubmit={handleSearchSubmit}>
           <input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Buscar por nome, telefone ou email"
-            className="flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+            className="h-10 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 text-sm text-white outline-none focus:border-indigo-500"
           />
           <button
             type="submit"
@@ -137,12 +137,12 @@ export default function ContactsPage() {
           </button>
         </form>
 
-        <div className="mt-4 text-xs text-slate-500">
+        <div className="mt-4 text-sm text-slate-500">
           Workspace: <span className="font-mono">{activeWorkspace?.id}</span>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-800 bg-slate-900">
+      <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 shadow-sm">
         {error ? (
           <div className="border-b border-red-900/40 bg-red-950/30 px-5 py-4 text-sm text-red-200">
             {error}
@@ -166,16 +166,16 @@ export default function ContactsPage() {
                   <th className="px-4 py-3">Telefone</th>
                   <th className="px-4 py-3">Email</th>
                   <th className="px-4 py-3">Origem</th>
-                  <th className="px-4 py-3">Ultima origem</th>
+                  <th className="px-4 py-3">Última origem</th>
                   <th className="px-4 py-3">Criado em</th>
-                  <th className="px-4 py-3">Acao</th>
+                  <th className="px-4 py-3">Ação</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
                 {contacts.map((contact) => (
                   <tr key={contact.id} className="hover:bg-slate-800/40">
                     <td className="px-4 py-3 font-medium text-white">{contact.name}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-300">
+                    <td className="px-4 py-3 font-mono text-sm text-slate-300">
                       {contact.phoneE164}
                     </td>
                     <td className="px-4 py-3 text-slate-300">{contact.email || "-"}</td>
@@ -200,9 +200,9 @@ export default function ContactsPage() {
         )}
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-slate-900 px-5 py-4 text-sm text-slate-300 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-5 py-4 text-sm text-slate-300 shadow-sm md:flex-row md:items-center md:justify-between">
         <div>
-          Pagina <span className="font-semibold text-white">{page}</span> de{" "}
+          Página <span className="font-semibold text-white">{page}</span> de{" "}
           <span className="font-semibold text-white">{totalPages}</span> | Total:{" "}
           <span className="font-semibold text-white">{total}</span>
         </div>
@@ -222,7 +222,7 @@ export default function ContactsPage() {
             onClick={() => setPage((current) => current + 1)}
             className="rounded-md border border-slate-700 px-3 py-2 disabled:opacity-40"
           >
-            Proxima
+            Próxima
           </button>
         </div>
       </div>

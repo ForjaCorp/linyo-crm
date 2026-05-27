@@ -43,53 +43,17 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Top Header */}
-      <header className="border-b border-slate-800 bg-slate-900 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center space-x-6">
-          <h1 className="text-xl font-bold text-white tracking-tight">Linyo CRM</h1>
-          <div className="h-4 w-px bg-slate-800" />
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <div className="flex min-h-screen">
+        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-950/80 px-4 py-5 md:flex">
+          <div className="space-y-8">
+            <div className="space-y-2 px-3">
+              <h1 className="text-xl font-bold tracking-tight text-white">Linyo CRM</h1>
+              <p className="text-sm text-slate-400">Workspace: {activeWorkspace.name}</p>
+            </div>
 
-          {/* Active Workspace Label & Switcher button */}
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-slate-400">Workspace:</span>
-            <span className="text-sm font-semibold text-white px-2 py-1 rounded bg-slate-800 border border-slate-700">
-              {activeWorkspace.name}
-            </span>
-            <button
-              onClick={() => router.push("/select-workspace")}
-              type="button"
-              className="text-xs text-indigo-400 hover:text-indigo-300 transition underline pl-2"
-            >
-              Trocar
-            </button>
-          </div>
-        </div>
-
-        {/* User Info & Actions */}
-        <div className="flex items-center space-x-4">
-          <div className="text-right hidden sm:block">
-            <div className="text-xs text-slate-400">Logado como:</div>
-            <div className="text-sm font-medium text-slate-200">{user.email}</div>
-          </div>
-          <div className="h-6 w-px bg-slate-800" />
-          <button
-            onClick={logout}
-            type="button"
-            className="text-sm font-semibold text-red-400 hover:text-red-300 transition"
-          >
-            Sair
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content Body */}
-      <div className="flex-1 flex">
-        {/* Simple Sidebar */}
-        <aside className="w-64 border-r border-slate-800 bg-slate-900/50 p-6 flex flex-col justify-between hidden md:flex">
-          <div className="space-y-6">
             <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
+              <div className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Principal
               </div>
               <nav className="space-y-1">
@@ -100,9 +64,9 @@ export default function DashboardLayout({
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center space-x-3 px-3 py-2 rounded-md text-sm transition border ${
+                      className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-sm transition ${
                         isActive
-                          ? "bg-slate-800 text-white font-medium border-slate-700"
+                          ? "border-slate-700 bg-slate-800 text-white font-medium"
                           : "border-transparent text-slate-300 hover:bg-slate-800/70 hover:text-white"
                       }`}
                     >
@@ -115,16 +79,50 @@ export default function DashboardLayout({
             </div>
           </div>
 
-          <div className="p-4 rounded-md border border-slate-800 bg-slate-900 text-center">
-            <div className="text-xs text-slate-500 mb-1">Nível de Acesso</div>
-            <div className="text-xs font-bold text-indigo-400 uppercase tracking-widest font-mono">
+          <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4 text-center">
+            <div className="mb-1 text-sm text-slate-400">Nível de Acesso</div>
+            <div className="font-mono text-xs font-bold uppercase tracking-widest text-indigo-300">
               {activeWorkspace.role}
             </div>
           </div>
         </aside>
 
-        {/* Dashboard Main Area */}
-        <main className="flex-1 p-8 bg-slate-950 overflow-y-auto">{children}</main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex min-h-16 items-center justify-between border-b border-slate-800 bg-slate-950/80 px-8 py-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="text-sm text-slate-400">Workspace</span>
+              <span className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-sm font-semibold text-white">
+                {activeWorkspace.name}
+              </span>
+              <button
+                onClick={() => router.push("/select-workspace")}
+                type="button"
+                className="text-sm text-indigo-300 underline transition hover:text-indigo-200"
+              >
+                Trocar
+              </button>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="hidden text-right sm:block">
+                <div className="text-xs text-slate-500">Logado como</div>
+                <div className="text-sm font-medium text-slate-200">{user.email}</div>
+              </div>
+              <div className="h-6 w-px bg-slate-800" />
+              <button
+                onClick={logout}
+                type="button"
+                className="text-sm font-semibold text-red-400 transition hover:text-red-300"
+              >
+                Sair
+              </button>
+            </div>
+          </header>
+
+          <main className="flex-1 overflow-auto bg-slate-950">
+            <div className="mx-auto w-full max-w-7xl px-8 py-8">{children}</div>
+          </main>
+        </div>
       </div>
     </div>
   );

@@ -17,6 +17,7 @@ export default function DashboardLayout({
   const navigationItems = [
     { href: "/dashboard", label: "Início", icon: "🏠" },
     { href: "/dashboard/pipeline", label: "Funil", icon: "📊" },
+    { href: "/dashboard/inbox", label: "Conversas", icon: "💬" },
     { href: "/dashboard/contacts", label: "Contatos", icon: "👥" },
     { href: "/dashboard/leads/new", label: "Novo Lead", icon: "➕" },
   ];
@@ -59,7 +60,10 @@ export default function DashboardLayout({
               </div>
               <nav className="space-y-1">
                 {navigationItems.map((item) => {
-                  const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const isActive =
+                    item.href === "/dashboard"
+                      ? pathname === "/dashboard"
+                      : pathname.startsWith(item.href);
 
                   return (
                     <Link

@@ -1,0 +1,559 @@
+"use client";
+
+import { useAuth } from "@/context/auth-context";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+interface Contact {
+  id: string;
+  name: string;
+  phoneE164: string;
+  email: string | null;
+  avatarUrl: string | null;
+}
+
+interface Assignee {
+  id: string;
+  name: string;
+  email: string;
+}
+
+interface Conversation {
+  id: string;
+  status: "OPEN" | "ARCHIVED" | "RESOLVED";
+  unreadCount: number;
+  lastMessageAt: string | null;
+  assigneeId: string | null;
+  contact: Contact;
+  assignee: Assignee | null;
+}
+
+interface Message {
+  id: string;
+  direction: "INBOUND" | "OUTBOUND";
+  messageType: "TEXT" | "IMAGE" | "AUDIO" | "VIDEO" | "DOCUMENT" | "SYSTEM" | "OTHER";
+  content: string | null;
+  status: "RECEIVED" | "PENDING" | "SENT" | "DELIVERED" | "READ" | "FAILED";
+  failureReason: string | null;
+  occurredAt: string;
+}
+
+const getConversationStatusLabel = (status: "OPEN" | "ARCHIVED" | "RESOLVED") => {
+  const map = {
+    OPEN: "Aberta",
+    ARCHIVED: "Arquivada",
+    RESOLVED: "Resolvida",
+  };
+  return map[status] || status;
+};
+
+const getMessageStatusLabel = (status: Message["status"]) => {
+  const map = {
+    PENDING: "Pendente",
+    SENT: "Enviada",
+    RECEIVED: "Recebida",
+    DELIVERED: "Entregue",
+    READ: "Lida",
+    FAILED: "Falhou",
+  };
+  return map[status] || status;
+};
+
+export default function InboxPage() {
+  const { apiFetch, crmUser } = useAuth();
+
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [activeTab, setActiveTab] = useState<"open" | "mine" | "archived">("open");
+
+  const [isLoadingConversations, setIsLoadingConversations] = useState(true);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [conversationsError, setConversationsError] = useState<string | null>(null);
+  const [messagesError, setMessagesError] = useState<string | null>(null);
+  const [isMarkingRead, setIsMarkingRead] = useState(false);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Load conversations
+  const loadConversations = useCallback(
+    async (selectFirst = false) => {
+      setIsLoadingConversations(true);
+      setConversationsError(null);
+      try {
+        const res = await apiFetch("/v1/conversations?pageSize=100");
+        if (!res.ok) {
+          throw new Error("Não foi possível carregar as conversas comerciais.");
+        }
+        const data = await res.json();
+        const items: Conversation[] = data.items || [];
+        setConversations(items);
+
+        if (selectFirst && items.length > 0 && !activeConversationId) {
+          // Option to pre-select first conversation
+          const openConversations = items.filter((c) => c.status === "OPEN");
+          if (openConversations.length > 0) {
+            setActiveConversationId(openConversations[0].id);
+          }
+        }
+      } catch (err) {
+        setConversationsError(err instanceof Error ? err.message : "Erro desconhecido");
+      } finally {
+        setIsLoadingConversations(false);
+      }
+    },
+    [apiFetch, activeConversationId],
+  );
+
+  // Load messages for active conversation
+  const loadMessages = useCallback(
+    async (conversationId: string) => {
+      setIsLoadingMessages(true);
+      setMessagesError(null);
+      try {
+        const res = await apiFetch(`/v1/conversations/${conversationId}/messages?pageSize=100`);
+        if (!res.ok) {
+          throw new Error("Não foi possível carregar o histórico de mensagens.");
+        }
+        const data = await res.json();
+        setMessages(data.items || []);
+      } catch (err) {
+        setMessagesError(err instanceof Error ? err.message : "Erro desconhecido");
+      } finally {
+        setIsLoadingMessages(false);
+      }
+    },
+    [apiFetch],
+  );
+
+  // Mark conversation as read
+  const markAsRead = useCallback(
+    async (conversationId: string) => {
+      setIsMarkingRead(true);
+      try {
+        const res = await apiFetch(`/v1/conversations/${conversationId}/read`, {
+          method: "PATCH",
+        });
+        if (res.ok) {
+          // Update local state directly for responsive feedback
+          setConversations((prev) =>
+            prev.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c)),
+          );
+        }
+      } catch {
+        // Silent catch for read status update as it is a non-blocking UI enhancement
+      } finally {
+        setIsMarkingRead(false);
+      }
+    },
+    [apiFetch],
+  );
+
+  // Initial load
+  useEffect(() => {
+    void loadConversations();
+  }, [loadConversations]);
+
+  // Load messages when conversation selection changes
+  useEffect(() => {
+    if (activeConversationId) {
+      void loadMessages(activeConversationId);
+      const conversation = conversations.find((c) => c.id === activeConversationId);
+      if (conversation && conversation.unreadCount > 0) {
+        void markAsRead(activeConversationId);
+      }
+    } else {
+      setMessages([]);
+    }
+  }, [activeConversationId, loadMessages, markAsRead, conversations]);
+
+  // Scroll to bottom of message thread
+  useEffect(() => {
+    if (messages.length > 0) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
+
+  const activeConversation = conversations.find((c) => c.id === activeConversationId);
+
+  // Tab Filtering in Frontend
+  const filteredConversations = conversations.filter((conv) => {
+    if (activeTab === "open") {
+      return conv.status === "OPEN";
+    }
+    if (activeTab === "mine") {
+      return conv.status === "OPEN" && conv.assigneeId === crmUser?.id;
+    }
+    if (activeTab === "archived") {
+      return conv.status === "ARCHIVED";
+    }
+    return true;
+  });
+
+  const getInitials = (name: string) => {
+    if (!name) return "?";
+    return name
+      .trim()
+      .split(" ")
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase();
+  };
+
+  const formatTime = (isoString?: string | null) => {
+    if (!isoString) return "";
+    try {
+      const date = new Date(isoString);
+      return date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    } catch {
+      return "";
+    }
+  };
+
+  const formatDateTime = (isoString?: string | null) => {
+    if (!isoString) return "";
+    try {
+      const date = new Date(isoString);
+      return date.toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return "";
+    }
+  };
+
+  return (
+    <div className="flex h-[calc(100vh-140px)] items-stretch overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40 backdrop-blur-sm">
+      {/* COLUMN 1: CONVERSATION LIST */}
+      <aside className="flex w-80 flex-col border-r border-slate-800 shrink-0 bg-slate-950/20">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-800 p-4 flex-none">
+          <h2 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            <span>💬</span> Conversas
+          </h2>
+          <button
+            onClick={() => void loadConversations()}
+            type="button"
+            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800/60 hover:text-white transition"
+            title="Atualizar conversas"
+            disabled={isLoadingConversations}
+          >
+            <span className={`block ${isLoadingConversations ? "animate-spin" : ""}`}>🔄</span>
+          </button>
+        </div>
+
+        {/* Tab Filters */}
+        <div className="flex border-b border-slate-800 p-1 bg-slate-950/40 text-xs flex-none">
+          {(["open", "mine", "archived"] as const).map((tab) => {
+            const labels = { open: "Abertas", mine: "Minhas", archived: "Arquivadas" };
+            const isActive = activeTab === tab;
+            return (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                type="button"
+                className={`flex-1 rounded-md py-1.5 font-medium transition ${
+                  isActive
+                    ? "bg-slate-800 text-white shadow-sm border border-slate-700/50"
+                    : "text-slate-400 hover:text-white hover:bg-slate-800/20"
+                }`}
+              >
+                {labels[tab]}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Conversation List Content */}
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-800/40">
+          {isLoadingConversations && conversations.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center p-4">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent mb-2" />
+              <p className="text-xs text-slate-500">Carregando atendimento...</p>
+            </div>
+          ) : conversationsError ? (
+            <div className="p-4 text-center">
+              <p className="text-xs text-red-400 font-medium">Erro ao carregar</p>
+              <button
+                onClick={() => void loadConversations()}
+                type="button"
+                className="mt-2 text-xs text-indigo-300 underline"
+              >
+                Tentar novamente
+              </button>
+            </div>
+          ) : filteredConversations.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center p-4 text-center">
+              <span className="text-xl mb-1 text-slate-600">📭</span>
+              <p className="text-xs text-slate-500 font-medium">Nenhuma conversa encontrada</p>
+            </div>
+          ) : (
+            filteredConversations.map((conv) => {
+              const isActive = conv.id === activeConversationId;
+              const hasUnread = conv.unreadCount > 0;
+              return (
+                <button
+                  key={conv.id}
+                  onClick={() => setActiveConversationId(conv.id)}
+                  type="button"
+                  className={`w-full flex items-start gap-3 p-3.5 text-left transition select-none ${
+                    isActive
+                      ? "bg-slate-800/80 border-l-2 border-indigo-500"
+                      : "hover:bg-slate-800/30"
+                  }`}
+                >
+                  {/* Initials Avatar */}
+                  <div className="relative shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 border border-slate-700 text-sm font-bold text-slate-200">
+                    {getInitials(conv.contact.name)}
+                    {hasUnread && (
+                      <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-indigo-500 border-2 border-slate-900" />
+                    )}
+                  </div>
+
+                  {/* Conversation Meta */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span
+                        className={`truncate text-sm font-semibold text-white ${isActive ? "text-indigo-200" : ""}`}
+                      >
+                        {conv.contact.name}
+                      </span>
+                      <span className="text-[10px] text-slate-500 shrink-0">
+                        {formatTime(conv.lastMessageAt)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="truncate text-xs text-slate-400">{conv.contact.phoneE164}</p>
+                      {hasUnread && (
+                        <span className="rounded-full bg-indigo-500/20 border border-indigo-500/30 px-1.5 py-0.5 text-[9px] font-bold text-indigo-300">
+                          {conv.unreadCount}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </aside>
+
+      {/* COLUMN 2: MESSAGE THREAD */}
+      <main className="flex flex-1 flex-col bg-slate-950/40 relative">
+        {activeConversation ? (
+          <>
+            {/* Thread Header */}
+            <div className="flex items-center justify-between border-b border-slate-800 p-4 flex-none bg-slate-950/20">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-950 border border-indigo-800 text-xs font-bold text-indigo-200">
+                  {getInitials(activeConversation.contact.name)}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-semibold text-white">
+                    {activeConversation.contact.name}
+                  </h3>
+                  <span className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    WhatsApp
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Messages Thread Content */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+              {isLoadingMessages && messages.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center">
+                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent mb-2" />
+                  <p className="text-xs text-slate-500">Buscando mensagens...</p>
+                </div>
+              ) : messagesError ? (
+                <div className="p-4 text-center">
+                  <p className="text-xs text-red-400 font-medium">Erro ao carregar mensagens</p>
+                  <button
+                    onClick={() => void loadMessages(activeConversation.id)}
+                    type="button"
+                    className="mt-1 text-xs text-indigo-300 underline"
+                  >
+                    Recarregar
+                  </button>
+                </div>
+              ) : messages.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center text-center">
+                  <span className="text-2xl mb-1">💬</span>
+                  <p className="text-xs text-slate-500">Sem histórico disponível. Envie um oi!</p>
+                </div>
+              ) : (
+                messages.map((msg) => {
+                  const isInbound = msg.direction === "INBOUND";
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`flex w-full ${isInbound ? "justify-start" : "justify-end"}`}
+                    >
+                      <div
+                        className={`max-w-[70%] rounded-lg px-3.5 py-2 text-sm shadow-sm relative group ${
+                          isInbound
+                            ? "bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/50"
+                            : "bg-indigo-600 text-white rounded-tr-none border border-indigo-500/20"
+                        }`}
+                      >
+                        {/* Message content */}
+                        <div className="whitespace-pre-wrap break-words pr-2">
+                          {msg.content || (
+                            <span className="text-xs italic text-slate-400">
+                              [Mídia não suportada no MVP]
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Message footer */}
+                        <div className="flex items-center justify-end gap-1.5 mt-1 text-[9px] text-slate-400 select-none">
+                          <span>{formatTime(msg.occurredAt)}</span>
+                          {!isInbound && (
+                            <span title={msg.failureReason || getMessageStatusLabel(msg.status)}>
+                              {msg.status === "PENDING" && "⏳"}
+                              {msg.status === "SENT" && "✓"}
+                              {msg.status === "RECEIVED" && "✓"}
+                              {msg.status === "DELIVERED" && "✓✓"}
+                              {msg.status === "READ" && <span className="text-indigo-200">✓✓</span>}
+                              {msg.status === "FAILED" && <span className="text-red-400">⚠️</span>}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Outbound Locked (MVP Phase 5.2 limitation) */}
+            <div className="border-t border-slate-800 p-4 bg-slate-950/20 flex-none">
+              <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-center">
+                <p className="text-xs text-slate-400">
+                  🔒 Envio de mensagens desativado na fase de Somente Leitura (Fase 5.2).
+                </p>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center text-center p-8 select-none">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-900 border border-slate-800 text-2xl mb-4">
+              💬
+            </div>
+            <h3 className="text-sm font-semibold text-white mb-1">Central de Atendimento</h3>
+            <p className="text-xs text-slate-500 max-w-xs">
+              Selecione um contato na lista lateral para visualizar as interações e histórico do
+              WhatsApp.
+            </p>
+          </div>
+        )}
+      </main>
+
+      {/* COLUMN 3: CONTACT SUMMARY SIDEBAR */}
+      <aside className="w-80 border-l border-slate-800 shrink-0 bg-slate-950/20 flex flex-col overflow-y-auto">
+        <div className="border-b border-slate-800 p-4 flex-none bg-slate-950/20">
+          <h2 className="text-sm font-bold tracking-wider uppercase text-slate-400">
+            Ficha do Contato
+          </h2>
+        </div>
+
+        {activeConversation ? (
+          <div className="p-5 space-y-6">
+            {/* Identity Group */}
+            <div className="text-center pb-4 border-b border-slate-800/40">
+              <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-indigo-950/40 border-2 border-indigo-700/30 text-xl font-bold text-indigo-300 mb-3 shadow-md">
+                {getInitials(activeConversation.contact.name)}
+              </div>
+              <h3 className="text-base font-bold text-white tracking-tight">
+                {activeConversation.contact.name}
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {activeConversation.contact.phoneE164}
+              </p>
+            </div>
+
+            {/* Informational Fields */}
+            <div className="space-y-4 text-xs">
+              <div>
+                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                  E-mail
+                </span>
+                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
+                  {activeConversation.contact.email || (
+                    <span className="italic text-slate-500">Sem e-mail cadastrado</span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                  Última Interação
+                </span>
+                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200 font-mono">
+                  {formatDateTime(activeConversation.lastMessageAt) || (
+                    <span className="italic text-slate-500">Sem interações</span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                  Status da conversa
+                </span>
+                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 flex items-center justify-between">
+                  <span className="font-semibold text-slate-200">
+                    {getConversationStatusLabel(activeConversation.status)}
+                  </span>
+                  <span
+                    className={`inline-block h-2 w-2 rounded-full ${
+                      activeConversation.status === "OPEN"
+                        ? "bg-emerald-500"
+                        : activeConversation.status === "RESOLVED"
+                          ? "bg-indigo-500"
+                          : "bg-slate-500"
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                  Responsável
+                </span>
+                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
+                  {activeConversation.assignee ? (
+                    <div>
+                      <p className="font-semibold text-white">{activeConversation.assignee.name}</p>
+                      <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                        {activeConversation.assignee.email}
+                      </p>
+                    </div>
+                  ) : (
+                    <span className="italic text-indigo-400 font-medium">Fila compartilhada</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Active Workspace Label */}
+            <div className="pt-4 border-t border-slate-800/40 text-center">
+              <span className="inline-block rounded-full bg-slate-850 border border-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-400 tracking-wider">
+                ID ATENDIMENTO: {activeConversation.id.substring(0, 8).toUpperCase()}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-500 text-xs select-none">
+            Sem detalhes cadastrados.
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}

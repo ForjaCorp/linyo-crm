@@ -39,6 +39,34 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+const AUTH_BOOTSTRAP_RETRY_ATTEMPTS = 3;
+const AUTH_BOOTSTRAP_RETRY_DELAY_MS = 600;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function retryAsync<T>(
+  operation: () => Promise<T>,
+  label: string,
+  attempts = AUTH_BOOTSTRAP_RETRY_ATTEMPTS,
+  delayMs = AUTH_BOOTSTRAP_RETRY_DELAY_MS,
+): Promise<T> {
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+
+      if (attempt < attempts) {
+        await sleep(delayMs);
+      }
+    }
+  }
+
+  console.error(`[AuthProvider] ${label} failed after ${attempts} attempts:`, lastError);
+  throw lastError instanceof Error ? lastError : new Error(`${label} failed`);
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -85,26 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshWorkspaces = async () => {
     if (!session) return;
     try {
-      const res = await apiFetch("/workspaces");
-      if (res.ok) {
-        const data = (await res.json()) as Workspace[];
-        setWorkspaces(data);
-
-        // Auto-select workspace if only one exists or load from localStorage
-        const storedWorkspaceId = localStorage.getItem("linyo_active_workspace_id");
-        if (data.length > 0) {
-          const found = data.find((w) => w.id === storedWorkspaceId);
-          if (found) {
-            setActiveWorkspace(found);
-          } else {
-            setActiveWorkspace(data[0]);
-            localStorage.setItem("linyo_active_workspace_id", data[0].id);
-          }
-        } else {
-          setActiveWorkspace(null);
-          localStorage.removeItem("linyo_active_workspace_id");
-        }
-      }
+      await loadWorkspaces(session.access_token);
     } catch (error) {
       console.error("Failed to fetch workspaces:", error);
     }
@@ -139,11 +148,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Sync user with Backend CRM database
   const syncCRMUser = useCallback(async (currentSession: Session) => {
     try {
-      const res = await fetch(`${API_URL}/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${currentSession.access_token}`,
-        },
-      });
+      const res = await retryAsync(
+        () =>
+          fetch(`${API_URL}/auth/me`, {
+            headers: {
+              Authorization: `Bearer ${currentSession.access_token}`,
+            },
+          }),
+        "sync CRM user",
+      );
 
       if (res.ok) {
         const userData = (await res.json()) as CRMUser;
@@ -155,6 +168,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("Error syncing CRM user:", error);
       return null;
     }
+  }, []);
+
+  const loadWorkspaces = useCallback(async (accessToken: string) => {
+    const res = await retryAsync(
+      () =>
+        fetch(`${API_URL}/workspaces`, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }),
+      "load workspaces",
+    );
+
+    if (!res.ok) {
+      return null;
+    }
+
+    const data = (await res.json()) as Workspace[];
+    setWorkspaces(data);
+
+    const storedWorkspaceId = localStorage.getItem("linyo_active_workspace_id");
+    if (data.length > 0) {
+      const found = data.find((w) => w.id === storedWorkspaceId);
+      if (found) {
+        setActiveWorkspace(found);
+      } else {
+        setActiveWorkspace(data[0]);
+        localStorage.setItem("linyo_active_workspace_id", data[0].id);
+      }
+    } else {
+      setActiveWorkspace(null);
+      localStorage.removeItem("linyo_active_workspace_id");
+    }
+
+    return data;
   }, []);
 
   // Handle identity changes
@@ -175,27 +223,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const synced = await syncCRMUser(initialSession);
 
           if (mounted && synced) {
-            // Fetch workspaces after sync
-            const res = await fetch(`${API_URL}/workspaces`, {
-              headers: {
-                Authorization: `Bearer ${initialSession.access_token}`,
-              },
-            });
-            if (res.ok && mounted) {
-              const data = (await res.json()) as Workspace[];
-              setWorkspaces(data);
-
-              const storedWorkspaceId = localStorage.getItem("linyo_active_workspace_id");
-              if (data.length > 0) {
-                const found = data.find((w) => w.id === storedWorkspaceId);
-                if (found) {
-                  setActiveWorkspace(found);
-                } else {
-                  setActiveWorkspace(data[0]);
-                  localStorage.setItem("linyo_active_workspace_id", data[0].id);
-                }
-              }
-            }
+            await loadWorkspaces(initialSession.access_token);
           }
         }
       } catch (err) {
@@ -221,28 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const synced = await syncCRMUser(currentSession);
 
         if (synced && mounted) {
-          const res = await fetch(`${API_URL}/workspaces`, {
-            headers: {
-              Authorization: `Bearer ${currentSession.access_token}`,
-            },
-          });
-          if (res.ok && mounted) {
-            const data = (await res.json()) as Workspace[];
-            setWorkspaces(data);
-
-            const storedWorkspaceId = localStorage.getItem("linyo_active_workspace_id");
-            if (data.length > 0) {
-              const found = data.find((w) => w.id === storedWorkspaceId);
-              if (found) {
-                setActiveWorkspace(found);
-              } else {
-                setActiveWorkspace(data[0]);
-                localStorage.setItem("linyo_active_workspace_id", data[0].id);
-              }
-            } else {
-              setActiveWorkspace(null);
-            }
-          }
+          await loadWorkspaces(currentSession.access_token);
         }
       } else {
         setSession(null);
@@ -260,7 +267,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [syncCRMUser]);
+  }, [loadWorkspaces, syncCRMUser]);
 
   const logout = async () => {
     setIsLoading(true);

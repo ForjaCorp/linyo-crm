@@ -1,5 +1,16 @@
-import { type Conversation, Prisma, WorkspaceRole, prisma } from "@linyo/database";
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  type Conversation,
+  ConversationStatus,
+  Prisma,
+  WorkspaceRole,
+  prisma,
+} from "@linyo/database";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 
 export interface UpsertConversationData {
   workspaceId: string;
@@ -192,6 +203,113 @@ export class ConversationsService {
     }
 
     return conversation;
+  }
+
+  async markAsRead(
+    conversationId: string,
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+  ): Promise<Conversation> {
+    // 1. Validate that the conversation belongs to the workspace and the user has access
+    await this.getConversationById(conversationId, workspaceId, userId, role);
+
+    // 2. Reset unreadCount to 0
+    return prisma.conversation.update({
+      where: { id: conversationId },
+      data: { unreadCount: 0 },
+    });
+  }
+
+  async assignConversation(
+    conversationId: string,
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+    assigneeId: string | null,
+  ): Promise<Conversation> {
+    // 1. Get the conversation ensuring safety and access control
+    const conversation = await this.getConversationById(conversationId, workspaceId, userId, role);
+
+    // 2. Strict validation rules for attribution
+    if (role === WorkspaceRole.SELLER) {
+      // SELLER can only assign to themselves
+      if (assigneeId !== userId) {
+        throw new ForbiddenException("Vendedores só podem assumir conversas para si mesmos");
+      }
+      // SELLER can only assume unassigned conversations
+      if (conversation.assigneeId !== null) {
+        throw new ForbiddenException("Esta conversa já possui um responsável atribuído");
+      }
+    } else {
+      // ADMIN/MANAGER
+      if (assigneeId !== null) {
+        // Validate if the assignee is an active member of this workspace
+        const member = await prisma.workspaceMember.findUnique({
+          where: {
+            workspaceId_userId: {
+              workspaceId,
+              userId: assigneeId,
+            },
+          },
+        });
+        if (!member || member.status !== "active") {
+          throw new BadRequestException(
+            "O responsável indicado não é um membro ativo deste workspace",
+          );
+        }
+      }
+    }
+
+    // 3. Update conversation assignee
+    const updated = await prisma.conversation.update({
+      where: { id: conversationId },
+      data: { assigneeId },
+    });
+
+    // 4. Generate TimelineEvent conversation.assigned (desirable, non-blocking)
+    try {
+      await prisma.timelineEvent.create({
+        data: {
+          workspaceId,
+          contactId: conversation.contactId,
+          conversationId: conversation.id,
+          actorType: "user",
+          actorUserId: userId,
+          eventType: "conversation.assigned",
+          title: assigneeId ? "Conversa atribuída" : "Conversa desatribuída",
+          description: assigneeId
+            ? "Atendente responsável definido"
+            : "Atendente responsável removido",
+        },
+      });
+    } catch {
+      // Timeline is best-effort and must not block conversation assignment.
+    }
+
+    return updated;
+  }
+
+  async updateStatus(
+    conversationId: string,
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+    status: ConversationStatus,
+  ): Promise<Conversation> {
+    // 1. Validate status type
+    if (!["OPEN", "ARCHIVED", "RESOLVED"].includes(status)) {
+      throw new BadRequestException("Status inválido");
+    }
+
+    // 2. Validate conversation access
+    await this.getConversationById(conversationId, workspaceId, userId, role);
+
+    // 3. Update status in db
+    return prisma.conversation.update({
+      where: { id: conversationId },
+      data: { status },
+    });
   }
 
   private buildWhereClause(params: ConversationListParams): Prisma.ConversationWhereInput {

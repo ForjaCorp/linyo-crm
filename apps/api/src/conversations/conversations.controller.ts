@@ -1,6 +1,22 @@
 import { WorkspaceRole } from "@linyo/database";
-import type { User, Workspace, WorkspaceMember } from "@linyo/database";
-import { Controller, Get, Param, Query, Req, UseGuards } from "@nestjs/common";
+import type {
+  Conversation,
+  ConversationStatus,
+  User,
+  Workspace,
+  WorkspaceMember,
+} from "@linyo/database";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
@@ -48,6 +64,80 @@ export class ConversationsController {
       page: this.parsePositiveInt(query.page),
       pageSize: this.parsePositiveInt(query.pageSize),
     });
+  }
+
+  /**
+   * PATCH /v1/conversations/:id/read
+   *
+   * Resets the unread count of a conversation to 0.
+   * Workspace is resolved from the active session context header.
+   */
+  @Patch(":id/read")
+  async markAsRead(
+    @Param("id") id: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+  ): Promise<Conversation> {
+    return this.conversationsService.markAsRead(id, workspace.id, user.id, req.membership.role);
+  }
+
+  /**
+   * PATCH /v1/conversations/:id/assign
+   *
+   * Assigns the conversation to a team member or removes attribution.
+   * Workspace is resolved from the active session context header.
+   */
+  @Patch(":id/assign")
+  async assignConversation(
+    @Param("id") id: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+    @Body() body: { assigneeId?: string | null },
+  ): Promise<Conversation> {
+    const assigneeId = body?.assigneeId === undefined ? undefined : body.assigneeId;
+
+    if (assigneeId === undefined) {
+      throw new BadRequestException("assigneeId é obrigatório");
+    }
+
+    return this.conversationsService.assignConversation(
+      id,
+      workspace.id,
+      user.id,
+      req.membership.role,
+      assigneeId,
+    );
+  }
+
+  /**
+   * PATCH /v1/conversations/:id/status
+   *
+   * Updates the conversation operational status (OPEN, ARCHIVED, RESOLVED).
+   * Workspace is resolved from the active session context header.
+   */
+  @Patch(":id/status")
+  async updateStatus(
+    @Param("id") id: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+    @Body() body: { status?: string },
+  ): Promise<Conversation> {
+    const status = body?.status;
+
+    if (!status) {
+      throw new BadRequestException("status é obrigatório");
+    }
+
+    return this.conversationsService.updateStatus(
+      id,
+      workspace.id,
+      user.id,
+      req.membership.role,
+      status as ConversationStatus,
+    );
   }
 
   private parsePositiveInt(value?: string): number | undefined {

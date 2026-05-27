@@ -1,5 +1,13 @@
-import { type Conversation, Prisma, WorkspaceRole, prisma } from "@linyo/database";
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  type Conversation,
+  ConversationStatus,
+  Prisma,
+  type TimelineEvent,
+  type WorkspaceMember,
+  WorkspaceRole,
+  prisma,
+} from "@linyo/database";
+import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConversationsService } from "./conversations.service";
@@ -15,6 +23,12 @@ vi.mock("@linyo/database", async (importOriginal) => {
         count: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
+      },
+      workspaceMember: {
+        findUnique: vi.fn(),
+      },
+      timelineEvent: {
+        create: vi.fn(),
       },
     },
   };
@@ -253,6 +267,235 @@ describe("ConversationsService", () => {
       await expect(
         service.getConversationById("conv-other-seller", "ws-1", "seller-1", WorkspaceRole.SELLER),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ---- markAsRead ----
+
+  describe("markAsRead", () => {
+    it("read zera unreadCount for authorized user", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+        unreadCount: 5,
+      } as unknown as Conversation);
+
+      vi.mocked(prisma.conversation.update).mockResolvedValueOnce({
+        id: "conv-1",
+        unreadCount: 0,
+      } as unknown as Conversation);
+
+      const result = await service.markAsRead("conv-1", "ws-1", "user-1", WorkspaceRole.ADMIN);
+
+      expect(result.unreadCount).toBe(0);
+      expect(vi.mocked(prisma.conversation.update)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "conv-1" },
+          data: { unreadCount: 0 },
+        }),
+      );
+    });
+
+    it("read bloqueia cross-workspace and throws NotFoundException", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+
+      await expect(
+        service.markAsRead("conv-other", "ws-1", "user-1", WorkspaceRole.ADMIN),
+      ).rejects.toThrow(NotFoundException);
+      expect(vi.mocked(prisma.conversation.update)).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---- assignConversation ----
+
+  describe("assignConversation", () => {
+    it("seller assume conversa sem responsável para si mesmo", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+        assigneeId: null,
+        contactId: "cont-1",
+      } as unknown as Conversation);
+
+      vi.mocked(prisma.conversation.update).mockResolvedValueOnce({
+        id: "conv-1",
+        assigneeId: "seller-1",
+      } as unknown as Conversation);
+
+      vi.mocked(prisma.timelineEvent.create).mockResolvedValueOnce({} as unknown as TimelineEvent);
+
+      const result = await service.assignConversation(
+        "conv-1",
+        "ws-1",
+        "seller-1",
+        WorkspaceRole.SELLER,
+        "seller-1",
+      );
+
+      expect(result.assigneeId).toBe("seller-1");
+      expect(vi.mocked(prisma.conversation.update)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "conv-1" },
+          data: { assigneeId: "seller-1" },
+        }),
+      );
+      expect(vi.mocked(prisma.timelineEvent.create)).toHaveBeenCalled();
+    });
+
+    it("seller não atribui para terceiros and throws ForbiddenException", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+        assigneeId: null,
+      } as unknown as Conversation);
+
+      await expect(
+        service.assignConversation(
+          "conv-1",
+          "ws-1",
+          "seller-1",
+          WorkspaceRole.SELLER,
+          "seller-other",
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(vi.mocked(prisma.conversation.update)).not.toHaveBeenCalled();
+    });
+
+    it("seller não remove assignee and throws ForbiddenException", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+        assigneeId: null, // Even for unassigned, assigneeId must match userId (cannot be null)
+      } as unknown as Conversation);
+
+      await expect(
+        service.assignConversation("conv-1", "ws-1", "seller-1", WorkspaceRole.SELLER, null),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("seller não altera conversa atribuída a outro seller (throws NotFoundException from guard)", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+
+      await expect(
+        service.assignConversation(
+          "conv-other",
+          "ws-1",
+          "seller-1",
+          WorkspaceRole.SELLER,
+          "seller-1",
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(vi.mocked(prisma.conversation.update)).not.toHaveBeenCalled();
+    });
+
+    it("admin/manager atribui conversa a membro ativo", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+        assigneeId: null,
+        contactId: "cont-1",
+      } as unknown as Conversation);
+
+      vi.mocked(prisma.workspaceMember.findUnique).mockResolvedValueOnce({
+        userId: "seller-active",
+        status: "active",
+      } as unknown as WorkspaceMember);
+
+      vi.mocked(prisma.conversation.update).mockResolvedValueOnce({
+        id: "conv-1",
+        assigneeId: "seller-active",
+      } as unknown as Conversation);
+
+      const result = await service.assignConversation(
+        "conv-1",
+        "ws-1",
+        "admin-1",
+        WorkspaceRole.ADMIN,
+        "seller-active",
+      );
+
+      expect(result.assigneeId).toBe("seller-active");
+      expect(vi.mocked(prisma.workspaceMember.findUnique)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            workspaceId_userId: {
+              workspaceId: "ws-1",
+              userId: "seller-active",
+            },
+          },
+        }),
+      );
+    });
+
+    it("admin/manager remove atribuição", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+        assigneeId: "seller-active",
+        contactId: "cont-1",
+      } as unknown as Conversation);
+
+      vi.mocked(prisma.conversation.update).mockResolvedValueOnce({
+        id: "conv-1",
+        assigneeId: null,
+      } as unknown as Conversation);
+
+      const result = await service.assignConversation(
+        "conv-1",
+        "ws-1",
+        "admin-1",
+        WorkspaceRole.ADMIN,
+        null,
+      );
+
+      expect(result.assigneeId).toBeNull();
+      expect(vi.mocked(prisma.workspaceMember.findUnique)).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---- updateStatus ----
+
+  describe("updateStatus", () => {
+    it("status aceita OPEN, ARCHIVED, RESOLVED", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+        status: "OPEN",
+      } as unknown as Conversation);
+
+      vi.mocked(prisma.conversation.update).mockResolvedValueOnce({
+        id: "conv-1",
+        status: "ARCHIVED",
+      } as unknown as Conversation);
+
+      const result = await service.updateStatus(
+        "conv-1",
+        "ws-1",
+        "user-1",
+        WorkspaceRole.ADMIN,
+        "ARCHIVED",
+      );
+
+      expect(result.status).toBe("ARCHIVED");
+      expect(vi.mocked(prisma.conversation.update)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "conv-1" },
+          data: { status: "ARCHIVED" },
+        }),
+      );
+    });
+
+    it("status rejeita valor inválido and throws BadRequestException", async () => {
+      await expect(
+        service.updateStatus(
+          "conv-1",
+          "ws-1",
+          "user-1",
+          WorkspaceRole.ADMIN,
+          "INVALID" as unknown as ConversationStatus,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(vi.mocked(prisma.conversation.update)).not.toHaveBeenCalled();
     });
   });
 });

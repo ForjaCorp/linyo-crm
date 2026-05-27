@@ -444,4 +444,26 @@ describe("ContactsService", () => {
       take: 20,
     });
   });
+
+  it("limits seller contact detail to owned contacts", async () => {
+    vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce(null);
+
+    await expect(
+      service.getContactById({
+        workspaceId: "ws-123",
+        userId: "seller-1",
+        role: WorkspaceRole.SELLER,
+        contactId: "contact-1",
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(prisma.contact.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "contact-1",
+        workspaceId: "ws-123",
+        deletedAt: null,
+        ownerId: "seller-1",
+      },
+    });
+  });
 });

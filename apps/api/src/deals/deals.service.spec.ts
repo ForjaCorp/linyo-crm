@@ -861,4 +861,26 @@ describe("DealsService", () => {
       take: 20,
     });
   });
+
+  it("limits seller deal detail to owned deals", async () => {
+    vi.mocked(prisma.deal.findFirst).mockResolvedValueOnce(null);
+
+    await expect(
+      service.getDealById({
+        workspaceId: "ws-123",
+        userId: "seller-1",
+        role: WorkspaceRole.SELLER,
+        dealId: "deal-1",
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(prisma.deal.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "deal-1",
+        workspaceId: "ws-123",
+        deletedAt: null,
+        ownerId: "seller-1",
+      },
+    });
+  });
 });

@@ -207,6 +207,75 @@ describe("LeadsService", () => {
       workspaceId,
       mockTransactionClient,
     );
+    expect(contactsService.createOrUpdateContact).toHaveBeenCalledWith(
+      {
+        workspaceId,
+        name: "João Silva",
+        phone: "+5582999999999",
+        email: "joao@email.com",
+        ownerId: userId,
+        createdById: userId,
+        lastInteractionChannel: "manual",
+        lastInteractionAt: expect.any(Date),
+      },
+      mockTransactionClient,
+    );
+    expect(leadEventsService.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId,
+        contactId: "contact-123",
+        ingestionMethod: IngestionMethod.MANUAL,
+        eventType: "manual_created",
+        sourcePlatform: SourcePlatform.META_ADS,
+        sourceChannel: SourceChannel.PAID_SOCIAL,
+        campaignName: "Curso X - Maio",
+        conversionData: { observation: "Lead interessado" },
+        occurredAt: expect.any(Date),
+      }),
+      mockTransactionClient,
+    );
+    expect(mockTransactionClient.contact.update).toHaveBeenCalledWith({
+      where: { id: "contact-123" },
+      data: {
+        firstLeadEventId: "lead-event-123",
+        lastLeadEventId: "lead-event-123",
+        originalSource: SourcePlatform.META_ADS,
+        lastSource: SourcePlatform.META_ADS,
+      },
+    });
+    expect(dealsService.createOrTouchOpenDeal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId,
+        contactId: "contact-123",
+        pipelineId: "pipeline-123",
+        pipelineStageId: "stage-123",
+        leadEventId: "lead-event-123",
+        ownerId: userId,
+        createdById: userId,
+        sourcePlatform: SourcePlatform.META_ADS,
+        sourceChannel: SourceChannel.PAID_SOCIAL,
+        campaignName: "Curso X - Maio",
+      }),
+      mockTransactionClient,
+    );
+    expect(timelineService.createEvent).toHaveBeenCalledWith(
+      {
+        workspaceId,
+        contactId: "contact-123",
+        dealId: "deal-123",
+        actorType: "user",
+        actorUserId: userId,
+        eventType: "deal.created",
+        title: "Lead criado manualmente",
+        description: "Lead interessado",
+        metadata: {
+          sourcePlatform: SourcePlatform.META_ADS,
+          sourceChannel: SourceChannel.PAID_SOCIAL,
+          campaignName: "Curso X - Maio",
+        },
+      },
+      mockTransactionClient,
+    );
     expect(prisma.$transaction).toHaveBeenCalled();
   });
 
@@ -254,6 +323,12 @@ describe("LeadsService", () => {
       lastSource: SourcePlatform.META_ADS,
     } as unknown as Contact;
 
+    const mockUpdatedContact = {
+      ...mockContact,
+      lastLeadEventId: "lead-event-123",
+      lastSource: SourcePlatform.GOOGLE_ADS,
+    } as unknown as Contact;
+
     const mockLeadEvent = {
       id: "lead-event-123",
       workspaceId,
@@ -299,7 +374,7 @@ describe("LeadsService", () => {
 
     const mockTransactionClient = {
       contact: {
-        update: vi.fn().mockResolvedValueOnce(mockContact),
+        update: vi.fn().mockResolvedValueOnce(mockUpdatedContact),
       },
       pipelineStage: {
         findFirst: vi.fn().mockResolvedValue(mockNewLeadStage),
@@ -321,7 +396,27 @@ describe("LeadsService", () => {
     const result = await service.createManualLead(workspaceId, userId, data);
 
     expect(result.action).toBe("reentry");
+    expect(result.contact).toBe(mockUpdatedContact);
+    expect(result.contact.originalSource).toBe(SourcePlatform.META_ADS);
+    expect(result.contact.lastSource).toBe(SourcePlatform.GOOGLE_ADS);
     expect(result.touchpoint.touchpointType).toBe(TouchpointType.REENTRY);
+    expect(mockTransactionClient.contact.update).toHaveBeenCalledWith({
+      where: { id: "contact-123" },
+      data: {
+        lastLeadEventId: "lead-event-123",
+        lastSource: SourcePlatform.GOOGLE_ADS,
+      },
+    });
+    expect(dealsService.createOrTouchOpenDeal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId,
+        contactId: "contact-123",
+        pipelineId: "pipeline-123",
+        pipelineStageId: "stage-123",
+        leadEventId: "lead-event-123",
+      }),
+      mockTransactionClient,
+    );
   });
 
   it("should throw error if required fields are missing", async () => {
@@ -695,6 +790,118 @@ describe("LeadsService", () => {
 
     // TimelineService should not be called because transaction rolled back
     expect(timelineService.createEvent).not.toHaveBeenCalled();
+  });
+
+  it("should propagate error and rollback when TimelineService fails", async () => {
+    const workspaceId = "ws-123";
+    const userId = "user-123";
+    const data: CreateManualLeadDto = {
+      name: "João Silva",
+      phone: "+5582999999999",
+      sourcePlatform: SourcePlatform.META_ADS,
+      sourceChannel: SourceChannel.PAID_SOCIAL,
+    };
+
+    const mockPipeline = {
+      id: "pipeline-123",
+      workspaceId,
+      name: "Funil Principal",
+      isDefault: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+    };
+
+    const mockNewLeadStage = {
+      id: "stage-123",
+      workspaceId,
+      pipelineId: "pipeline-123",
+      key: "new_lead",
+      name: "Novo lead",
+      position: 0,
+      stageType: StageType.OPEN,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      deletedAt: null,
+    };
+
+    const mockContact = {
+      id: "contact-123",
+      workspaceId,
+      name: "João Silva",
+      phoneE164: "+5582999999999",
+      firstLeadEventId: null,
+      lastLeadEventId: null,
+    } as unknown as Contact;
+
+    const mockLeadEvent = {
+      id: "lead-event-123",
+      workspaceId,
+      contactId: "contact-123",
+      ingestionMethod: IngestionMethod.MANUAL,
+      eventType: "manual_created",
+      sourcePlatform: SourcePlatform.META_ADS,
+      sourceChannel: SourceChannel.PAID_SOCIAL,
+    } as unknown as LeadEvent;
+
+    const mockDeal = {
+      id: "deal-123",
+      workspaceId,
+      contactId: "contact-123",
+      pipelineId: "pipeline-123",
+      pipelineStageId: "stage-123",
+    } as unknown as Deal;
+
+    const mockTouchpoint = {
+      id: "touchpoint-123",
+      workspaceId,
+      dealId: "deal-123",
+      contactId: "contact-123",
+      leadEventId: "lead-event-123",
+      touchpointType: TouchpointType.CREATED_FROM,
+    } as unknown as DealTouchpoint;
+
+    vi.spyOn(commercialWorkspaceInitializationService, "initializeWorkspace").mockResolvedValue(
+      mockPipeline,
+    );
+
+    const mockTransactionClient = {
+      contact: {
+        update: vi.fn().mockResolvedValueOnce(mockContact),
+      },
+      pipelineStage: {
+        findFirst: vi.fn().mockResolvedValue(mockNewLeadStage),
+      },
+    } as unknown as Prisma.TransactionClient;
+
+    vi.spyOn(prisma, "$transaction").mockImplementation(async (callback) => {
+      return callback(mockTransactionClient);
+    });
+
+    vi.spyOn(contactsService, "createOrUpdateContact").mockResolvedValue(mockContact);
+    vi.spyOn(leadEventsService, "createEvent").mockResolvedValue(mockLeadEvent);
+    vi.spyOn(dealsService, "createOrTouchOpenDeal").mockResolvedValue({
+      deal: mockDeal,
+      touchpoint: mockTouchpoint,
+    });
+    vi.spyOn(timelineService, "createEvent").mockRejectedValue(new Error("Timeline failed"));
+
+    await expect(service.createManualLead(workspaceId, userId, data)).rejects.toThrow(
+      "Timeline failed",
+    );
+
+    expect(contactsService.createOrUpdateContact).toHaveBeenCalled();
+    expect(leadEventsService.createEvent).toHaveBeenCalled();
+    expect(dealsService.createOrTouchOpenDeal).toHaveBeenCalled();
+    expect(timelineService.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId,
+        contactId: "contact-123",
+        dealId: "deal-123",
+        eventType: "deal.created",
+      }),
+      mockTransactionClient,
+    );
   });
 
   it("should use workspaceId from parameter, not from DTO", async () => {

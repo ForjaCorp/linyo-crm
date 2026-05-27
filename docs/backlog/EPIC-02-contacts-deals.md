@@ -1,6 +1,6 @@
 # EPIC-02 — Contatos, Leads e Oportunidades
 
-Status: `planned`  
+Status: `done`  
 Prioridade: `critical`  
 Fase: MVP  
 Depende de: `EPIC-01 — Auth, Workspaces e Permissões`
@@ -62,19 +62,19 @@ graph TD
 
 | ID | Tarefa | Status | Observação / Justificativa |
 |---|---|---|---|
-| **2.1** | Atualizar Schema Prisma com Models Comerciais e Constraints | `Pendente` | Modelar Contact, LeadEvent, Deal, Touchpoint, Enums com other/unknown e constraints. |
-| **2.2** | Criar Serviço de Inicialização Comercial do Workspace | `Pendente` | Serviço idempotente usado no cadastro de workspaces para criar pipelines/stages padrão. |
-| **2.3** | Implementar Helper de Normalização de Telefone E.164 | `Pendente` | Algoritmo flexível com fallback +55 e comprimento mínimo (libphonenumber-js opcional). |
-| **2.4** | Criar ContactsModule e Service com Lógica de Deduplicação | `Pendente` | CRUD básico e lógica de atualização segura. |
-| **2.5** | Criar Endpoints de Consulta GET /v1/contacts e /v1/contacts/:id | `Pendente` | Endpoints workspace-scoped protegidos por Auth + WorkspaceGuard com controle de seller. |
-| **2.6** | Criar LeadEventsModule e Service de Atribuição Comercial | `Pendente` | Registro de captação, UTMs, payloads e observações no metadata do evento. |
-| **2.7** | Criar DealsModule e Service com Regra de Único Aberto | `Pendente` | Regras de oportunidades, won/lost e deal_touchpoints de reentrada. |
-| **2.8** | Criar Endpoints de Consulta GET /v1/deals e /v1/deals/:id | `Pendente` | Endpoints workspace-scoped protegidos por Auth + WorkspaceGuard com controle de seller. |
-| **2.9** | Criar TimelineModule e Registro de Eventos Comerciais | `Pendente` | Emissão automática de timeline_events por ação. |
-| **2.10** | Criar Endpoint POST /v1/leads/manual (Caso de Uso Transacional) | `Pendente` | Endpoint transacional com Rollback, aceitando admin/manager/seller e gravando observações. |
-| **2.11** | Desenvolver Tela/Formulário de Criação Manual no Web App | `Pendente` | UI do formulário Next.js com campos avançados recolhíveis. |
-| **2.12** | Criar Lista Simplificada de Contatos no Frontend Next.js | `Pendente` | Exibição de contatos do workspace com busca por nome/telefone. |
-| **2.13** | Escrever Testes de Integração para Regras Críticas e Rollbacks | `Pendente` | Testar isolamento, deduplicação, única oportunidade aberta, transacionalidade e GETs. |
+| **2.1** | Atualizar Schema Prisma com Models Comerciais e Constraints | `Concluída` | Modelar Contact, LeadEvent, Deal, Touchpoint, Enums com other/unknown e constraints. |
+| **2.2** | Criar Serviço de Inicialização Comercial do Workspace | `Concluída` | Serviço idempotente usado no cadastro de workspaces para criar pipelines/stages padrão. |
+| **2.3** | Implementar Helper de Normalização de Telefone E.164 | `Concluída` | Algoritmo flexível com fallback +55 e comprimento mínimo (libphonenumber-js opcional). |
+| **2.4** | Criar ContactsModule e Service com Lógica de Deduplicação | `Concluída` | CRUD básico e lógica de atualização segura. |
+| **2.5** | Criar Endpoints de Consulta GET /v1/contacts e /v1/contacts/:id | `Concluída` | Endpoints workspace-scoped protegidos por Auth + WorkspaceGuard com controle de seller. |
+| **2.6** | Criar LeadEventsModule e Service de Atribuição Comercial | `Concluída` | Registro de captação, UTMs, payloads e observações no metadata do evento. |
+| **2.7** | Criar DealsModule e Service com Regra de Único Aberto | `Concluída` | Regras de oportunidades, won/lost e deal_touchpoints de reentrada. |
+| **2.8** | Criar Endpoints de Consulta GET /v1/deals e /v1/deals/:id | `Concluída` | Endpoints workspace-scoped protegidos por Auth + WorkspaceGuard com controle de seller. |
+| **2.9** | Criar TimelineModule e Registro de Eventos Comerciais | `Concluída` | Emissão automática de timeline_events por ação. |
+| **2.10** | Criar Endpoint POST /v1/leads/manual (Caso de Uso Transacional) | `Concluída` | Endpoint transacional com Rollback, aceitando admin/manager/seller e gravando observações. |
+| **2.11** | Desenvolver Tela/Formulário de Criação Manual no Web App | `Concluída` | UI do formulário Next.js com campos avançados recolhíveis. |
+| **2.12** | Criar Lista Simplificada de Contatos no Frontend Next.js | `Concluída` | Exibição de contatos do workspace com busca por nome/telefone. |
+| **2.13** | Escrever Testes de Integração para Regras Críticas e Rollbacks | `Concluída` | Testar isolamento, deduplicação, única oportunidade aberta, transacionalidade e GETs. |
 
 ---
 

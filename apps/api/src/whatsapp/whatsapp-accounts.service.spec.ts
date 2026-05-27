@@ -1,0 +1,122 @@
+import { type WhatsAppAccount, prisma } from "@linyo/database";
+import { NotFoundException } from "@nestjs/common";
+import { Test, type TestingModule } from "@nestjs/testing";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { WHATSAPP_PROVIDER, type WhatsAppProvider } from "./providers/whatsapp-provider.interface";
+import { WhatsappAccountsService } from "./whatsapp-accounts.service";
+
+vi.mock("@linyo/database", () => ({
+  prisma: {
+    whatsAppAccount: {
+      findMany: vi.fn(),
+      create: vi.fn(),
+      findFirst: vi.fn(),
+      update: vi.fn(),
+    },
+  },
+}));
+
+describe("WhatsappAccountsService", () => {
+  let service: WhatsappAccountsService;
+  // biome-ignore lint/suspicious/noExplicitAny: mock
+  let providerMock: any;
+
+  beforeEach(async () => {
+    providerMock = {
+      createOrConnectInstance: vi.fn(),
+      getConnectionStatus: vi.fn(),
+      getQRCode: vi.fn(),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [WhatsappAccountsService, { provide: WHATSAPP_PROVIDER, useValue: providerMock }],
+    }).compile();
+
+    service = module.get<WhatsappAccountsService>(WhatsappAccountsService);
+  });
+
+  describe("listAccounts", () => {
+    it("should return accounts for a workspace", async () => {
+      vi.mocked(prisma.whatsAppAccount.findMany).mockResolvedValueOnce([
+        { id: "1" },
+      ] as unknown as WhatsAppAccount[]);
+      const result = await service.listAccounts("ws-1");
+      expect(prisma.whatsAppAccount.findMany).toHaveBeenCalledWith({
+        where: { workspaceId: "ws-1" },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(result).toEqual([{ id: "1" }]);
+    });
+  });
+
+  describe("createOrConnectInstance", () => {
+    it("should call provider and save account", async () => {
+      providerMock.createOrConnectInstance.mockResolvedValue({
+        instanceId: "inst-1",
+        status: "CONNECTING",
+      });
+      vi.mocked(prisma.whatsAppAccount.create).mockResolvedValueOnce({
+        id: "acc-1",
+      } as unknown as WhatsAppAccount);
+
+      const result = await service.createOrConnectInstance("ws-1", { name: "Test" });
+
+      expect(providerMock.createOrConnectInstance).toHaveBeenCalled();
+      expect(prisma.whatsAppAccount.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            workspaceId: "ws-1",
+            name: "Test",
+            evolutionInstanceId: "inst-1",
+            status: "CONNECTING",
+          }),
+        }),
+      );
+      expect(result).toEqual({ id: "acc-1" });
+    });
+  });
+
+  describe("checkStatus", () => {
+    it("should return 404 if account not in workspace", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce(
+        null as unknown as WhatsAppAccount,
+      );
+      await expect(service.checkStatus("ws-1", "acc-1")).rejects.toThrow(NotFoundException);
+    });
+
+    it("should update and return account if status changed", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+        id: "acc-1",
+        workspaceId: "ws-1",
+        evolutionInstanceId: "inst-1",
+        status: "CONNECTING",
+      } as unknown as WhatsAppAccount);
+      providerMock.getConnectionStatus.mockResolvedValue({ status: "CONNECTED" });
+      vi.mocked(prisma.whatsAppAccount.update).mockResolvedValueOnce({
+        id: "acc-1",
+        status: "CONNECTED",
+      } as unknown as WhatsAppAccount);
+
+      const result = await service.checkStatus("ws-1", "acc-1");
+
+      expect(prisma.whatsAppAccount.update).toHaveBeenCalledWith({
+        where: { id: "acc-1" },
+        data: { status: "CONNECTED" },
+      });
+      expect(result.status).toBe("CONNECTED");
+    });
+  });
+
+  describe("getQRCode", () => {
+    it("should return qr code", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+        workspaceId: "ws-1",
+        evolutionInstanceId: "inst-1",
+      } as unknown as WhatsAppAccount);
+      providerMock.getQRCode.mockResolvedValue({ base64: "base64qr" });
+
+      const result = await service.getQRCode("ws-1", "acc-1");
+      expect(result).toEqual({ base64: "base64qr" });
+    });
+  });
+});

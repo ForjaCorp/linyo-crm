@@ -85,9 +85,11 @@ model User {
 
   ownedContacts       Contact[]       @relation("ContactOwner")
   createdContacts     Contact[]       @relation("ContactCreator")
-  ownedDeals          Deal[]          @relation("DealOwner")
-  createdDeals        Deal[]          @relation("DealCreator")
-  actedTimelineEvents TimelineEvent[] @relation("TimelineActor")
+  ownedDeals            Deal[]          @relation("DealOwner")
+  createdDeals          Deal[]          @relation("DealCreator")
+  actedTimelineEvents   TimelineEvent[] @relation("TimelineActor")
+  assignedConversations Conversation[]  @relation("ConversationAssignee")
+  sentMessages          Message[]       @relation("MessageSender")
 
   @@map("users")
 }
@@ -108,10 +110,13 @@ model Workspace {
   leadEvents      LeadEvent[]
   deals           Deal[]
   dealTouchpoints DealTouchpoint[]
-  pipelines       Pipeline[]
-  pipelineStages  PipelineStage[]
-  lostReasons     LostReason[]
-  timelineEvents  TimelineEvent[]
+  pipelines        Pipeline[]
+  pipelineStages   PipelineStage[]
+  lostReasons      LostReason[]
+  timelineEvents   TimelineEvent[]
+  whatsappAccounts WhatsAppAccount[]
+  conversations    Conversation[]
+  messages         Message[]
 
   @@map("workspaces")
 }
@@ -166,6 +171,8 @@ model Contact {
   deals                  Deal[]
   dealTouchpoints        DealTouchpoint[]
   timelineEvents         TimelineEvent[]
+  conversations          Conversation[]
+  messages               Message[]
 
   @@index([workspaceId, phoneE164])
   @@index([workspaceId, email])
@@ -410,4 +417,128 @@ model TimelineEvent {
 
   @@index([workspaceId, contactId, createdAt])
   @@map("timeline_events")
+}
+
+enum WhatsAppProviderType {
+  EVOLUTION
+}
+
+enum WhatsAppAccountStatus {
+  CONNECTING
+  CONNECTED
+  DISCONNECTED
+  ERROR
+}
+
+enum ConversationStatus {
+  OPEN
+  RESOLVED
+  ARCHIVED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  AUDIO
+  VIDEO
+  DOCUMENT
+  SYSTEM
+  OTHER
+}
+
+enum MessageStatus {
+  RECEIVED
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+model WhatsAppAccount {
+  id                  String                @id @default(uuid()) @db.Uuid
+  workspaceId         String                @map("workspace_id") @db.Uuid
+  name                String
+  phoneE164           String?               @map("phone_e164")
+  provider            WhatsAppProviderType  @default(EVOLUTION)
+  evolutionInstanceId String                @map("evolution_instance_id")
+  status              WhatsAppAccountStatus @default(DISCONNECTED)
+  createdAt           DateTime              @default(now()) @map("created_at")
+  updatedAt           DateTime              @updatedAt @map("updated_at")
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+  messages      Message[]
+
+  @@unique([provider, evolutionInstanceId])
+  @@index([workspaceId])
+  @@map("whatsapp_accounts")
+}
+
+model Conversation {
+  id                String             @id @default(uuid()) @db.Uuid
+  workspaceId       String             @map("workspace_id") @db.Uuid
+  whatsappAccountId String             @map("whatsapp_account_id") @db.Uuid
+  contactId         String             @map("contact_id") @db.Uuid
+  providerChatId    String?            @map("provider_chat_id")
+  status            ConversationStatus @default(OPEN)
+  unreadCount       Int                @default(0) @map("unread_count")
+  lastMessageAt     DateTime?          @map("last_message_at")
+  assigneeId        String?            @map("assignee_id") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  whatsappAccount WhatsAppAccount @relation(fields: [whatsappAccountId], references: [id], onDelete: Cascade)
+  contact         Contact         @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  assignee        User?           @relation("ConversationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  messages        Message[]
+
+  @@unique([whatsappAccountId, contactId])
+  @@unique([whatsappAccountId, providerChatId])
+  @@index([workspaceId, status])
+  @@index([workspaceId, assigneeId])
+  @@index([workspaceId, lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id                String           @id @default(uuid()) @db.Uuid
+  workspaceId       String           @map("workspace_id") @db.Uuid
+  whatsappAccountId String           @map("whatsapp_account_id") @db.Uuid
+  conversationId    String           @map("conversation_id") @db.Uuid
+  contactId         String?          @map("contact_id") @db.Uuid
+  
+  providerMessageId String?          @map("provider_message_id")
+  direction         MessageDirection
+  messageType       MessageType      @map("message_type")
+  content           String?          @db.Text
+  mediaUrl          String?          @map("media_url")
+  status            MessageStatus    @default(PENDING)
+  failureReason     String?          @map("failure_reason") @db.Text
+  
+  senderUserId      String?          @map("sender_user_id") @db.Uuid
+  rawPayload        Json?            @map("raw_payload")
+  
+  occurredAt        DateTime         @default(now()) @map("occurred_at")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  deletedAt         DateTime?        @map("deleted_at")
+
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  whatsappAccount WhatsAppAccount @relation(fields: [whatsappAccountId], references: [id], onDelete: Cascade)
+  conversation    Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  contact         Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  senderUser      User?           @relation("MessageSender", fields: [senderUserId], references: [id], onDelete: SetNull)
+
+  @@unique([whatsappAccountId, providerMessageId]) 
+  
+  @@index([workspaceId, conversationId, occurredAt])
+  @@index([workspaceId, status])
+  @@map("messages")
 }

@@ -87,6 +87,7 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 | **5.4** | `5.4.2` | Ação de Atribuição / Assumir Atendimento | `Pendente` | Botões de autoatribuição e delegação por gerente. |
 | **5.4** | `5.4.3` | Ação de Arquivar / Reativar Conversa | `Pendente` | Botão para arquivamento e mudança de status. |
 | **5.4** | `5.4.4` | Estados visuais (Loading, Empty, Error) | `Pendente` | Skeleton loaders e tratamento de falhas. |
+| **5.4A** | `5.4A.1` | Conexão visual do WhatsApp | `Pendente` | UI para listar, criar, ver QR Code e checar status da conta. |
 | **5.5** | `5.5.1` | Execução de Quality Checks | `Pendente` | pnpm check, pnpm typecheck, pnpm test, pnpm build. |
 | **5.5** | `5.5.2` | Validação Manual de Fluxo Ponta a Ponta | `Pendente` | Homologação dos casos operacionais reais. |
 
@@ -120,6 +121,21 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Atribuição**: Exibir botão "Assumir Conversa" no topo do chat caso a conversa esteja sem responsável. Para gerentes, exibir select simples com membros do workspace para delegação.
 - **Arquivamento**: Adicionar botão no cabeçalho do chat para arquivar a conversa.
 - **Feedback Estético**: Skeleton loaders elegantes durante o carregamento de conversas e mensagens.
+
+### Fase 5.4A: Conexão visual do WhatsApp
+- **Escopo**:
+  - Listar contas WhatsApp do workspace usando `GET /v1/whatsapp/accounts`.
+  - Criar conta WhatsApp usando `POST /v1/whatsapp/accounts`.
+  - Exibir QR Code usando `GET /v1/whatsapp/accounts/:id/qr-code`.
+  - Exibir/atualizar status usando `GET /v1/whatsapp/accounts/:id/status`.
+- **UI simples para dev/MVP**:
+  - Card "Conectar WhatsApp".
+  - Botão criar/conectar.
+  - QR Code.
+  - Status `CONNECTING`, `CONNECTED`, `DISCONNECTED`, `ERROR`.
+  - Botão atualizar status.
+  - Instruções mínimas.
+- **Observação**: A UI pode ficar inicialmente dentro de `/dashboard/inbox`, em um estado vazio ou botão discreto "Conectar WhatsApp". Se ficar grande demais, será movido para `/dashboard/settings/whatsapp`.
 
 ### Fase 5.5: Validação e Fechamento
 - Garantir que todos os testes automatizados do backend rodem com sucesso.

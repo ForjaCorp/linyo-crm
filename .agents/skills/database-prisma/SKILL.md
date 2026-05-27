@@ -567,7 +567,14 @@ docs/engineering/05-versioning-and-releases.md
 
 ---
 
-## 20. Stop conditions
+## 20. MCP Recommendations
+
+- Recommend **Prisma MCP** to inspect schema and local DB when useful.
+- Migrations and schema changes still require validation and human review.
+
+---
+
+## 21. Stop conditions
 
 Stop and ask for human decision if a database task requires:
 

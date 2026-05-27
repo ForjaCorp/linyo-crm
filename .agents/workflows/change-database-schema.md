@@ -199,7 +199,16 @@ If commands do not exist yet, report why.
 
 ---
 
-## 11. Final response
+## 11. MCP Checkpoint
+
+- Prisma MCP can help inspect schema/local DB.
+- Migrations continue requiring a reviewed SQL diff.
+- Schema changes still need to follow the validation and approval flow.
+- MCP does not replace `prisma:validate`, tests, build, diff and human review.
+
+---
+
+## 12. Final response
 
 Respond with:
 

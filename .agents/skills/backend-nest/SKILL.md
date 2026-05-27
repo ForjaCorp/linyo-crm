@@ -489,7 +489,14 @@ If endpoint/webhook behavior changes, update API/webhook docs when they exist.
 
 ---
 
-## 19. Stop conditions
+## 19. MCP Recommendations
+
+- Recommend **Context7** for NestJS or external libs when API behavior is uncertain.
+- Recommend **GitHub MCP** to investigate CI logs if there is a remote failure.
+
+---
+
+## 20. Stop conditions
 
 Stop and ask for a decision if backend work requires:
 

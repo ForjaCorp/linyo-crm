@@ -108,7 +108,21 @@ Prefer small, reviewable steps.
 
 ---
 
-## 5. Implement safely
+## 5. MCP Checkpoint
+
+Before implementation, consider if an MCP is materially useful:
+
+- **Context7**: use for APIs/frameworks/libs when current behavior or version is unclear.
+- **Playwright/Chrome DevTools**: use for frontend, layout, console, Network and manual browser flows.
+- **Prisma**: use for schema, migrations, relations, and local/dev database inspection.
+- **GitHub**: use for CI, Actions, PRs, issues and remote logs.
+- **Supabase**: use only for dev environment, auth/config, never production.
+
+If no MCP is needed, proceed normally. Do not call MCPs just as a ritual.
+
+---
+
+## 6. Implement safely
 
 Rules:
 
@@ -123,7 +137,7 @@ Rules:
 
 ---
 
-## 6. Update docs
+## 7. Update docs
 
 If behavior changed, update relevant docs.
 
@@ -140,7 +154,7 @@ Backlog progress -> docs/backlog/*
 
 ---
 
-## 7. Add or update tests
+## 8. Add or update tests
 
 Add/update tests when practical.
 
@@ -161,7 +175,7 @@ Do not test real WhatsApp in automated tests.
 
 ---
 
-## 8. Run checks
+## 9. Run checks
 
 Run relevant checks:
 
@@ -176,7 +190,7 @@ If commands do not exist yet, report that foundation setup has not created them.
 
 ---
 
-## 9. Final response
+## 10. Final response
 
 Respond with:
 

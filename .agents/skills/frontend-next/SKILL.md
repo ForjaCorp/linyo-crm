@@ -487,7 +487,14 @@ docs/product/04-critical-flows.md
 
 ---
 
-## 21. Stop conditions
+## 21. MCP Recommendations
+
+- Recommend **Playwright/Chrome DevTools** to validate real UI, console, Network, auth flows and visual regressions.
+- Recommend **Context7** for Next.js/Tailwind when API or version behavior is uncertain.
+
+---
+
+## 22. Stop conditions
 
 Stop and ask for a decision if frontend work requires:
 

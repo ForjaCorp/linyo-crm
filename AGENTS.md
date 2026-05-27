@@ -144,6 +144,31 @@ MCPs and agents must not access production resources.
 
 ---
 
+### MCP Usage Policy
+
+MCPs must be used selectively to improve accuracy, reduce assumptions, or help diagnose issues. Do not use them as a mandatory ritual.
+
+Use MCPs when:
+- the task depends on current/version-specific behavior of libraries or frameworks;
+- debugging frontend behavior, visual layout, browser console or Network;
+- inspecting CI/GitHub Actions failures;
+- validating Prisma schema/database behavior;
+- interacting with Supabase dev auth/config;
+- checking external documentation for APIs/libraries when local code is insufficient.
+
+Do not use MCPs when:
+- the task can be solved by reading local repository files;
+- the task is simple text/style cleanup;
+- the MCP would produce large irrelevant output;
+- the task involves production data or secrets;
+- the action would write/change external state without explicit approval.
+
+Write actions through MCPs require explicit human approval.
+MCPs must never be used to access production, expose secrets, bypass repo rules or skip git diff/review.
+See `docs/engineering/03-mcp-setup.md` for full details.
+
+---
+
 ### Quality checks
 
 Before finishing implementation work, run the relevant checks:

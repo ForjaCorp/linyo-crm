@@ -1,13 +1,23 @@
 import { Prisma, prisma } from "@linyo/database";
 import { Injectable, Logger } from "@nestjs/common";
 import { ContactsService } from "../contacts/contacts.service";
+import { DealsService } from "../deals/deals.service";
+import { LeadEventsService } from "../lead-events/lead-events.service";
+import { TimelineService } from "../timeline/timeline.service";
+import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 import type { ParsedInboundMessage } from "./dto/evolution-webhook.dto";
 
 @Injectable()
 export class WebhooksService {
   private readonly logger = new Logger(WebhooksService.name);
 
-  constructor(private readonly contactsService: ContactsService) {}
+  constructor(
+    private readonly contactsService: ContactsService,
+    private readonly leadEventsService: LeadEventsService,
+    private readonly dealsService: DealsService,
+    private readonly timelineService: TimelineService,
+    private readonly commercialWorkspaceInitializationService: CommercialWorkspaceInitializationService,
+  ) {}
 
   async handleInboundMessage(parsed: ParsedInboundMessage): Promise<void> {
     const account = await prisma.whatsAppAccount.findFirst({
@@ -52,7 +62,20 @@ export class WebhooksService {
           tx,
         );
 
-        // 5. Upsert seguro da Conversation para lidar com concorrência
+        // 5. Verificar se é uma nova interação antes do upsert
+        const existingConversation = await tx.conversation.findFirst({
+          where: {
+            whatsappAccountId: account.id,
+            contactId: contact.id,
+          },
+        });
+
+        // Consideramos que deve criar eventos comerciais apenas se a conversa não existia (nova interação).
+        // Nota: a reentrada comercial real em conversas existentes será tratada em fase futura,
+        // com base no status da conversa ou tempo sem interação, não em unreadCount.
+        const shouldCreateCrmEvent = !existingConversation;
+
+        // 6. Upsert seguro da Conversation para lidar com concorrência
         const conversation = await tx.conversation.upsert({
           where: {
             whatsappAccountId_contactId: {
@@ -74,7 +97,7 @@ export class WebhooksService {
         });
 
         // 7. Salvar Message
-        await tx.message.create({
+        const message = await tx.message.create({
           data: {
             workspaceId,
             whatsappAccountId: account.id,
@@ -89,6 +112,77 @@ export class WebhooksService {
             occurredAt: parsed.occurredAt,
           },
         });
+
+        // 8. Efeitos Comerciais (CRM) APÓS message.create ser bem-sucedido
+        if (shouldCreateCrmEvent) {
+          // Garante funil e etapa 'new_lead'
+          const pipeline = await this.commercialWorkspaceInitializationService.initializeWorkspace(
+            workspaceId,
+            tx,
+          );
+
+          const newLeadStage = await tx.pipelineStage.findFirst({
+            where: {
+              workspaceId,
+              pipelineId: pipeline.id,
+              key: "new_lead",
+              deletedAt: null,
+            },
+          });
+
+          if (newLeadStage) {
+            // A. Criar LeadEvent
+            const leadEvent = await this.leadEventsService.createEvent(
+              {
+                workspaceId,
+                contactId: contact.id,
+                ingestionMethod: "WHATSAPP_MESSAGE",
+                eventType: "whatsapp_inbound",
+                sourcePlatform: "WHATSAPP",
+                sourceChannel: "WHATSAPP",
+                occurredAt: parsed.occurredAt,
+                rawPayload: parsed.rawPayload as Prisma.InputJsonObject,
+              },
+              tx,
+            );
+
+            // B. Criar ou tocar negócio (DealsService já reaproveita deal aberto e cria touchpoint)
+            const dealResult = await this.dealsService.createOrTouchOpenDeal(
+              {
+                workspaceId,
+                contactId: contact.id,
+                pipelineId: pipeline.id,
+                pipelineStageId: newLeadStage.id,
+                leadEventId: leadEvent.id,
+                sourcePlatform: "WHATSAPP",
+                sourceChannel: "WHATSAPP",
+                title: `Negócio via WhatsApp (${contact.name})`,
+              },
+              tx,
+            );
+
+            // C. TimelineEvent
+            const isCreated = dealResult.touchpoint.touchpointType === "CREATED_FROM";
+            await this.timelineService.createEvent(
+              {
+                workspaceId,
+                contactId: contact.id,
+                dealId: dealResult.deal.id,
+                conversationId: conversation.id,
+                actorType: "system",
+                eventType: isCreated ? "deal.created" : "deal.reentry",
+                title: isCreated ? "Novo negócio via WhatsApp" : "Lead retornou via WhatsApp",
+                metadata: {
+                  messageId: message.id,
+                  whatsappAccountId: account.id,
+                  providerMessageId: parsed.providerMessageId,
+                  remoteJid: parsed.remoteJid,
+                },
+              },
+              tx,
+            );
+          }
+        }
 
         // 9. Atualizar Conversation
         await tx.conversation.update({

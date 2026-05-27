@@ -1,5 +1,9 @@
 import { Module } from "@nestjs/common";
 import { ContactsModule } from "../contacts/contacts.module";
+import { DealsModule } from "../deals/deals.module";
+import { LeadEventsModule } from "../lead-events/lead-events.module";
+import { TimelineModule } from "../timeline/timeline.module";
+import { WorkspacesModule } from "../workspaces/workspaces.module";
 import { EvolutionWhatsAppProvider } from "./providers/evolution-whatsapp.provider";
 import { WHATSAPP_PROVIDER } from "./providers/whatsapp-provider.interface";
 import { WebhooksController } from "./webhooks.controller";
@@ -8,7 +12,7 @@ import { WhatsappAccountsController } from "./whatsapp-accounts.controller";
 import { WhatsappAccountsService } from "./whatsapp-accounts.service";
 
 @Module({
-  imports: [ContactsModule],
+  imports: [ContactsModule, LeadEventsModule, DealsModule, TimelineModule, WorkspacesModule],
   controllers: [WhatsappAccountsController, WebhooksController],
   providers: [
     WhatsappAccountsService,

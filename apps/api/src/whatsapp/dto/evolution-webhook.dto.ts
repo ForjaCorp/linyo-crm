@@ -90,10 +90,6 @@ export function parseEvolutionPayload(payload: unknown): ParsedInboundMessage | 
   const ts = ts1 || ts2;
   const occurredAt = ts ? new Date(ts > 1e11 ? ts : ts * 1000) : new Date();
 
-  if (!remoteJid || !providerMessageId) {
-    throw new BadRequestException("Missing required message fields (remoteJid or id)");
-  }
-
   const phone = remoteJid.split("@")[0];
 
   return {

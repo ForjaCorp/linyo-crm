@@ -6,6 +6,8 @@ import { ContactsModule } from "./contacts/contacts.module";
 import { DealsModule } from "./deals/deals.module";
 import { LeadEventsModule } from "./lead-events/lead-events.module";
 import { LeadsModule } from "./leads/leads.module";
+import { LostReasonsModule } from "./lost-reasons/lost-reasons.module";
+import { PipelinesModule } from "./pipelines/pipelines.module";
 import { TimelineModule } from "./timeline/timeline.module";
 import { WorkspacesModule } from "./workspaces/workspaces.module";
 
@@ -18,6 +20,8 @@ import { WorkspacesModule } from "./workspaces/workspaces.module";
     TimelineModule,
     DealsModule,
     LeadsModule,
+    PipelinesModule,
+    LostReasonsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

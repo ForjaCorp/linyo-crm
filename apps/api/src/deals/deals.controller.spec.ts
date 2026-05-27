@@ -1,6 +1,6 @@
 import { WorkspaceRole } from "@linyo/database";
 import { describe, expect, it, vi } from "vitest";
-import { DealsController } from "./deals.controller";
+import { DealsController, MoveDealStageDto } from "./deals.controller";
 import { DealsService } from "./deals.service";
 
 describe("DealsController", () => {
@@ -8,6 +8,7 @@ describe("DealsController", () => {
     const service = {
       listDeals: vi.fn(),
       getDealById: vi.fn(),
+      moveDealStage: vi.fn(),
     } as unknown as DealsService;
 
     return {
@@ -66,6 +67,35 @@ describe("DealsController", () => {
       userId: "user-1",
       role: WorkspaceRole.SELLER,
       dealId: "deal-1",
+    });
+  });
+
+  it("uses workspace from guard for deal stage move and ignores malicious body workspaceId", async () => {
+    const { controller, service } = makeController();
+
+    const body = {
+      pipelineStageId: "stage-2",
+      lostReasonId: "reason-1",
+      lostReasonNote: "nota",
+      workspaceId: "workspace-malicious",
+    };
+
+    await controller.moveDealStage(
+      "deal-1",
+      body as MoveDealStageDto,
+      workspace as never,
+      user as never,
+      req as never,
+    );
+
+    expect(service.moveDealStage).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      userId: "user-1",
+      role: WorkspaceRole.SELLER,
+      dealId: "deal-1",
+      pipelineStageId: "stage-2",
+      lostReasonId: "reason-1",
+      lostReasonNote: "nota",
     });
   });
 });

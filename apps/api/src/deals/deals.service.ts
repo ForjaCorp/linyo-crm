@@ -5,6 +5,7 @@ import {
   Prisma,
   SourceChannel,
   SourcePlatform,
+  StageType,
   TouchpointType,
   WorkspaceRole,
   prisma,
@@ -70,6 +71,16 @@ export interface DealDetailParams {
   dealId: string;
 }
 
+export interface MoveDealStageData {
+  workspaceId: string;
+  userId: string;
+  role: WorkspaceRole;
+  dealId: string;
+  pipelineStageId: string;
+  lostReasonId?: string;
+  lostReasonNote?: string;
+}
+
 @Injectable()
 export class DealsService {
   async listDeals(params: DealListParams): Promise<DealListResult> {
@@ -114,6 +125,145 @@ export class DealsService {
     }
 
     return deal;
+  }
+
+  async moveDealStage(params: MoveDealStageData): Promise<Deal> {
+    const { workspaceId, userId, role, dealId, pipelineStageId, lostReasonId, lostReasonNote } =
+      params;
+
+    if (!workspaceId) throw new BadRequestException("O workspace_id é obrigatório");
+    if (!dealId) throw new BadRequestException("O deal_id é obrigatório");
+    if (!pipelineStageId) throw new BadRequestException("O pipeline_stage_id é obrigatório");
+
+    return prisma.$transaction(async (tx) => {
+      const deal = await tx.deal.findFirst({
+        where: {
+          id: dealId,
+          workspaceId,
+          deletedAt: null,
+          ...(role === WorkspaceRole.SELLER ? { ownerId: userId } : {}),
+        },
+        include: {
+          stage: true,
+        },
+      });
+
+      if (!deal) {
+        throw new NotFoundException("Negócio não encontrado");
+      }
+
+      const toStage = await tx.pipelineStage.findFirst({
+        where: {
+          id: pipelineStageId,
+          workspaceId,
+          pipelineId: deal.pipelineId,
+          deletedAt: null,
+        },
+      });
+
+      if (!toStage) {
+        throw new BadRequestException("Fase de funil inválida ou não pertence a este funil");
+      }
+
+      const fromStage = deal.stage;
+
+      let newStatus: DealStatus;
+      let wonAt: Date | null = null;
+      let lostAt: Date | null = null;
+      let finalLostReasonId: string | null = null;
+      let finalLostReasonNote: string | null = null;
+      let eventType: string;
+
+      if (toStage.stageType === StageType.OPEN) {
+        newStatus = DealStatus.OPEN;
+        eventType = "deal.stage_changed";
+      } else if (toStage.stageType === StageType.WON) {
+        newStatus = DealStatus.WON;
+        wonAt = new Date();
+        eventType = "deal.won";
+      } else if (toStage.stageType === StageType.LOST) {
+        if (!lostReasonId) {
+          throw new BadRequestException(
+            "O motivo de perda é obrigatório ao mover para uma fase do tipo LOST",
+          );
+        }
+
+        const lostReason = await tx.lostReason.findFirst({
+          where: {
+            id: lostReasonId,
+            workspaceId,
+            isActive: true,
+          },
+        });
+
+        if (!lostReason) {
+          throw new BadRequestException("Motivo de perda inválido ou inativo");
+        }
+
+        newStatus = DealStatus.LOST;
+        lostAt = new Date();
+        finalLostReasonId = lostReasonId;
+        finalLostReasonNote = lostReasonNote?.trim() || null;
+        eventType = "deal.lost";
+      } else {
+        throw new BadRequestException("Tipo de fase inválida");
+      }
+
+      const updatedDeal = await tx.deal.update({
+        where: { id: deal.id },
+        data: {
+          pipelineStageId,
+          status: newStatus,
+          wonAt,
+          lostAt,
+          lostReasonId: finalLostReasonId,
+          lostReasonNote: finalLostReasonNote,
+        },
+        include: {
+          contact: {
+            select: {
+              id: true,
+              name: true,
+              phoneE164: true,
+              email: true,
+              avatarUrl: true,
+            },
+          },
+          stage: true,
+        },
+      });
+
+      const titleMap: Record<string, string> = {
+        "deal.stage_changed": "Negócio movido de fase",
+        "deal.won": "Negócio ganho",
+        "deal.lost": "Negócio perdido",
+      };
+
+      await tx.timelineEvent.create({
+        data: {
+          workspaceId,
+          contactId: deal.contactId,
+          dealId: deal.id,
+          actorType: "user",
+          actorUserId: userId,
+          eventType,
+          title: titleMap[eventType] || "Negócio atualizado",
+          metadata: {
+            fromStageId: fromStage.id,
+            fromStageName: fromStage.name,
+            toStageId: toStage.id,
+            toStageName: toStage.name,
+            previousStatus: deal.status,
+            nextStatus: newStatus,
+            ...(newStatus === DealStatus.LOST
+              ? { lostReasonId: finalLostReasonId, lostReasonNote: finalLostReasonNote }
+              : {}),
+          },
+        },
+      });
+
+      return updatedDeal;
+    });
   }
 
   /**

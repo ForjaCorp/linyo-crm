@@ -27,6 +27,15 @@ vi.mock("@linyo/database", async (importOriginal) => {
       dealTouchpoint: {
         create: vi.fn(),
       },
+      pipelineStage: {
+        findFirst: vi.fn(),
+      },
+      lostReason: {
+        findFirst: vi.fn(),
+      },
+      timelineEvent: {
+        create: vi.fn(),
+      },
       $transaction: vi.fn(),
     },
   };
@@ -881,6 +890,551 @@ describe("DealsService", () => {
         deletedAt: null,
         ownerId: "seller-1",
       },
+    });
+  });
+
+  describe("moveDealStage", () => {
+    it("should move deal from OPEN to OPEN and create timeline event", async () => {
+      const workspaceId = "ws-123";
+      const dealId = "deal-1";
+      const pipelineId = "pipe-1";
+
+      const mockDeal = {
+        id: dealId,
+        workspaceId,
+        pipelineId,
+        status: DealStatus.OPEN,
+        stage: { id: "stage-1", name: "Fase 1" },
+      };
+
+      const mockStage = {
+        id: "stage-2",
+        workspaceId,
+        pipelineId,
+        stageType: "OPEN",
+        name: "Fase 2",
+      };
+
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(mockDeal),
+          update: vi.fn().mockResolvedValue({ ...mockDeal, pipelineStageId: "stage-2" }),
+        },
+        pipelineStage: {
+          findFirst: vi.fn().mockResolvedValue(mockStage),
+        },
+        timelineEvent: {
+          create: vi.fn(),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await service.moveDealStage({
+        workspaceId,
+        userId: "user-1",
+        role: WorkspaceRole.ADMIN,
+        dealId,
+        pipelineStageId: "stage-2",
+      });
+
+      expect(mockTransactionClient.deal.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            pipelineStageId: "stage-2",
+            status: DealStatus.OPEN,
+            wonAt: null,
+            lostAt: null,
+          }),
+        }),
+      );
+
+      expect(mockTransactionClient.timelineEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            eventType: "deal.stage_changed",
+            metadata: expect.objectContaining({
+              fromStageId: "stage-1",
+              toStageId: "stage-2",
+            }),
+          }),
+        }),
+      );
+    });
+
+    it("should move deal from OPEN to WON and create timeline event", async () => {
+      const workspaceId = "ws-123";
+      const dealId = "deal-1";
+      const pipelineId = "pipe-1";
+
+      const mockDeal = {
+        id: dealId,
+        workspaceId,
+        pipelineId,
+        status: DealStatus.OPEN,
+        stage: { id: "stage-1", name: "Fase 1" },
+      };
+
+      const mockStage = {
+        id: "stage-won",
+        workspaceId,
+        pipelineId,
+        stageType: "WON",
+        name: "Ganho",
+      };
+
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(mockDeal),
+          update: vi.fn().mockResolvedValue({ ...mockDeal, pipelineStageId: "stage-won" }),
+        },
+        pipelineStage: {
+          findFirst: vi.fn().mockResolvedValue(mockStage),
+        },
+        timelineEvent: {
+          create: vi.fn(),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await service.moveDealStage({
+        workspaceId,
+        userId: "user-1",
+        role: WorkspaceRole.ADMIN,
+        dealId,
+        pipelineStageId: "stage-won",
+      });
+
+      expect(mockTransactionClient.deal.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            pipelineStageId: "stage-won",
+            status: DealStatus.WON,
+            wonAt: expect.any(Date),
+            lostAt: null,
+            lostReasonId: null,
+            lostReasonNote: null,
+          }),
+        }),
+      );
+
+      expect(mockTransactionClient.timelineEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            eventType: "deal.won",
+          }),
+        }),
+      );
+    });
+
+    it("should require lostReasonId when moving to LOST", async () => {
+      const mockDeal = {
+        id: "deal-1",
+        workspaceId: "ws-123",
+        pipelineId: "pipe-1",
+        status: DealStatus.OPEN,
+        stage: { id: "stage-1", name: "Fase 1" },
+      };
+
+      const mockStage = {
+        id: "stage-lost",
+        workspaceId: "ws-123",
+        pipelineId: "pipe-1",
+        stageType: "LOST",
+        name: "Perdido",
+      };
+
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(mockDeal),
+        },
+        pipelineStage: {
+          findFirst: vi.fn().mockResolvedValue(mockStage),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await expect(
+        service.moveDealStage({
+          workspaceId: "ws-123",
+          userId: "user-1",
+          role: WorkspaceRole.ADMIN,
+          dealId: "deal-1",
+          pipelineStageId: "stage-lost",
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("should validate active lost reason and move to LOST", async () => {
+      const workspaceId = "ws-123";
+      const mockDeal = {
+        id: "deal-1",
+        workspaceId,
+        pipelineId: "pipe-1",
+        status: DealStatus.OPEN,
+        stage: { id: "stage-1", name: "Fase 1" },
+      };
+
+      const mockStage = {
+        id: "stage-lost",
+        workspaceId,
+        pipelineId: "pipe-1",
+        stageType: "LOST",
+        name: "Perdido",
+      };
+
+      const mockLostReason = {
+        id: "reason-1",
+        workspaceId,
+        isActive: true,
+      };
+
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(mockDeal),
+          update: vi.fn().mockResolvedValue({ ...mockDeal, pipelineStageId: "stage-lost" }),
+        },
+        pipelineStage: {
+          findFirst: vi.fn().mockResolvedValue(mockStage),
+        },
+        lostReason: {
+          findFirst: vi.fn().mockResolvedValue(mockLostReason),
+        },
+        timelineEvent: {
+          create: vi.fn(),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await service.moveDealStage({
+        workspaceId,
+        userId: "user-1",
+        role: WorkspaceRole.ADMIN,
+        dealId: "deal-1",
+        pipelineStageId: "stage-lost",
+        lostReasonId: "reason-1",
+        lostReasonNote: "   muito caro   ",
+      });
+
+      expect(mockTransactionClient.deal.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            pipelineStageId: "stage-lost",
+            status: DealStatus.LOST,
+            lostAt: expect.any(Date),
+            lostReasonId: "reason-1",
+            lostReasonNote: "muito caro",
+            wonAt: null,
+          }),
+        }),
+      );
+
+      expect(mockTransactionClient.timelineEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            eventType: "deal.lost",
+          }),
+        }),
+      );
+    });
+
+    it("should fail if target stage belongs to another pipeline", async () => {
+      const mockDeal = {
+        id: "deal-1",
+        workspaceId: "ws-123",
+        pipelineId: "pipe-1",
+        status: DealStatus.OPEN,
+        stage: { id: "stage-1", name: "Fase 1" },
+      };
+
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(mockDeal),
+        },
+        pipelineStage: {
+          findFirst: vi.fn().mockResolvedValue(null),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await expect(
+        service.moveDealStage({
+          workspaceId: "ws-123",
+          userId: "user-1",
+          role: WorkspaceRole.ADMIN,
+          dealId: "deal-1",
+          pipelineStageId: "stage-other",
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("should restrict SELLER to their own deals", async () => {
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(null),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await expect(
+        service.moveDealStage({
+          workspaceId: "ws-123",
+          userId: "seller-1",
+          role: WorkspaceRole.SELLER,
+          dealId: "deal-1",
+          pipelineStageId: "stage-2",
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockTransactionClient.deal.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            ownerId: "seller-1",
+          }),
+        }),
+      );
+    });
+
+    it("should move deal from WON to OPEN and clear wonAt", async () => {
+      const mockDeal = {
+        id: "deal-1",
+        workspaceId: "ws-123",
+        pipelineId: "pipe-1",
+        status: DealStatus.WON,
+        wonAt: new Date(),
+        stage: { id: "stage-won", name: "Ganho" },
+      };
+
+      const mockStage = {
+        id: "stage-open",
+        workspaceId: "ws-123",
+        pipelineId: "pipe-1",
+        stageType: "OPEN",
+        name: "Aberto",
+      };
+
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(mockDeal),
+          update: vi.fn().mockResolvedValue({ ...mockDeal, pipelineStageId: "stage-open" }),
+        },
+        pipelineStage: {
+          findFirst: vi.fn().mockResolvedValue(mockStage),
+        },
+        timelineEvent: {
+          create: vi.fn(),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await service.moveDealStage({
+        workspaceId: "ws-123",
+        userId: "user-1",
+        role: WorkspaceRole.ADMIN,
+        dealId: "deal-1",
+        pipelineStageId: "stage-open",
+      });
+
+      expect(mockTransactionClient.deal.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: DealStatus.OPEN,
+            wonAt: null,
+            lostAt: null,
+            lostReasonId: null,
+            lostReasonNote: null,
+          }),
+        }),
+      );
+    });
+
+    it("should move deal from LOST to OPEN and clear lost fields", async () => {
+      const mockDeal = {
+        id: "deal-1",
+        workspaceId: "ws-123",
+        pipelineId: "pipe-1",
+        status: DealStatus.LOST,
+        lostAt: new Date(),
+        lostReasonId: "reason-1",
+        lostReasonNote: "nota",
+        stage: { id: "stage-lost", name: "Perdido" },
+      };
+
+      const mockStage = {
+        id: "stage-open",
+        workspaceId: "ws-123",
+        pipelineId: "pipe-1",
+        stageType: "OPEN",
+        name: "Aberto",
+      };
+
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(mockDeal),
+          update: vi.fn().mockResolvedValue({ ...mockDeal, pipelineStageId: "stage-open" }),
+        },
+        pipelineStage: {
+          findFirst: vi.fn().mockResolvedValue(mockStage),
+        },
+        timelineEvent: {
+          create: vi.fn(),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await service.moveDealStage({
+        workspaceId: "ws-123",
+        userId: "user-1",
+        role: WorkspaceRole.ADMIN,
+        dealId: "deal-1",
+        pipelineStageId: "stage-open",
+      });
+
+      expect(mockTransactionClient.deal.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: DealStatus.OPEN,
+            wonAt: null,
+            lostAt: null,
+            lostReasonId: null,
+            lostReasonNote: null,
+          }),
+        }),
+      );
+    });
+
+    it("should rollback if timelineEvent.create fails", async () => {
+      const mockDeal = {
+        id: "deal-1",
+        workspaceId: "ws-123",
+        pipelineId: "pipe-1",
+        status: DealStatus.OPEN,
+        stage: { id: "stage-1", name: "Aberto" },
+      };
+
+      const mockStage = {
+        id: "stage-2",
+        workspaceId: "ws-123",
+        pipelineId: "pipe-1",
+        stageType: "OPEN",
+        name: "Fase 2",
+      };
+
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(mockDeal),
+          update: vi.fn().mockResolvedValue({ ...mockDeal, pipelineStageId: "stage-2" }),
+        },
+        pipelineStage: {
+          findFirst: vi.fn().mockResolvedValue(mockStage),
+        },
+        timelineEvent: {
+          create: vi.fn().mockRejectedValue(new Error("Timeline error")),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await expect(
+        service.moveDealStage({
+          workspaceId: "ws-123",
+          userId: "user-1",
+          role: WorkspaceRole.ADMIN,
+          dealId: "deal-1",
+          pipelineStageId: "stage-2",
+        }),
+      ).rejects.toThrow("Timeline error");
+    });
+
+    it("should allow ADMIN to move deal without ownerId filter", async () => {
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(null),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await expect(
+        service.moveDealStage({
+          workspaceId: "ws-123",
+          userId: "admin-1",
+          role: WorkspaceRole.ADMIN,
+          dealId: "deal-1",
+          pipelineStageId: "stage-2",
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockTransactionClient.deal.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: "deal-1",
+          workspaceId: "ws-123",
+          deletedAt: null,
+        },
+        include: {
+          stage: true,
+        },
+      });
+    });
+
+    it("should allow MANAGER to move deal without ownerId filter", async () => {
+      const mockTransactionClient = {
+        deal: {
+          findFirst: vi.fn().mockResolvedValue(null),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+
+      await expect(
+        service.moveDealStage({
+          workspaceId: "ws-123",
+          userId: "manager-1",
+          role: WorkspaceRole.MANAGER,
+          dealId: "deal-1",
+          pipelineStageId: "stage-2",
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockTransactionClient.deal.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: "deal-1",
+          workspaceId: "ws-123",
+          deletedAt: null,
+        },
+        include: {
+          stage: true,
+        },
+      });
     });
   });
 });

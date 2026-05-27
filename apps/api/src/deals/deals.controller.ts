@@ -1,5 +1,5 @@
 import { Deal, DealStatus, User, Workspace, WorkspaceMember, WorkspaceRole } from "@linyo/database";
-import { Controller, Get, Param, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Query, Req, UseGuards } from "@nestjs/common";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
@@ -14,6 +14,12 @@ interface DealListQuery {
   contactId?: string;
   page?: string;
   pageSize?: string;
+}
+
+export class MoveDealStageDto {
+  pipelineStageId!: string;
+  lostReasonId?: string;
+  lostReasonNote?: string;
 }
 
 interface RequestWithMembership {
@@ -57,6 +63,25 @@ export class DealsController {
       userId: user.id,
       role: req.membership.role,
       dealId,
+    });
+  }
+
+  @Patch(":id/stage")
+  async moveDealStage(
+    @Param("id") dealId: string,
+    @Body() body: MoveDealStageDto,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+  ): Promise<Deal> {
+    return this.dealsService.moveDealStage({
+      workspaceId: workspace.id,
+      userId: user.id,
+      role: req.membership.role,
+      dealId,
+      pipelineStageId: body.pipelineStageId,
+      lostReasonId: body.lostReasonId,
+      lostReasonNote: body.lostReasonNote,
     });
   }
 

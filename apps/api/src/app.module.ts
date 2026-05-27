@@ -9,6 +9,7 @@ import { LeadsModule } from "./leads/leads.module";
 import { LostReasonsModule } from "./lost-reasons/lost-reasons.module";
 import { PipelinesModule } from "./pipelines/pipelines.module";
 import { TimelineModule } from "./timeline/timeline.module";
+import { WhatsappModule } from "./whatsapp/whatsapp.module";
 import { WorkspacesModule } from "./workspaces/workspaces.module";
 
 @Module({
@@ -22,6 +23,7 @@ import { WorkspacesModule } from "./workspaces/workspaces.module";
     LeadsModule,
     PipelinesModule,
     LostReasonsModule,
+    WhatsappModule,
   ],
   controllers: [AppController],
   providers: [AppService],

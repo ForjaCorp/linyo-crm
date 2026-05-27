@@ -1,0 +1,35 @@
+export type WhatsAppProviderStatus = "CONNECTING" | "CONNECTED" | "DISCONNECTED" | "ERROR";
+
+export interface WhatsAppConnectionStatus {
+  status: WhatsAppProviderStatus;
+}
+
+export interface WhatsAppInstanceConnection {
+  instanceId: string;
+  status: WhatsAppProviderStatus;
+}
+
+export interface WhatsAppQRCode {
+  base64?: string;
+  code?: string;
+}
+
+export interface WhatsAppMessageResult {
+  providerMessageId?: string;
+  rawPayload: Record<string, unknown>;
+}
+
+export interface SendTextMessageParams {
+  instanceId: string;
+  to: string;
+  text: string;
+}
+
+export interface WhatsAppProvider {
+  getConnectionStatus(instanceId: string): Promise<WhatsAppConnectionStatus>;
+  createOrConnectInstance(instanceName: string): Promise<WhatsAppInstanceConnection>;
+  getQRCode(instanceId: string): Promise<WhatsAppQRCode>;
+  sendTextMessage(params: SendTextMessageParams): Promise<WhatsAppMessageResult>;
+}
+
+export const WHATSAPP_PROVIDER = Symbol("WHATSAPP_PROVIDER");

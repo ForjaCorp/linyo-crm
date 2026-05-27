@@ -72,7 +72,12 @@ export default function InboxPage() {
   const [messagesError, setMessagesError] = useState<string | null>(null);
   const [isMarkingRead, setIsMarkingRead] = useState(false);
 
+  const [newMessageText, setNewMessageText] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [sendingError, setSendingError] = useState<string | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const composerInputRef = useRef<HTMLInputElement>(null);
 
   // Load conversations
   const loadConversations = useCallback(
@@ -147,6 +152,55 @@ export default function InboxPage() {
     },
     [apiFetch],
   );
+
+  // Send outbound message
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeConversationId) return;
+
+    const trimmedText = newMessageText.trim();
+    if (!trimmedText) return;
+
+    setIsSending(true);
+    setSendingError(null);
+
+    try {
+      const res = await apiFetch(`/v1/conversations/${activeConversationId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ text: trimmedText }),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Erro ao enviar a mensagem. Tente novamente.");
+      }
+
+      const createdMsg = await res.json();
+
+      setNewMessageText("");
+      composerInputRef.current?.focus();
+
+      // Append local PENDING message for instant UX feedback
+      setMessages((prev) => [...prev, createdMsg]);
+
+      // Refetch messages in background silently
+      try {
+        const syncRes = await apiFetch(
+          `/v1/conversations/${activeConversationId}/messages?pageSize=100`,
+        );
+        if (syncRes.ok) {
+          const syncData = await syncRes.json();
+          setMessages(syncData.items || []);
+        }
+      } catch {
+        // Silent catch for background synchronization
+      }
+    } catch (err) {
+      setSendingError(err instanceof Error ? err.message : "Falha na comunicação com o servidor.");
+    } finally {
+      setIsSending(false);
+    }
+  };
 
   // Initial load
   useEffect(() => {
@@ -342,7 +396,7 @@ export default function InboxPage() {
       </aside>
 
       {/* COLUMN 2: MESSAGE THREAD */}
-      <main className="flex flex-1 flex-col bg-slate-950/40 relative">
+      <main className="flex flex-1 flex-col bg-slate-950/40 relative min-w-0">
         {activeConversation ? (
           <>
             {/* Thread Header */}
@@ -432,13 +486,37 @@ export default function InboxPage() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Outbound Locked (MVP Phase 5.2 limitation) */}
+            {/* Message Composer (Fase 5.3) */}
             <div className="border-t border-slate-800 p-4 bg-slate-950/20 flex-none">
-              <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-center">
-                <p className="text-xs text-slate-400">
-                  🔒 Envio de mensagens desativado na fase de Somente Leitura (Fase 5.2).
-                </p>
-              </div>
+              <form onSubmit={(e) => void handleSendMessage(e)} className="space-y-2">
+                {sendingError && (
+                  <div className="text-[11px] font-semibold text-red-400 flex items-center gap-1.5 px-1">
+                    <span>⚠️</span> {sendingError}
+                  </div>
+                )}
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    ref={composerInputRef}
+                    type="text"
+                    value={newMessageText}
+                    onChange={(e) => setNewMessageText(e.target.value)}
+                    disabled={isSending}
+                    placeholder="Digite uma mensagem..."
+                    className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900/50 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 transition"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isSending || !newMessageText.trim()}
+                    className="w-full sm:w-auto flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 active:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 transition h-[38px] shrink-0"
+                  >
+                    {isSending ? (
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    ) : (
+                      <span>Enviar 🚀</span>
+                    )}
+                  </button>
+                </div>
+              </form>
             </div>
           </>
         ) : (

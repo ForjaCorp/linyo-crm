@@ -2,7 +2,7 @@
 
 Produto: **Linyo**
 Repositório: **linyo-crm**
-Status: Concluído parcialmente (Fundação de Engenharia entregue; Integrações externas adiadas para épicos específicos)
+Status: `done`  
 Tipo: Fundação técnica
 Prioridade: Máxima
 

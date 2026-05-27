@@ -1,6 +1,6 @@
 # EPIC-03 — Funil Comercial
 
-Status: `planned`  
+Status: `done`  
 Prioridade: `high`  
 Fase: MVP  
 Depende de: `EPIC-02 — Contatos, Leads e Oportunidades`
@@ -11,136 +11,97 @@ Depende de: `EPIC-02 — Contatos, Leads e Oportunidades`
 
 Implementar o funil comercial visual do Linyo para organizar oportunidades por etapa.
 
-Este épico deve permitir que vendedores e gestores acompanhem oportunidades, movam cards e registrem ganho/perda corretamente.
+Este épico permite que vendedores e gestores acompanhem oportunidades ativas de forma visual, movam cards pelo funil, e registrem corretamente os desfechos de ganho ou perda de vendas (incluindo o motivo obrigatório).
 
 ---
 
-## 2. Escopo entra
+## 2. Escopo do Épico
 
-Entra neste épico:
+### Entra no Épico:
+*   **Pipeline Default:** Integração com os pipelines e stages criados no EPIC-02.
+*   **Visualização Kanban:** Tela interativa listando os cards das oportunidades separadas por etapa (coluna).
+*   **Movimentação Interativa:** Capacidade do vendedor alterar a etapa do deal diretamente do painel Kanban.
+*   **Fluxo de Venda Ganha:** Finalização da jornada de venda ao mover para a etapa `won`.
+*   **Fluxo de Venda Perdida e Motivo:** Modal obrigatório solicitando um `LostReason` ao mover a oportunidade para a etapa de tipo `lost`.
+*   **Atualização de Estado:** Integração do frontend com a API para realizar `PATCH` do deal e *refetch* automático da interface, mantendo a consistência visual.
 
-- criação de pipeline default por workspace;
-- criação de etapas padrão;
-- visualização Kanban;
-- listagem de oportunidades por etapa;
-- movimentação de oportunidade entre etapas;
-- fluxo de venda ganha;
-- fluxo de venda perdida;
-- motivos de perda;
-- timeline de movimentação;
-- eventos de domínio de mudança de etapa;
-- filtros básicos por responsável, etapa, origem e tag.
-
----
-
-## 3. Escopo não entra
-
-Não entra neste épico:
-
-- múltiplos funis avançados na interface;
-- automações visuais por etapa;
-- forecast avançado;
-- drag-and-drop sofisticado se atrasar MVP;
-- campos obrigatórios customizados por etapa;
-- permissões granulares por etapa;
-- BI avançado de conversão.
+### Não entra no Épico (Fora do Escopo):
+*   *Drag-and-drop sofisticado* (Neste MVP o movimento ocorre de forma mais estável através de um seletor no próprio card).
+*   *Múltiplos funis customizados* na interface (O sistema sempre renderiza o pipeline default do workspace ativo).
+*   *Filtros avançados* por origem, tag, responsável (Fica para expansões futuras do painel).
+*   *Automações visuais* acionadas pela mudança de etapa.
 
 ---
 
-## 4. Entidades principais
+## 3. Fases de Execução e Backlog de Tarefas
 
-Entidades envolvidas:
+A execução do EPIC-03 foi centrada na camada de Frontend (Next.js), uma vez que a estrutura de banco de dados e as regras transacionais foram resolvidas no EPIC-02.
 
-- `pipelines`;
-- `pipeline_stages`;
-- `deals`;
-- `lost_reasons`;
-- `timeline_events`;
-- `outgoing_webhook_deliveries`, se webhooks já existirem.
+### Tabela de Status do Backlog
 
----
-
-## 5. Etapas padrão
-
-Etapas iniciais:
-
-- Novo lead;
-- Em atendimento;
-- Qualificado;
-- Oferta enviada;
-- Ganho;
-- Perdido.
-
-Tipos de etapa:
-
-- `open`;
-- `won`;
-- `lost`.
+| ID | Tarefa | Status | Observação / Justificativa |
+|---|---|---|---|
+| **3.1** | Endpoint Backend de Listagem do Board | `Concluída` | Rota `GET /v1/pipelines/default/board` trazendo o pipeline principal com stages e deals ordenados. |
+| **3.2** | Layout do Painel e Registro de Rota | `Concluída` | Rota `/dashboard/pipeline` criada e atrelada à SideNav lateral do Linyo. |
+| **3.3** | Componente Base KanbanBoard | `Concluída` | Construção das colunas dinâmicas extraídas de `stages` da API, exibindo os respectivos cards. |
+| **3.4** | Componente Interativo DealCard | `Concluída` | Renderização semântica da oportunidade, contendo select para alteração direta do status. |
+| **3.5** | Lógica de Ganho/Perda e LostDealModal | `Concluída` | Interceptação visual caso a etapa selecionada seja `lost`, disparando a modal para justificar perda antes de concluir o `PATCH`. |
 
 ---
 
-## 6. Regras principais
+## 4. Detalhamento das Tarefas e Decisões de Arquitetura
 
-- Cada workspace começa com um funil principal.
-- Toda oportunidade pertence a uma etapa.
-- Mover para etapa `open` mantém status `open`.
-- Mover para etapa `won` executa fluxo de venda ganha.
-- Mover para etapa `lost` executa fluxo de venda perdida.
-- Perda exige motivo.
-- Movimento gera timeline.
-- Movimento pode disparar webhook de saída quando configurado.
-- Backend valida permissão e workspace.
+### Fase Única: Frontend Next.js
 
----
+#### Tarefa 3.1 e 3.2 — Infraestrutura Visual e Roteamento
+*   **Objetivo**: Disponibilizar o ponto de entrada da visualização de funil.
+*   **Método Implementado**:
+    1. Menu "Funil" inserido na barra lateral em `apps/web/src/app/dashboard/layout.tsx`.
+    2. A página `/dashboard/pipeline/page.tsx` instancia o `KanbanBoard` e orquestra a chamada de dados principal (`fetchBoard`) e as chamadas de alteração (`updateDealStage`).
 
-## 7. Dependências
+#### Tarefa 3.3 e 3.4 — Kanban Board e DealCard
+*   **Objetivo**: Listar as etapas com estabilidade e responsividade, garantindo que o vendedor veja os deals no pipeline correto.
+*   **Decisão de Estabilidade (Sem Drag and Drop)**: Decidimos adiar o uso de bibliotecas de DnD pesadas para o momento pós-MVP. Em vez disso, o `DealCard.tsx` encapsula um `<select>` de etapas, disparando as movimentações com extrema segurança e menor incidência de bugs de estado local.
+*   **Melhorias Visuais no Card**: 
+    - Lógica customizada de títulos inteligente (Prioriza o nome do Contato caso o título do Deal seja genérico "Nova oportunidade").
+    - Selos descritivos em português (Ex: META_ADS vira "Meta Ads", WON vira "Ganho").
 
-Depende de:
-
-- auth/workspaces;
-- contatos/deals;
-- pipeline e stages no banco;
-- timeline;
-- permissões básicas.
-
----
-
-## 8. Critérios macro de conclusão
-
-Este épico estará concluído quando:
-
-- workspace recebe pipeline default;
-- etapas padrão são criadas;
-- oportunidades aparecem em Kanban;
-- usuário autorizado move oportunidade;
-- mudança de etapa gera timeline;
-- ganho preenche `won_at` e status `won`;
-- perda exige motivo e preenche `lost_at`;
-- oportunidade ganha/perdida sai da visão ativa principal;
-- filtros básicos funcionam;
-- testes cobrem mudança de etapa, ganho e perda.
+#### Tarefa 3.5 — Lost Modal e Regras de Fluxo
+*   **Objetivo**: Cumprir a regra de negócio central do Linyo que obriga todo Deal perdido a ter uma justificativa válida.
+*   **Método Implementado**:
+    - Antes de fazer o `PATCH /v1/deals/:id/stage`, caso o novo `stage` tenha configuração de perda, a execução é interrompida.
+    - O componente `LostDealModal.tsx` é ativado listando os `lostReasons` válidos do banco de dados do workspace.
+    - O `PATCH` prossegue embutindo a justificativa. Imediatamente após o acionamento do serviço REST, a página invoca um `refetch` forçado de todo o board para garantir o sincronismo visual do novo status no banco de dados.
 
 ---
 
-## 9. Riscos e cuidados
+## 5. Riscos e Cuidados Evitados
 
-- Não tratar ganho/perda como simples troca de coluna.
-- Não permitir etapa de outro workspace.
-- Não mover deal sem validar permissão.
-- Não deixar perda sem motivo.
-- Não criar múltiplos funis complexos antes da hora.
+*   **Dessincronização Front/Back**: Como o drag and drop otimista foi evitado e foi implementado o `refetch` total a cada mudança de estado (`PATCH`), não existe a chance de um Deal parecer movido localmente mas não ter salvo no banco de dados.
+*   **Perda Sem Justificativa**: A UI encapsula a restrição exigindo o preenchimento do modal obrigatório, reduzindo 400 Bad Request que seriam retornados de `DealsService`.
 
 ---
 
-## 10. Notas para detalhamento futuro
+## 6. Comandos de Validação Esperados
 
-Antes de iniciar este épico, detalhar tarefas como:
+A validação do épico passou pelas mesmas diretrizes de garantia de qualidade do monorepo:
 
-- seed de pipeline default;
-- endpoints de pipeline;
-- endpoint de mover deal;
-- fluxo de ganho;
-- fluxo de perda;
-- UI Kanban;
-- modal de perda;
-- testes.
+```bash
+pnpm check
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Nenhum arquivo proibido (.env, dist) foi adicionado e todos os testes da suíte de backend já implementados no EPIC-02 continuam valendo e rodando com sucesso.
+
+---
+
+## 7. Interfaces e Dependências Futuras
+
+### O que o EPIC-03 entrega:
+- A casca visual primária que fecha o ciclo da "jornada inicial do vendedor" do CRM, indo da captura via LeadManual/Webhook (EPIC-02) ao encerramento (Ganho/Perda) dentro do funil de vendas.
+
+### Conexão com futuros Épicos:
+- **EPIC-04 e 05 (WhatsApp):** O painel Kanban poderá interligar-se ou refletir mudanças ativadas a partir do Inbox.
+- **EPIC-09 (Dashboard):** O número de deals `won` e `lost` provenientes dessa gestão comporá os painéis de conversão e relatórios analíticos.

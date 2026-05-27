@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@linyo/database";
+import { WHATSAPP_PROVIDER, type WhatsAppProvider } from "@linyo/whatsapp-provider";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { CreateWhatsAppAccountDto } from "./dto/create-whatsapp-account.dto";
-import { WHATSAPP_PROVIDER, type WhatsAppProvider } from "./providers/whatsapp-provider.interface";
 
 @Injectable()
 export class WhatsappAccountsService {

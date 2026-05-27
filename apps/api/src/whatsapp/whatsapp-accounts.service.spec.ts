@@ -1,8 +1,8 @@
 import { type WhatsAppAccount, prisma } from "@linyo/database";
+import { WHATSAPP_PROVIDER, type WhatsAppProvider } from "@linyo/whatsapp-provider";
 import { NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { WHATSAPP_PROVIDER, type WhatsAppProvider } from "./providers/whatsapp-provider.interface";
 import { WhatsappAccountsService } from "./whatsapp-accounts.service";
 
 vi.mock("@linyo/database", () => ({

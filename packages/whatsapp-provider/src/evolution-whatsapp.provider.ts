@@ -1,5 +1,4 @@
-import { Injectable, InternalServerErrorException } from "@nestjs/common";
-import {
+import type {
   SendTextMessageParams,
   WhatsAppConnectionStatus,
   WhatsAppInstanceConnection,
@@ -32,7 +31,6 @@ interface EvolutionMessageResponse {
   [key: string]: unknown;
 }
 
-@Injectable()
 export class EvolutionWhatsAppProvider implements WhatsAppProvider {
   private readonly apiUrl: string;
   private readonly apiKey: string;
@@ -47,7 +45,7 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
     options: RequestInit = {},
   ): Promise<T> {
     if (!this.apiUrl || !this.apiKey) {
-      throw new InternalServerErrorException("Evolution API configuration is missing.");
+      throw new Error("Evolution API configuration is missing.");
     }
 
     const url = `${this.apiUrl}${endpoint}`;
@@ -63,9 +61,7 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
 
       if (!response.ok) {
         const errorData = await response.text();
-        throw new InternalServerErrorException(
-          `Evolution API error: ${response.status} - ${errorData}`,
-        );
+        throw new Error(`Evolution API error: ${response.status} - ${errorData}`);
       }
 
       if (response.status === 204) {
@@ -74,12 +70,11 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
 
       return (await response.json()) as T;
     } catch (error) {
-      if (error instanceof InternalServerErrorException) {
+      if (error instanceof Error) {
         throw error;
       }
-      throw new InternalServerErrorException(
-        `Failed to connect to Evolution API: ${(error as Error).message}`,
-      );
+
+      throw new Error("Failed to connect to Evolution API.");
     }
   }
 
@@ -106,68 +101,53 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
       return {
         status: this.mapStatus(response.instance?.state || response.state || ""),
       };
-    } catch (error) {
+    } catch {
       return { status: "ERROR" };
     }
   }
 
   async createOrConnectInstance(instanceName: string): Promise<WhatsAppInstanceConnection> {
-    try {
-      const response = await this.fetchEvolution<EvolutionInstanceResponse>("/instance/create", {
-        method: "POST",
-        body: JSON.stringify({
-          instanceName,
-          token: instanceName,
-          qrcode: true,
-        }),
-      });
+    const response = await this.fetchEvolution<EvolutionInstanceResponse>("/instance/create", {
+      method: "POST",
+      body: JSON.stringify({
+        instanceName,
+        token: instanceName,
+        qrcode: true,
+      }),
+    });
 
-      return {
-        instanceId: response.instance?.instanceName || instanceName,
-        status: this.mapStatus(response.instance?.status || "connecting"),
-      };
-    } catch (error) {
-      throw new InternalServerErrorException(
-        `Failed to create instance: ${(error as Error).message}`,
-      );
-    }
+    return {
+      instanceId: response.instance?.instanceName || instanceName,
+      status: this.mapStatus(response.instance?.status || "connecting"),
+    };
   }
 
   async getQRCode(instanceId: string): Promise<WhatsAppQRCode> {
-    try {
-      const response = await this.fetchEvolution<EvolutionQRCodeResponse>(
-        `/instance/connect/${instanceId}`,
-      );
-      return {
-        base64: response.base64,
-        code: response.code,
-      };
-    } catch (error) {
-      throw new InternalServerErrorException(
-        `Failed to fetch QR Code: ${(error as Error).message}`,
-      );
-    }
+    const response = await this.fetchEvolution<EvolutionQRCodeResponse>(
+      `/instance/connect/${instanceId}`,
+    );
+
+    return {
+      base64: response.base64,
+      code: response.code,
+    };
   }
 
   async sendTextMessage(params: SendTextMessageParams): Promise<WhatsAppMessageResult> {
-    try {
-      const response = await this.fetchEvolution<EvolutionMessageResponse>(
-        `/message/sendText/${params.instanceId}`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            number: params.to,
-            text: params.text,
-          }),
-        },
-      );
+    const response = await this.fetchEvolution<EvolutionMessageResponse>(
+      `/message/sendText/${params.instanceId}`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          number: params.to,
+          text: params.text,
+        }),
+      },
+    );
 
-      return {
-        providerMessageId: response.key?.id || response.id,
-        rawPayload: response as Record<string, unknown>,
-      };
-    } catch (error) {
-      throw new InternalServerErrorException(`Failed to send message: ${(error as Error).message}`);
-    }
+    return {
+      providerMessageId: response.key?.id || response.id,
+      rawPayload: response as Record<string, unknown>,
+    };
   }
 }

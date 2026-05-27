@@ -1,0 +1,207 @@
+import { type Conversation, type Message, type WhatsAppAccount, prisma } from "@linyo/database";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { WhatsappOutboundProcessorService } from "./whatsapp-outbound.processor";
+
+vi.mock("@linyo/database", () => ({
+  prisma: {
+    message: {
+      findFirst: vi.fn(),
+      update: vi.fn(),
+    },
+  },
+}));
+
+describe("WhatsappOutboundProcessorService", () => {
+  let service: WhatsappOutboundProcessorService;
+  let providerMock: {
+    sendTextMessage: ReturnType<typeof vi.fn>;
+  };
+
+  const baseMessage = {
+    id: "msg-1",
+    workspaceId: "ws-1",
+    status: "PENDING",
+    direction: "OUTBOUND",
+    content: "Olá!",
+    providerMessageId: null,
+    conversation: {
+      id: "conv-1",
+      providerChatId: "5511999999999@s.whatsapp.net",
+      contact: { phoneE164: "+5511999999999" },
+    } as unknown as Conversation & { contact: { phoneE164: string } },
+    contact: { phoneE164: "+5511999999999" },
+    whatsappAccount: {
+      id: "acc-1",
+      evolutionInstanceId: "inst-1",
+      status: "CONNECTED",
+    } as WhatsAppAccount,
+  } as unknown as Message & {
+    conversation: Conversation & { contact: { phoneE164: string } };
+    whatsappAccount: WhatsAppAccount;
+  };
+
+  beforeEach(() => {
+    providerMock = {
+      sendTextMessage: vi.fn(),
+    };
+    service = new WhatsappOutboundProcessorService(providerMock as never);
+    vi.clearAllMocks();
+  });
+
+  it("should ignore a missing message", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(null);
+
+    await service.processJob({
+      messageId: "msg-missing",
+      workspaceId: "ws-1",
+    });
+
+    expect(providerMock.sendTextMessage).not.toHaveBeenCalled();
+    expect(prisma.message.update).not.toHaveBeenCalled();
+  });
+
+  it("should ignore a message that is not PENDING", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
+      ...baseMessage,
+      status: "SENT",
+    } as unknown as Message & {
+      conversation: Conversation & { contact: { phoneE164: string } };
+      whatsappAccount: WhatsAppAccount;
+    });
+
+    await service.processJob({
+      messageId: "msg-1",
+      workspaceId: "ws-1",
+    });
+
+    expect(providerMock.sendTextMessage).not.toHaveBeenCalled();
+    expect(prisma.message.update).not.toHaveBeenCalled();
+  });
+
+  it("should send the message and mark it as SENT with providerMessageId", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(baseMessage);
+    providerMock.sendTextMessage.mockResolvedValueOnce({
+      providerMessageId: "provider-1",
+      rawPayload: { key: { id: "provider-1" } },
+    });
+    vi.mocked(prisma.message.update).mockResolvedValueOnce({
+      id: "msg-1",
+      status: "SENT",
+    } as Message);
+
+    await service.processJob({
+      messageId: "msg-1",
+      workspaceId: "ws-1",
+    });
+
+    expect(providerMock.sendTextMessage).toHaveBeenCalledWith({
+      instanceId: "inst-1",
+      to: "5511999999999@s.whatsapp.net",
+      text: "Olá!",
+    });
+    expect(prisma.message.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "msg-1" },
+        data: expect.objectContaining({
+          status: "SENT",
+          providerMessageId: "provider-1",
+        }),
+      }),
+    );
+  });
+
+  it("should mark the message as FAILED on the last attempt when the provider throws", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(baseMessage);
+    providerMock.sendTextMessage.mockRejectedValueOnce(new Error("Provider down"));
+    vi.mocked(prisma.message.update).mockResolvedValueOnce({
+      id: "msg-1",
+      status: "FAILED",
+    } as Message);
+
+    await expect(
+      service.processJob(
+        {
+          messageId: "msg-1",
+          workspaceId: "ws-1",
+        },
+        {
+          attemptsMade: 2,
+          opts: { attempts: 3 },
+        } as never,
+      ),
+    ).rejects.toThrow("Provider down");
+
+    expect(prisma.message.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "msg-1" },
+        data: expect.objectContaining({
+          status: "FAILED",
+          failureReason: "Provider down",
+        }),
+      }),
+    );
+  });
+
+  it("should fail immediately when WhatsApp is disconnected", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
+      ...baseMessage,
+      whatsappAccount: {
+        ...(baseMessage.whatsappAccount as WhatsAppAccount),
+        status: "DISCONNECTED",
+      },
+    } as unknown as Message & {
+      conversation: Conversation & { contact: { phoneE164: string } };
+      whatsappAccount: WhatsAppAccount;
+    });
+    vi.mocked(prisma.message.update).mockResolvedValueOnce({
+      id: "msg-1",
+      status: "FAILED",
+    } as Message);
+
+    await service.processJob({
+      messageId: "msg-1",
+      workspaceId: "ws-1",
+    });
+
+    expect(providerMock.sendTextMessage).not.toHaveBeenCalled();
+    expect(prisma.message.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "msg-1" },
+        data: expect.objectContaining({
+          status: "FAILED",
+          failureReason: "Não foi possível enviar. O WhatsApp está desconectado.",
+        }),
+      }),
+    );
+  });
+
+  it("should fail immediately when the message has no content", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
+      ...baseMessage,
+      content: "   ",
+    } as unknown as Message & {
+      conversation: Conversation & { contact: { phoneE164: string } };
+      whatsappAccount: WhatsAppAccount;
+    });
+    vi.mocked(prisma.message.update).mockResolvedValueOnce({
+      id: "msg-1",
+      status: "FAILED",
+    } as Message);
+
+    await service.processJob({
+      messageId: "msg-1",
+      workspaceId: "ws-1",
+    });
+
+    expect(providerMock.sendTextMessage).not.toHaveBeenCalled();
+    expect(prisma.message.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "msg-1" },
+        data: expect.objectContaining({
+          status: "FAILED",
+          failureReason: "Mensagem sem conteúdo para envio",
+        }),
+      }),
+    );
+  });
+});

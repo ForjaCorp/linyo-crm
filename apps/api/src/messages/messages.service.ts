@@ -13,6 +13,16 @@ export interface CreateInboundMessageData {
   occurredAt: Date;
 }
 
+export interface CreateOutboundTextMessageData {
+  workspaceId: string;
+  whatsappAccountId: string;
+  conversationId: string;
+  contactId: string;
+  senderUserId: string;
+  content: string;
+  occurredAt: Date;
+}
+
 /**
  * Discriminated union for the result of createInboundMessage.
  *
@@ -112,6 +122,104 @@ export class MessagesService {
 
       throw error;
     }
+  }
+
+  /**
+   * Creates an outbound text Message in PENDING state.
+   */
+  async createOutboundTextMessage(
+    data: CreateOutboundTextMessageData,
+    tx?: Prisma.TransactionClient,
+  ): Promise<Message> {
+    if (!data.workspaceId) {
+      throw new BadRequestException("workspace_id é obrigatório");
+    }
+
+    const client = tx || prisma;
+
+    return client.message.create({
+      data: {
+        workspaceId: data.workspaceId,
+        whatsappAccountId: data.whatsappAccountId,
+        conversationId: data.conversationId,
+        contactId: data.contactId,
+        senderUserId: data.senderUserId,
+        direction: "OUTBOUND",
+        messageType: "TEXT",
+        content: data.content,
+        status: "PENDING",
+        occurredAt: data.occurredAt,
+      },
+    });
+  }
+
+  /**
+   * Marks an outbound message as SENT and stores provider metadata.
+   */
+  async markMessageSent(
+    workspaceId: string,
+    messageId: string,
+    providerMessageId?: string,
+    rawPayload?: Prisma.InputJsonValue | null,
+    tx?: Prisma.TransactionClient,
+  ): Promise<Message> {
+    const client = tx || prisma;
+    const message = await client.message.findFirst({
+      where: { id: messageId, workspaceId },
+    });
+
+    if (!message) {
+      throw new NotFoundException("Message não encontrada para este workspace");
+    }
+
+    const data = {
+      status: "SENT" as const,
+      providerMessageId: providerMessageId ?? message.providerMessageId,
+      failureReason: null,
+      ...(rawPayload !== undefined && rawPayload !== null ? { rawPayload } : {}),
+      ...(rawPayload === undefined && message.rawPayload !== null
+        ? { rawPayload: message.rawPayload }
+        : {}),
+    };
+
+    return client.message.update({
+      where: { id: message.id },
+      data,
+    });
+  }
+
+  /**
+   * Marks an outbound message as FAILED with a human-readable reason.
+   */
+  async markMessageFailed(
+    workspaceId: string,
+    messageId: string,
+    failureReason: string,
+    rawPayload?: Prisma.InputJsonValue | null,
+    tx?: Prisma.TransactionClient,
+  ): Promise<Message> {
+    const client = tx || prisma;
+    const message = await client.message.findFirst({
+      where: { id: messageId, workspaceId },
+    });
+
+    if (!message) {
+      throw new NotFoundException("Message não encontrada para este workspace");
+    }
+
+    const data = {
+      status: "FAILED" as const,
+      failureReason,
+      ...(rawPayload !== undefined && rawPayload !== null ? { rawPayload } : {}),
+      ...(rawPayload === undefined && message.rawPayload !== null
+        ? { rawPayload: message.rawPayload }
+        : {}),
+    };
+
+    return client.message.update({
+      where: { id: message.id },
+      data,
+    });
   }
 
   /**

@@ -1,6 +1,16 @@
 import { WorkspaceRole } from "@linyo/database";
-import type { User, Workspace, WorkspaceMember } from "@linyo/database";
-import { Controller, Get, Param, Query, Req, UseGuards } from "@nestjs/common";
+import type { Message, User, Workspace, WorkspaceMember } from "@linyo/database";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
@@ -9,10 +19,15 @@ import { ConversationsService } from "../conversations/conversations.service";
 import { ActiveWorkspace } from "../workspaces/active-workspace.decorator";
 import { WorkspaceGuard } from "../workspaces/workspace.guard";
 import { type MessageListResult, MessagesService } from "./messages.service";
+import { WhatsappOutboundQueueService } from "./whatsapp-outbound.queue";
 
 interface MessageListQuery {
   page?: string;
   pageSize?: string;
+}
+
+interface CreateOutboundTextMessageDto {
+  text?: string;
 }
 
 interface RequestWithMembership {
@@ -26,6 +41,7 @@ export class MessagesController {
   constructor(
     private readonly messagesService: MessagesService,
     private readonly conversationsService: ConversationsService,
+    private readonly whatsappOutboundQueueService: WhatsappOutboundQueueService,
   ) {}
 
   /**
@@ -59,6 +75,60 @@ export class MessagesController {
       page: this.parsePositiveInt(query.page),
       pageSize: this.parsePositiveInt(query.pageSize),
     });
+  }
+
+  /**
+   * POST /v1/conversations/:conversationId/messages
+   *
+   * Creates an outbound text message in PENDING state and enqueues it for async send.
+   * Workspace comes exclusively from @ActiveWorkspace().
+   * Conversation access is validated through ConversationsService.getConversationById.
+   */
+  @Post(":conversationId/messages")
+  async createOutboundMessage(
+    @Param("conversationId") conversationId: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+    @Body() body: CreateOutboundTextMessageDto,
+  ): Promise<Message> {
+    const text = body?.text?.trim();
+    if (!text) {
+      throw new BadRequestException("text é obrigatório");
+    }
+
+    const conversation = await this.conversationsService.getConversationById(
+      conversationId,
+      workspace.id,
+      user.id,
+      req.membership.role,
+    );
+
+    const message = await this.messagesService.createOutboundTextMessage({
+      workspaceId: workspace.id,
+      whatsappAccountId: conversation.whatsappAccountId,
+      conversationId: conversation.id,
+      contactId: conversation.contactId,
+      senderUserId: user.id,
+      content: text,
+      occurredAt: new Date(),
+    });
+
+    try {
+      await this.whatsappOutboundQueueService.enqueueMessage({
+        messageId: message.id,
+        workspaceId: workspace.id,
+      });
+    } catch (error) {
+      await this.messagesService.markMessageFailed(
+        workspace.id,
+        message.id,
+        "Não foi possível enfileirar a mensagem para envio no WhatsApp",
+      );
+      throw error;
+    }
+
+    return message;
   }
 
   private parsePositiveInt(value?: string): number | undefined {

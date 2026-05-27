@@ -25,6 +25,7 @@ vi.mock("@linyo/database", () => ({
       findFirst: vi.fn(),
       findMany: vi.fn(),
       create: vi.fn(),
+      update: vi.fn(),
       count: vi.fn(),
     },
     conversation: {
@@ -131,6 +132,107 @@ describe("MessagesService", () => {
       await expect(service.createInboundMessage({ ...baseData, workspaceId: "" })).rejects.toThrow(
         BadRequestException,
       );
+    });
+  });
+
+  // ---- createOutboundTextMessage ----
+
+  describe("createOutboundTextMessage", () => {
+    it("should create an outbound PENDING message", async () => {
+      vi.mocked(prisma.message.create).mockResolvedValueOnce({
+        id: "outbound-1",
+        status: "PENDING",
+        direction: "OUTBOUND",
+      } as unknown as Message);
+
+      const result = await service.createOutboundTextMessage({
+        workspaceId: "ws-1",
+        whatsappAccountId: "acc-1",
+        conversationId: "conv-1",
+        contactId: "cont-1",
+        senderUserId: "user-1",
+        content: "Olá!",
+        occurredAt: new Date("2026-05-27T11:00:00Z"),
+      });
+
+      expect(result.id).toBe("outbound-1");
+      expect(vi.mocked(prisma.message.create)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            workspaceId: "ws-1",
+            whatsappAccountId: "acc-1",
+            conversationId: "conv-1",
+            contactId: "cont-1",
+            senderUserId: "user-1",
+            direction: "OUTBOUND",
+            messageType: "TEXT",
+            content: "Olá!",
+            status: "PENDING",
+          }),
+        }),
+      );
+    });
+  });
+
+  // ---- markMessageSent ----
+
+  describe("markMessageSent", () => {
+    it("should mark a message as SENT", async () => {
+      vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
+        id: "msg-1",
+        workspaceId: "ws-1",
+        providerMessageId: null,
+        rawPayload: null,
+      } as unknown as Message);
+      vi.mocked(prisma.message.update).mockResolvedValueOnce({
+        id: "msg-1",
+        status: "SENT",
+      } as unknown as Message);
+
+      const result = await service.markMessageSent("ws-1", "msg-1", "provider-1", {
+        key: { id: "provider-1" },
+      } as Prisma.InputJsonValue);
+
+      expect(vi.mocked(prisma.message.update)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "msg-1" },
+          data: expect.objectContaining({
+            status: "SENT",
+            providerMessageId: "provider-1",
+            failureReason: null,
+          }),
+        }),
+      );
+      expect(result.status).toBe("SENT");
+    });
+  });
+
+  // ---- markMessageFailed ----
+
+  describe("markMessageFailed", () => {
+    it("should mark a message as FAILED", async () => {
+      vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
+        id: "msg-1",
+        workspaceId: "ws-1",
+        rawPayload: null,
+      } as unknown as Message);
+      vi.mocked(prisma.message.update).mockResolvedValueOnce({
+        id: "msg-1",
+        status: "FAILED",
+      } as unknown as Message);
+
+      const result = await service.markMessageFailed("ws-1", "msg-1", "Falha no envio");
+
+      expect(vi.mocked(prisma.message.update)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "msg-1" },
+          data: expect.objectContaining({
+            status: "FAILED",
+            failureReason: "Falha no envio",
+          }),
+        }),
+      );
+      expect(result.status).toBe("FAILED");
     });
   });
 

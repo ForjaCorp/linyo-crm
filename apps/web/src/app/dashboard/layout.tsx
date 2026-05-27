@@ -16,6 +16,7 @@ export default function DashboardLayout({
 
   const navigationItems = [
     { href: "/dashboard", label: "Início", icon: "🏠" },
+    { href: "/dashboard/pipeline", label: "Funil", icon: "📊" },
     { href: "/dashboard/contacts", label: "Contatos", icon: "👥" },
     { href: "/dashboard/leads/new", label: "Novo Lead", icon: "➕" },
   ];

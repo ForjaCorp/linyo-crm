@@ -1,0 +1,154 @@
+"use client";
+
+import { KanbanBoard, type PipelineStage } from "@/components/kanban/KanbanBoard";
+import { LostDealModal } from "@/components/kanban/LostDealModal";
+import { useAuth } from "@/context/auth-context";
+import { useCallback, useEffect, useState } from "react";
+
+interface BoardResult {
+  pipeline: {
+    id: string;
+    name: string;
+  };
+  stages: PipelineStage[];
+}
+
+interface LostReason {
+  id: string;
+  name: string;
+}
+
+export default function PipelinePage() {
+  const { apiFetch, activeWorkspace } = useAuth();
+
+  const [board, setBoard] = useState<BoardResult | null>(null);
+  const [lostReasons, setLostReasons] = useState<LostReason[]>([]);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [lostModalState, setLostModalState] = useState<{
+    isOpen: boolean;
+    dealId: string | null;
+    stageId: string | null;
+  }>({ isOpen: false, dealId: null, stageId: null });
+
+  const loadBoard = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await apiFetch("/v1/pipelines/default/board");
+      if (!response.ok) {
+        throw new Error("Não foi possível carregar o funil.");
+      }
+      const data = await response.json();
+      setBoard(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro desconhecido");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [apiFetch]);
+
+  const loadLostReasons = useCallback(async () => {
+    try {
+      const response = await apiFetch("/v1/lost-reasons");
+      if (response.ok) {
+        const data = await response.json();
+        setLostReasons(data);
+      }
+    } catch (err) {
+      console.error("Failed to load lost reasons:", err);
+    }
+  }, [apiFetch]);
+
+  useEffect(() => {
+    loadBoard();
+    loadLostReasons();
+  }, [loadBoard, loadLostReasons]);
+
+  const moveStage = async (
+    dealId: string,
+    pipelineStageId: string,
+    lostReasonId?: string,
+    lostReasonNote?: string,
+  ) => {
+    setError(null);
+    try {
+      const response = await apiFetch(`/v1/deals/${dealId}/stage`, {
+        method: "PATCH",
+        body: JSON.stringify({ pipelineStageId, lostReasonId, lostReasonNote }),
+      });
+      if (!response.ok) {
+        const errData = await response.json().catch(() => null);
+        throw new Error(errData?.message || "Não foi possível mover a oportunidade.");
+      }
+      await loadBoard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao mover oportunidade");
+    }
+  };
+
+  const handleMoveStage = (
+    dealId: string,
+    newStageId: string,
+    stageType: "OPEN" | "WON" | "LOST",
+  ) => {
+    if (stageType === "LOST") {
+      setLostModalState({ isOpen: true, dealId, stageId: newStageId });
+    } else {
+      void moveStage(dealId, newStageId);
+    }
+  };
+
+  const handleLostConfirm = (reasonId: string, note?: string) => {
+    if (lostModalState.dealId && lostModalState.stageId) {
+      void moveStage(lostModalState.dealId, lostModalState.stageId, reasonId, note);
+    }
+    setLostModalState({ isOpen: false, dealId: null, stageId: null });
+  };
+
+  return (
+    <div className="flex h-[calc(100vh-140px)] flex-col space-y-4">
+      <div className="flex-none">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">
+          Workspace ativo
+        </p>
+        <h2 className="text-3xl font-bold tracking-tight text-white">Funil Comercial</h2>
+        <p className="text-sm text-slate-400">
+          Gerencie as oportunidades e feche negócios no {board?.pipeline?.name || "funil"}.
+        </p>
+      </div>
+
+      {error && (
+        <div className="rounded-md border border-red-800 bg-red-900/40 p-4 text-sm text-red-200 shadow-sm flex-none">
+          {error}
+        </div>
+      )}
+
+      <div className="flex-1 overflow-hidden">
+        {isLoading ? (
+          <div className="flex h-full items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50">
+            <div className="flex flex-col items-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent mb-4" />
+              <p className="text-sm text-slate-400">Carregando funil...</p>
+            </div>
+          </div>
+        ) : board?.stages ? (
+          <KanbanBoard stages={board.stages} onMoveStage={handleMoveStage} />
+        ) : (
+          <div className="flex h-full items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50 text-slate-400">
+            Nenhum funil encontrado.
+          </div>
+        )}
+      </div>
+
+      <LostDealModal
+        isOpen={lostModalState.isOpen}
+        lostReasons={lostReasons}
+        onConfirm={handleLostConfirm}
+        onCancel={() => setLostModalState({ isOpen: false, dealId: null, stageId: null })}
+      />
+    </div>
+  );
+}

@@ -27,11 +27,48 @@ describe("EvolutionWhatsAppProvider", () => {
     it('should map "open" to CONNECTED', async () => {
       vi.mocked(global.fetch).mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ instance: { state: "open" } }),
+        json: async () => [{ name: "test-instance", connectionStatus: "open" }],
       } as Response);
 
       const result = await provider.getConnectionStatus("test-instance");
       expect(result.status).toBe("CONNECTED");
+    });
+
+    it("should fall back to connectionState when fetchInstances has stale disconnect metadata", async () => {
+      vi.mocked(global.fetch)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => [
+            {
+              name: "test-instance",
+              connectionStatus: "open",
+              disconnectionAt: "2026-05-28T14:47:06.197Z",
+              disconnectionReasonCode: 401,
+            },
+          ],
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ instance: { state: "close" } }),
+        } as Response);
+
+      const result = await provider.getConnectionStatus("test-instance");
+      expect(result.status).toBe("DISCONNECTED");
+    });
+
+    it("should fall back to connectionState when fetchInstances does not contain the instance", async () => {
+      vi.mocked(global.fetch)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => [],
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ instance: { state: "connecting" } }),
+        } as Response);
+
+      const result = await provider.getConnectionStatus("test-instance");
+      expect(result.status).toBe("CONNECTING");
     });
 
     it("should return ERROR on network failure", async () => {
@@ -176,6 +213,31 @@ describe("EvolutionWhatsAppProvider", () => {
         ok: false,
         status: 404,
         text: async () => JSON.stringify({ message: "Instance not found" }),
+      } as Response);
+
+      await expect(provider.disconnectInstance("test-instance")).resolves.toBeUndefined();
+    });
+
+    it("should ignore 400 when the instance is already not connected", async () => {
+      vi.mocked(global.fetch).mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        text: async () => JSON.stringify({ message: "The instance is not connected" }),
+      } as Response);
+
+      await expect(provider.disconnectInstance("test-instance")).resolves.toBeUndefined();
+    });
+
+    it("should ignore connection closed errors when disconnecting already closed instances", async () => {
+      vi.mocked(global.fetch).mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        text: async () =>
+          JSON.stringify({
+            status: 500,
+            error: "Internal Server Error",
+            response: { message: ["Error: Connection Closed"] },
+          }),
       } as Response);
 
       await expect(provider.disconnectInstance("test-instance")).resolves.toBeUndefined();

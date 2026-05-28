@@ -18,6 +18,26 @@ interface EvolutionInstanceResponse {
   status?: string;
 }
 
+interface EvolutionInstanceListItem {
+  id?: string;
+  name?: string;
+  token?: string;
+  instanceName?: string;
+  connectionStatus?: string;
+  state?: string;
+  status?: string;
+  disconnectionReasonCode?: number | null;
+  disconnectionAt?: string | null;
+  disconnectionObject?: string | null;
+}
+
+type EvolutionInstancesResponse =
+  | EvolutionInstanceListItem[]
+  | {
+      instances?: EvolutionInstanceListItem[];
+      data?: EvolutionInstanceListItem[];
+    };
+
 interface EvolutionQRCodeResponse {
   base64?: string;
   code?: string;
@@ -122,14 +142,76 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
     }
   }
 
+  private resolveInstancesList(response: EvolutionInstancesResponse): EvolutionInstanceListItem[] {
+    if (Array.isArray(response)) {
+      return response;
+    }
+
+    if (Array.isArray(response.instances)) {
+      return response.instances;
+    }
+
+    if (Array.isArray(response.data)) {
+      return response.data;
+    }
+
+    return [];
+  }
+
+  private resolveInstanceStatus(
+    instance: EvolutionInstanceListItem | undefined,
+  ): WhatsAppProviderStatus | null {
+    if (!instance) {
+      return null;
+    }
+
+    const rawStatus = instance.connectionStatus || instance.state || instance.status || "";
+    if (!rawStatus) {
+      return null;
+    }
+
+    const hasDisconnectMetadata =
+      Boolean(instance.disconnectionAt) ||
+      instance.disconnectionReasonCode != null ||
+      Boolean(instance.disconnectionObject);
+
+    switch (rawStatus) {
+      case "open":
+        return hasDisconnectMetadata ? null : "CONNECTED";
+      case "connecting":
+        return hasDisconnectMetadata ? null : "CONNECTING";
+      case "close":
+        return "DISCONNECTED";
+      case "refused":
+        return "ERROR";
+      default:
+        return null;
+    }
+  }
+
   async getConnectionStatus(instanceId: string): Promise<WhatsAppConnectionStatus> {
     try {
+      const instancesResponse = await this.fetchEvolution<EvolutionInstancesResponse>(
+        "/instance/fetchInstances",
+      );
+      const instances = this.resolveInstancesList(instancesResponse);
+      const matchingInstance = instances.find(
+        (instance) =>
+          instance.id === instanceId ||
+          instance.name === instanceId ||
+          instance.token === instanceId ||
+          instance.instanceName === instanceId,
+      );
+
+      const resolvedStatus = this.resolveInstanceStatus(matchingInstance);
+      if (resolvedStatus) {
+        return { status: resolvedStatus };
+      }
+
       const response = await this.fetchEvolution<EvolutionInstanceResponse>(
         `/instance/connectionState/${instanceId}`,
       );
-      return {
-        status: this.mapStatus(response.instance?.state || response.state || ""),
-      };
+      return { status: this.mapStatus(response.instance?.state || response.state || "") };
     } catch {
       return { status: "ERROR" };
     }
@@ -179,6 +261,13 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
 
     if (!response.ok) {
       const errorData = await response.text();
+      if (response.status === 400 && /not connected/i.test(errorData)) {
+        return;
+      }
+      if (response.status === 500 && /Connection Closed/i.test(errorData)) {
+        return;
+      }
+
       throw new Error(`Evolution API error: ${response.status} - ${errorData}`);
     }
   }

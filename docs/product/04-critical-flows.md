@@ -806,21 +806,23 @@ Exemplo conceitual:
 2. Identificar whatsapp_account pelo provider_instance_id.
 3. Validar workspace.
 4. Normalizar telefone do remetente.
-5. Buscar contato por workspace_id + phone_e164.
-6. Se contato não existir, criar contato.
-7. Se contato existir, atualizar última interação.
-8. Criar lead_event se for contato novo ou reentrada relevante.
-9. Buscar ou criar conversa.
-10. Salvar mensagem inbound.
-11. Atualizar last_message_at da conversa.
-12. Atualizar last_inbound_message_at.
-13. Incrementar unread_count.
-14. Reabrir conversa se estava resolved/archived/waiting_contact.
-15. Criar oportunidade se não houver aberta.
-16. Vincular conversa ao deal aberto, se aplicável.
-17. Criar timeline_events.
-18. Disparar outgoing webhook message.received, se configurado.
-19. Notificar frontend via WebSocket.
+5. Buscar contato por workspace_id + phone_e164, considerando variações brasileiras com e sem o nono dígito quando o número vier em +55.
+6. Se houver exatamente um candidato, reutilizar o contato.
+7. Se não houver candidato, criar contato.
+8. Se houver múltiplos candidatos, não mesclar automaticamente.
+9. Essa busca evita novas duplicatas, mas não resolve duplicatas já existentes; um fluxo/script de merge será necessário depois.
+10. Criar lead_event se for contato novo ou reentrada relevante.
+11. Buscar ou criar conversa.
+12. Salvar mensagem inbound.
+13. Atualizar last_message_at da conversa.
+14. Atualizar last_inbound_message_at.
+15. Incrementar unread_count.
+16. Reabrir conversa se estava resolved/archived/waiting_contact.
+17. Criar oportunidade se não houver aberta.
+18. Vincular conversa ao deal aberto, se aplicável.
+19. Criar timeline_events.
+20. Disparar outgoing webhook message.received, se configurado.
+21. Notificar frontend via WebSocket.
 ```
 
 ---

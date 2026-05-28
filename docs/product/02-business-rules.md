@@ -310,6 +310,10 @@ Telefone é único por workspace.
 E-mail pode se repetir.
 ```
 
+Em inbound WhatsApp do Brasil, o sistema deve considerar variações com e sem o nono dígito antes de criar um novo contato.
+
+Essa regra evita duplicatas novas, mas não faz merge automático de duplicatas já existentes. Quando houver dois contatos candidatos, a operação deve ser conservadora e o merge deve ser tratado por fluxo/script posterior.
+
 Se um e-mail repetido for detectado, o sistema pode exibir alerta, mas não deve bloquear por padrão.
 
 ### 6.3 Criação automática

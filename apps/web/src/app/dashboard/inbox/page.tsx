@@ -59,6 +59,8 @@ const getMessageStatusLabel = (status: Message["status"]) => {
   return map[status] || status;
 };
 
+const INBOX_PENDING_MESSAGE_POLL_INTERVAL_MS = 4000;
+
 export default function InboxPage() {
   const { apiFetch, crmUser } = useAuth();
 
@@ -79,6 +81,8 @@ export default function InboxPage() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
+  const pendingMessagesRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingMessagesRefreshInFlightRef = useRef(false);
 
   // Load conversations
   const loadConversations = useCallback(
@@ -112,20 +116,32 @@ export default function InboxPage() {
 
   // Load messages for active conversation
   const loadMessages = useCallback(
-    async (conversationId: string) => {
-      setIsLoadingMessages(true);
-      setMessagesError(null);
+    async (conversationId: string, options?: { silent?: boolean }): Promise<Message[] | null> => {
+      const silent = options?.silent ?? false;
+
+      if (!silent) {
+        setIsLoadingMessages(true);
+        setMessagesError(null);
+      }
+
       try {
         const res = await apiFetch(`/v1/conversations/${conversationId}/messages?pageSize=100`);
         if (!res.ok) {
           throw new Error("Não foi possível carregar o histórico de mensagens.");
         }
         const data = await res.json();
-        setMessages(data.items || []);
+        const items: Message[] = data.items || [];
+        setMessages(items);
+        return items;
       } catch (err) {
-        setMessagesError(err instanceof Error ? err.message : "Erro desconhecido");
+        if (!silent) {
+          setMessagesError(err instanceof Error ? err.message : "Erro desconhecido");
+        }
+        return null;
       } finally {
-        setIsLoadingMessages(false);
+        if (!silent) {
+          setIsLoadingMessages(false);
+        }
       }
     },
     [apiFetch],
@@ -227,6 +243,66 @@ export default function InboxPage() {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages]);
+
+  useEffect(() => {
+    if (pendingMessagesRefreshTimeoutRef.current) {
+      clearTimeout(pendingMessagesRefreshTimeoutRef.current);
+      pendingMessagesRefreshTimeoutRef.current = null;
+    }
+
+    if (!activeConversationId) {
+      return;
+    }
+
+    const hasPendingOutboundMessage = messages.some(
+      (message) => message.direction === "OUTBOUND" && message.status === "PENDING",
+    );
+
+    if (!hasPendingOutboundMessage) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const scheduleNextRefresh = () => {
+      pendingMessagesRefreshTimeoutRef.current = setTimeout(async () => {
+        if (cancelled || pendingMessagesRefreshInFlightRef.current) {
+          return;
+        }
+
+        pendingMessagesRefreshInFlightRef.current = true;
+
+        try {
+          const refreshedMessages = await loadMessages(activeConversationId, { silent: true });
+
+          if (cancelled) {
+            return;
+          }
+
+          const sourceMessages = refreshedMessages ?? messages;
+          const stillHasPendingOutboundMessage = sourceMessages.some(
+            (message) => message.direction === "OUTBOUND" && message.status === "PENDING",
+          );
+
+          if (stillHasPendingOutboundMessage) {
+            scheduleNextRefresh();
+          }
+        } finally {
+          pendingMessagesRefreshInFlightRef.current = false;
+        }
+      }, INBOX_PENDING_MESSAGE_POLL_INTERVAL_MS);
+    };
+
+    scheduleNextRefresh();
+
+    return () => {
+      cancelled = true;
+      if (pendingMessagesRefreshTimeoutRef.current) {
+        clearTimeout(pendingMessagesRefreshTimeoutRef.current);
+        pendingMessagesRefreshTimeoutRef.current = null;
+      }
+    };
+  }, [activeConversationId, loadMessages, messages]);
 
   const activeConversation = conversations.find((c) => c.id === activeConversationId);
 

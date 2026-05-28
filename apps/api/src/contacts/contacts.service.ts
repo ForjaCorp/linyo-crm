@@ -1,5 +1,6 @@
 import { Contact, Prisma, WorkspaceRole, prisma } from "@linyo/database";
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { buildBrazilPhoneVariants } from "../common/utils/brazil-phone-variants";
 import { normalizePhone } from "../common/utils/phone-normalizer";
 
 export interface ContactListParams {
@@ -27,6 +28,8 @@ export interface ContactDetailParams {
 
 @Injectable()
 export class ContactsService {
+  private readonly logger = new Logger(ContactsService.name);
+
   async listContacts(params: ContactListParams): Promise<ContactListResult> {
     const page = this.normalizePage(params.page);
     const pageSize = this.normalizePageSize(params.pageSize);
@@ -103,67 +106,33 @@ export class ContactsService {
     const client = tx || prisma;
     const normalizedPhone = normalizePhone(data.phone);
 
-    // Find an active contact in the workspace with the same phone
-    const existing = await client.contact.findFirst({
+    const phoneVariants = buildBrazilPhoneVariants(normalizedPhone);
+    const candidates = await client.contact.findMany({
       where: {
         workspaceId: data.workspaceId,
-        phoneE164: normalizedPhone,
+        phoneE164: {
+          in: phoneVariants,
+        },
         deletedAt: null,
       },
     });
 
-    if (existing) {
-      const updateData: Prisma.ContactUpdateInput = {};
+    if (candidates.length > 1) {
+      const exactMatch = candidates.find((candidate) => candidate.phoneE164 === normalizedPhone);
 
-      // Safe update: only fill fields that are currently empty (null or undefined) in the database
-      if (!existing.name && data.name) {
-        updateData.name = data.name;
-      }
-      if (!existing.email && data.email) {
-        updateData.email = data.email;
-      }
-      if (!existing.avatarUrl && data.avatarUrl) {
-        updateData.avatarUrl = data.avatarUrl;
-      }
-      if (!existing.ownerId && data.ownerId) {
-        updateData.owner = { connect: { id: data.ownerId } };
-      }
-      if (!existing.createdById && data.createdById) {
-        updateData.createdBy = { connect: { id: data.createdById } };
-      }
-      if (!existing.firstLeadEventId && data.firstLeadEventId) {
-        updateData.firstLeadEvent = { connect: { id: data.firstLeadEventId } };
-      }
-      if (!existing.originalSource && data.originalSource) {
-        updateData.originalSource = data.originalSource;
-      }
+      this.logger.warn(
+        `Found ${candidates.length} contact candidates for Brazilian phone variants in workspace ${data.workspaceId}; skipping auto-merge`,
+      );
 
-      // Always update last event and last source to the newest values
-      if (data.lastLeadEventId) {
-        updateData.lastLeadEvent = { connect: { id: data.lastLeadEventId } };
+      if (exactMatch) {
+        return await this.updateExistingContact(client, exactMatch, data);
       }
-      if (data.originalSource) {
-        updateData.lastSource = data.originalSource;
-      }
-      if (data.lastInteractionChannel) {
-        updateData.lastInteractionChannel = data.lastInteractionChannel;
-      }
-      if (data.lastInteractionAt) {
-        updateData.lastInteractionAt = data.lastInteractionAt;
-      }
-
-      // Only perform update if there is any field to change
-      if (Object.keys(updateData).length > 0) {
-        return await client.contact.update({
-          where: { id: existing.id },
-          data: updateData,
-        });
-      }
-
-      return existing;
     }
 
-    // Create a new contact
+    if (candidates.length === 1) {
+      return await this.updateExistingContact(client, candidates[0], data);
+    }
+
     return await client.contact.create({
       data: {
         workspaceId: data.workspaceId,
@@ -181,6 +150,71 @@ export class ContactsService {
         lastInteractionAt: data.lastInteractionAt || null,
       },
     });
+  }
+
+  private async updateExistingContact(
+    client: Prisma.TransactionClient | typeof prisma,
+    existing: Contact,
+    data: {
+      workspaceId: string;
+      name: string;
+      phone: string;
+      email?: string;
+      avatarUrl?: string;
+      ownerId?: string;
+      createdById?: string;
+      originalSource?: string;
+      firstLeadEventId?: string;
+      lastLeadEventId?: string;
+      lastInteractionChannel?: string;
+      lastInteractionAt?: Date;
+    },
+  ): Promise<Contact> {
+    const updateData: Prisma.ContactUpdateInput = {};
+
+    if (!existing.name && data.name) {
+      updateData.name = data.name;
+    }
+    if (!existing.email && data.email) {
+      updateData.email = data.email;
+    }
+    if (!existing.avatarUrl && data.avatarUrl) {
+      updateData.avatarUrl = data.avatarUrl;
+    }
+    if (!existing.ownerId && data.ownerId) {
+      updateData.owner = { connect: { id: data.ownerId } };
+    }
+    if (!existing.createdById && data.createdById) {
+      updateData.createdBy = { connect: { id: data.createdById } };
+    }
+    if (!existing.firstLeadEventId && data.firstLeadEventId) {
+      updateData.firstLeadEvent = { connect: { id: data.firstLeadEventId } };
+    }
+    if (!existing.originalSource && data.originalSource) {
+      updateData.originalSource = data.originalSource;
+    }
+
+    if (data.lastLeadEventId) {
+      updateData.lastLeadEvent = { connect: { id: data.lastLeadEventId } };
+    }
+    if (data.originalSource) {
+      updateData.lastSource = data.originalSource;
+    }
+    if (data.lastInteractionChannel) {
+      updateData.lastInteractionChannel = data.lastInteractionChannel;
+    }
+    if (data.lastInteractionAt) {
+      updateData.lastInteractionAt = data.lastInteractionAt;
+    }
+
+    if (Object.keys(updateData).length > 0) {
+      return await client.contact.update({
+        where: { id: existing.id },
+        data: updateData,
+      });
+    }
+
+    return existing;
   }
 
   /**

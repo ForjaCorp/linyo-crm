@@ -7,6 +7,7 @@ describe("EvolutionWhatsAppProvider", () => {
   beforeEach(() => {
     process.env.EVOLUTION_API_URL = "http://localhost:8080";
     process.env.EVOLUTION_API_KEY = "test-api-key";
+    process.env.EVOLUTION_WEBHOOK_URL = "http://localhost:4000/v1/webhooks/evolution";
 
     provider = new EvolutionWhatsAppProvider();
     global.fetch = vi.fn();
@@ -18,6 +19,8 @@ describe("EvolutionWhatsAppProvider", () => {
     delete process.env.EVOLUTION_API_URL;
     // biome-ignore lint/performance/noDelete: test cleanup
     delete process.env.EVOLUTION_API_KEY;
+    // biome-ignore lint/performance/noDelete: test cleanup
+    delete process.env.EVOLUTION_WEBHOOK_URL;
   });
 
   describe("getConnectionStatus", () => {
@@ -40,7 +43,61 @@ describe("EvolutionWhatsAppProvider", () => {
   });
 
   describe("createOrConnectInstance", () => {
-    it("should create instance and return status", async () => {
+    it("should create instance, configure webhook and return status", async () => {
+      vi.mocked(global.fetch)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            instance: { instanceName: "test-instance", status: "connecting" },
+          }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 201,
+          json: async () => ({
+            id: "webhook-1",
+            enabled: true,
+          }),
+        } as Response);
+
+      const result = await provider.createOrConnectInstance("test-instance");
+
+      expect(result.instanceId).toBe("test-instance");
+      expect(result.status).toBe("CONNECTING");
+      expect(global.fetch).toHaveBeenNthCalledWith(
+        1,
+        "http://localhost:8080/instance/create",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            instanceName: "test-instance",
+            token: "test-instance",
+            qrcode: true,
+            integration: "WHATSAPP-BAILEYS",
+          }),
+        }),
+      );
+      expect(global.fetch).toHaveBeenNthCalledWith(
+        2,
+        "http://localhost:8080/webhook/set/test-instance",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            webhook: {
+              enabled: true,
+              url: "http://localhost:4000/v1/webhooks/evolution",
+              webhookByEvents: false,
+              webhookBase64: false,
+              events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE"],
+            },
+          }),
+        }),
+      );
+    });
+
+    it("should not configure webhook when EVOLUTION_WEBHOOK_URL is missing", async () => {
+      process.env.EVOLUTION_WEBHOOK_URL = "";
+
       vi.mocked(global.fetch).mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -49,8 +106,36 @@ describe("EvolutionWhatsAppProvider", () => {
       } as Response);
 
       const result = await provider.createOrConnectInstance("test-instance");
+
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(global.fetch)).toHaveBeenCalledWith(
+        "http://localhost:8080/instance/create",
+        expect.objectContaining({
+          method: "POST",
+        }),
+      );
       expect(result.instanceId).toBe("test-instance");
       expect(result.status).toBe("CONNECTING");
+    });
+
+    it("should propagate webhook setup failure", async () => {
+      vi.mocked(global.fetch)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            instance: { instanceName: "test-instance", status: "connecting" },
+          }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 500,
+          text: async () => JSON.stringify({ message: "Webhook error" }),
+        } as Response);
+
+      await expect(provider.createOrConnectInstance("test-instance")).rejects.toThrow(
+        'Evolution API error: 500 - {"message":"Webhook error"}',
+      );
+      expect(global.fetch).toHaveBeenCalledTimes(2);
     });
   });
 

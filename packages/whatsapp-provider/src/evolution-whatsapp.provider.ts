@@ -80,6 +80,27 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
     }
   }
 
+  private async configureWebhook(instanceName: string): Promise<void> {
+    const webhookUrl = process.env.EVOLUTION_WEBHOOK_URL;
+
+    if (!webhookUrl) {
+      return;
+    }
+
+    await this.fetchEvolution(`/webhook/set/${encodeURIComponent(instanceName)}`, {
+      method: "POST",
+      body: JSON.stringify({
+        webhook: {
+          enabled: true,
+          url: webhookUrl,
+          webhookByEvents: false,
+          webhookBase64: false,
+          events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE"],
+        },
+      }),
+    });
+  }
+
   private mapStatus(evolutionState: string): WhatsAppProviderStatus {
     switch (evolutionState) {
       case "open":
@@ -118,6 +139,8 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
         integration: "WHATSAPP-BAILEYS",
       }),
     });
+
+    await this.configureWebhook(response.instance?.instanceName || instanceName);
 
     return {
       instanceId: response.instance?.instanceName || instanceName,

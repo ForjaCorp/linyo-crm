@@ -825,6 +825,14 @@ Exemplo conceitual:
 21. Notificar frontend via WebSocket.
 ```
 
+Regra de leitura:
+
+```txt
+inbound novo incrementa unread_count
+read/seen remoto do WhatsApp não zera unread_count do CRM
+mensagem outbound não zera unread_count do CRM
+```
+
 ---
 
 ## 6.4 Criação de contato
@@ -1088,6 +1096,8 @@ Se WhatsApp estiver desconectado:
 criar mensagem como failed ou bloquear com erro claro
 ```
 
+Se a Evolution devolver `fromMe: true` em um webhook futuro, a mensagem deve ser tratada como outbound no histórico, mas sem alterar `unread_count`.
+
 Preferência:
 
 > Registrar mensagem como failed para manter histórico da tentativa.
@@ -1133,7 +1143,6 @@ Após envio bem-sucedido:
 last_message_at = now
 last_outbound_message_at = now
 status = waiting_contact
-unread_count = 0
 ```
 
 Se envio falhar:
@@ -1142,6 +1151,13 @@ Se envio falhar:
 status pode permanecer open
 message.status = failed
 error_message preenchido
+```
+
+Regra de leitura:
+
+```txt
+envio outbound não zera unread_count
+conversa só vira lida por ação humana no CRM
 ```
 
 ---

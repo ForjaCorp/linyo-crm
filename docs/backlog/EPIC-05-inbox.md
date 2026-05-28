@@ -199,6 +199,9 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Desconectar WhatsApp / remover sessão conectada**:
   - Implementado no backend e na UI.
   - Permite trocar o número conectado e resetar sessão para testes/revalidação local sem mexer manualmente no banco ou no Docker.
+- **Mensagens vindas do próprio WhatsApp conectado (`fromMe`)**:
+  - Pendência futura de sincronização do histórico, caso a Evolution passe a entregar esses eventos de forma confiável.
+  - Quando implementado, deve entrar como mensagem `OUTBOUND` no histórico sem alterar `unreadCount`.
 - **Merge/dedupe assistido para contatos já duplicados**:
   - A regra BR com/sem nono dígito evita novas duplicatas, mas não corrige duplicatas existentes.
 - **Quality checks finais**:

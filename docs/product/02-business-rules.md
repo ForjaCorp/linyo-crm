@@ -1004,6 +1004,32 @@ Não foi possível enviar. O WhatsApp está desconectado.
 
 O inbox é uma das principais telas do produto.
 
+### 17.1 Regra de leitura e não lidas
+
+`unreadCount` é um estado operacional interno do CRM, não um espelho do "lido" do WhatsApp.
+
+Regras:
+
+```txt
+read/seen remoto no app WhatsApp não deve zerar unread no CRM
+outbound humano pelo CRM não deve zerar unread automaticamente
+outbound por automação/bot nunca deve zerar unread
+mensagem enviada pelo WhatsApp conectado, se chegar como fromMe, deve ser tratada como outbound no histórico, sem alterar unread
+```
+
+A conversa só deve virar lida por ação humana no CRM:
+
+```txt
+abrir conversa no Inbox
+ação explícita futura de "marcar como lida"
+```
+
+Motivo:
+
+> Preservar o track operacional da equipe. Se automação, bot ou outbound limpar unread, conversas que ainda exigem atenção humana podem sumir da fila de trabalho.
+
+### 17.2 Funcionalidades do inbox
+
 Deve permitir:
 
 ```txt
@@ -1022,7 +1048,7 @@ criar tarefa
 usar resposta rápida
 ```
 
-### 17.1 Interface simples
+### 17.3 Interface simples
 
 A tela de conversa deve priorizar:
 

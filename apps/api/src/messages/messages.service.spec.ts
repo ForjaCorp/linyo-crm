@@ -283,8 +283,24 @@ describe("MessagesService", () => {
             workspaceId: "ws-1",
             conversationId: "conv-1",
           }),
+          orderBy: { occurredAt: "desc" },
         }),
       );
+    });
+
+    it("should reverse descending database order back to ascending output order", async () => {
+      vi.mocked(prisma.message.findMany).mockResolvedValueOnce([
+        { id: "m2" } as unknown as Message,
+        { id: "m1" } as unknown as Message,
+      ]);
+      vi.mocked(prisma.message.count).mockResolvedValueOnce(2);
+
+      const result = await service.listMessages({
+        workspaceId: "ws-1",
+        conversationId: "conv-1",
+      });
+
+      expect(result.items.map((message) => message.id)).toEqual(["m1", "m2"]);
     });
 
     it("should throw BadRequestException when workspaceId is missing", async () => {

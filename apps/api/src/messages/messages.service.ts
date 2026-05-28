@@ -243,6 +243,10 @@ export class MessagesService {
    * Lists messages in a conversation.
    * Caller must verify workspace and conversation access before calling.
    * Results are scoped by workspaceId to prevent cross-workspace leakage.
+   *
+   * Pagination is newest-first at the database level so page 1 represents the
+   * latest slice of the thread. The returned array is reversed back to ascending
+   * order for UI rendering.
    */
   async listMessages(params: MessageListParams): Promise<MessageListResult> {
     if (!params.workspaceId) {
@@ -261,14 +265,14 @@ export class MessagesService {
     const [items, total] = await Promise.all([
       prisma.message.findMany({
         where,
-        orderBy: { occurredAt: "asc" },
+        orderBy: { occurredAt: "desc" },
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
       prisma.message.count({ where }),
     ]);
 
-    return { items, total, page, pageSize };
+    return { items: items.reverse(), total, page, pageSize };
   }
 
   /**

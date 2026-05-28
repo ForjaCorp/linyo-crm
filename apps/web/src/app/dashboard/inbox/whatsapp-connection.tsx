@@ -11,6 +11,7 @@ interface WhatsAppAccount {
 }
 
 const WHATSAPP_STATUS_POLL_INTERVAL_MS = 4000;
+const WHATSAPP_QR_REFRESH_INTERVAL_MS = 30000;
 
 export function WhatsAppConnection() {
   const { apiFetch } = useAuth();
@@ -18,16 +19,19 @@ export function WhatsAppConnection() {
   const [qrCodeBase64, setQrCodeBase64] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const qrRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightStatusRequestRef = useRef(false);
 
   const loadAccount = useCallback(async () => {
     try {
       const res = await apiFetch("/v1/whatsapp/accounts");
       if (res.ok) {
+        setError(null);
         const data = await res.json();
         // data might be { items: [] } or []
         const list = Array.isArray(data) ? data : data.items || [];
@@ -35,8 +39,7 @@ export function WhatsAppConnection() {
           setAccount(list[0]);
         }
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       setError("Erro ao carregar conta.");
     } finally {
       setIsLoading(false);
@@ -55,8 +58,8 @@ export function WhatsAppConnection() {
           const data = await res.json();
           setQrCodeBase64(data.qrCode || null);
         }
-      } catch (err) {
-        console.error(err);
+      } catch {
+        return;
       }
     },
     [apiFetch],
@@ -66,6 +69,13 @@ export function WhatsAppConnection() {
     if (pollTimeoutRef.current) {
       clearTimeout(pollTimeoutRef.current);
       pollTimeoutRef.current = null;
+    }
+  }, []);
+
+  const stopQrRefreshPolling = useCallback(() => {
+    if (qrRefreshTimeoutRef.current) {
+      clearTimeout(qrRefreshTimeoutRef.current);
+      qrRefreshTimeoutRef.current = null;
     }
   }, []);
 
@@ -100,6 +110,7 @@ export function WhatsAppConnection() {
         } else {
           setQrCodeBase64(null);
           stopStatusPolling();
+          stopQrRefreshPolling();
         }
 
         return updatedAccount;
@@ -112,7 +123,7 @@ export function WhatsAppConnection() {
         }
       }
     },
-    [account, apiFetch, fetchQRCode, qrCodeBase64, stopStatusPolling],
+    [account, apiFetch, fetchQRCode, qrCodeBase64, stopStatusPolling, stopQrRefreshPolling],
   );
 
   useEffect(() => {
@@ -120,6 +131,39 @@ export function WhatsAppConnection() {
       void fetchQRCode(account.id);
     }
   }, [account, fetchQRCode, qrCodeBase64]);
+
+  useEffect(() => {
+    stopQrRefreshPolling();
+
+    if (!account || account.status === "CONNECTED" || !qrCodeBase64) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const scheduleNextQrRefresh = () => {
+      qrRefreshTimeoutRef.current = setTimeout(async () => {
+        if (cancelled) {
+          return;
+        }
+
+        await fetchQRCode(account.id);
+
+        if (cancelled || account.status === "CONNECTED") {
+          return;
+        }
+
+        scheduleNextQrRefresh();
+      }, WHATSAPP_QR_REFRESH_INTERVAL_MS);
+    };
+
+    scheduleNextQrRefresh();
+
+    return () => {
+      cancelled = true;
+      stopQrRefreshPolling();
+    };
+  }, [account, fetchQRCode, qrCodeBase64, stopQrRefreshPolling]);
 
   useEffect(() => {
     stopStatusPolling();
@@ -165,17 +209,57 @@ export function WhatsAppConnection() {
       });
       if (res.ok) {
         const newAccount = await res.json();
+        setError(null);
         setAccount(newAccount);
         void fetchQRCode(newAccount.id);
       } else {
         const data = await res.json().catch(() => ({}));
         setError(data.message || "Erro ao criar conta.");
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       setError("Falha ao criar conta.");
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    if (!account) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Desconectar este WhatsApp? Você poderá conectar outro número depois.",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setIsDisconnecting(true);
+    setError(null);
+
+    try {
+      const res = await apiFetch(`/v1/whatsapp/accounts/${account.id}/disconnect`, {
+        method: "POST",
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.message || "Erro ao desconectar WhatsApp.");
+        return;
+      }
+
+      const updatedAccount = (await res.json()) as WhatsAppAccount;
+      setError(null);
+      setAccount(updatedAccount);
+      setQrCodeBase64(null);
+      setRefreshCount(0);
+      stopQrRefreshPolling();
+    } catch {
+      setError("Erro ao desconectar WhatsApp.");
+    } finally {
+      setIsDisconnecting(false);
     }
   };
 
@@ -236,6 +320,8 @@ export function WhatsAppConnection() {
         </span>
       </div>
 
+      {error && <p className="mb-3 w-full text-center text-xs text-red-400">{error}</p>}
+
       {account.status !== "CONNECTED" && qrCodeBase64 ? (
         <div className="mb-4 rounded-lg bg-white p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -281,6 +367,17 @@ export function WhatsAppConnection() {
       >
         {isRefreshing ? "Atualizando..." : "Atualizar Status"}
       </button>
+
+      {account.status === "CONNECTED" && (
+        <button
+          type="button"
+          onClick={() => void handleDisconnect()}
+          disabled={isDisconnecting}
+          className="mt-3 w-full rounded-lg border border-slate-700 bg-transparent px-4 py-2 text-xs font-semibold text-slate-300 shadow-sm hover:border-slate-500 hover:bg-slate-800 disabled:opacity-50 transition"
+        >
+          {isDisconnecting ? "Desconectando..." : "Desconectar"}
+        </button>
+      )}
     </div>
   );
 }

@@ -20,6 +20,9 @@ Entra neste épico:
 - criação de webhooks de entrada (Incoming Webhooks);
 - suporte a payloads estruturados de parceiros (Meta Ads, Hotmart, Kiwify, etc.);
 - mapeamento dinâmico de campos ou parsers pré-definidos para entrada de leads;
+- receiver durável para eventos de webhook com fila de processamento/retry;
+- retentiva e reprocessamento de eventos recebidos com idempotência;
+- observabilidade de eventos processados, duplicados, ignorados e falhos;
 - criação de webhooks de saída (Outgoing Webhooks);
 - assinatura de segurança nos webhooks de saída (`X-Linyo-Signature`);
 - retentativas automáticas com backoff exponencial para falhas de webhooks de saída;
@@ -113,4 +116,9 @@ Antes de iniciar este épico, detalhar tarefas como:
 - controller de recebimento de webhook com parsers específicos;
 - service de assinatura HMAC e entrega de webhooks de saída;
 - worker de retentativas de webhooks;
+- receiver/fila durável para webhooks genéricos, com observabilidade e retries;
 - tela de configurações de integrações e visualização de logs.
+
+Observação:
+
+- o primeiro caso de uso pode ser WhatsApp, mas a infraestrutura deve ser generalizável para outras integrações externas.

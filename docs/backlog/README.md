@@ -36,6 +36,7 @@ EPIC-07 — Importação de Planilhas
 EPIC-08 — Tarefas, Notas e Timeline
 EPIC-09 — Dashboard e Relatórios Básicos
 EPIC-10 — Deploy do MVP
+EPIC-11 — Confiabilidade WhatsApp
 ```
 
 ---

@@ -1,7 +1,75 @@
-import { Contact, Prisma, WorkspaceRole, prisma } from "@linyo/database";
-import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  Contact,
+  Conversation,
+  Deal,
+  DealTouchpoint,
+  LeadEvent,
+  Message,
+  Prisma,
+  TimelineEvent,
+  WorkspaceRole,
+  prisma,
+} from "@linyo/database";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import { buildBrazilPhoneVariants } from "../common/utils/brazil-phone-variants";
 import { normalizePhone } from "../common/utils/phone-normalizer";
+
+export interface MergeContactsParams {
+  workspaceId: string;
+  sourceId: string;
+  targetContactId: string;
+  userId: string;
+  role: WorkspaceRole;
+}
+
+export interface MergeContactConflict {
+  type: "conversation" | "deal";
+  code: string;
+  message: string;
+  details: Record<string, unknown>;
+}
+
+export interface MergeContactReassignedCounts {
+  leadEvents: number;
+  deals: number;
+  dealTouchpoints: number;
+  timelineEvents: number;
+  conversations: number;
+  messages: number;
+}
+
+export interface MergeContactsResult {
+  sourceContactId: string;
+  targetContactId: string;
+  merged: true;
+  reassignedCounts: MergeContactReassignedCounts;
+  softDeletedSource: true;
+}
+
+interface MergeContactsPreview {
+  source: Contact;
+  target: Contact;
+  sourceLeadEvents: LeadEvent[];
+  targetLeadEvents: LeadEvent[];
+  sourceDeals: Deal[];
+  targetDeals: Deal[];
+  sourceDealTouchpoints: DealTouchpoint[];
+  targetDealTouchpoints: DealTouchpoint[];
+  sourceTimelineEvents: TimelineEvent[];
+  targetTimelineEvents: TimelineEvent[];
+  sourceConversations: Conversation[];
+  targetConversations: Conversation[];
+  sourceMessages: Message[];
+  targetMessages: Message[];
+  conflicts: MergeContactConflict[];
+}
 
 export interface ContactListParams {
   workspaceId: string;
@@ -240,6 +308,144 @@ export class ContactsService {
     });
   }
 
+  async mergeContacts(params: MergeContactsParams): Promise<MergeContactsResult> {
+    this.ensureWorkspaceId(params.workspaceId);
+    this.ensureMergeUuid(params.sourceId, "sourceId");
+    this.ensureMergeUuid(params.targetContactId, "targetContactId");
+
+    if (params.role !== WorkspaceRole.ADMIN && params.role !== WorkspaceRole.MANAGER) {
+      throw new ForbiddenException("Apenas ADMIN ou MANAGER podem mesclar contatos");
+    }
+
+    if (params.sourceId === params.targetContactId) {
+      throw new BadRequestException("sourceId e targetContactId não podem ser iguais");
+    }
+
+    return await prisma.$transaction(async (tx) => {
+      const [source, target] = await Promise.all([
+        tx.contact.findFirst({
+          where: {
+            id: params.sourceId,
+            workspaceId: params.workspaceId,
+            deletedAt: null,
+          },
+        }),
+        tx.contact.findFirst({
+          where: {
+            id: params.targetContactId,
+            workspaceId: params.workspaceId,
+            deletedAt: null,
+          },
+        }),
+      ]);
+
+      if (!source || !target) {
+        throw new NotFoundException("Contato não encontrado");
+      }
+
+      const preview = await this.buildMergePreview(tx, params.workspaceId, source, target);
+
+      if (preview.conflicts.length > 0) {
+        throw new ConflictException({
+          merged: false,
+          conflicts: preview.conflicts,
+        });
+      }
+
+      const mergedContactUpdate = this.buildMergedContactUpdate(preview);
+
+      const leadEventsResult = await tx.leadEvent.updateMany({
+        where: {
+          workspaceId: params.workspaceId,
+          contactId: source.id,
+        },
+        data: {
+          contactId: target.id,
+        },
+      });
+
+      const dealsResult = await tx.deal.updateMany({
+        where: {
+          workspaceId: params.workspaceId,
+          contactId: source.id,
+        },
+        data: {
+          contactId: target.id,
+        },
+      });
+
+      const dealTouchpointsResult = await tx.dealTouchpoint.updateMany({
+        where: {
+          workspaceId: params.workspaceId,
+          contactId: source.id,
+        },
+        data: {
+          contactId: target.id,
+        },
+      });
+
+      const timelineEventsResult = await tx.timelineEvent.updateMany({
+        where: {
+          workspaceId: params.workspaceId,
+          contactId: source.id,
+        },
+        data: {
+          contactId: target.id,
+        },
+      });
+
+      const conversationsResult = await tx.conversation.updateMany({
+        where: {
+          workspaceId: params.workspaceId,
+          contactId: source.id,
+        },
+        data: {
+          contactId: target.id,
+        },
+      });
+
+      const messagesResult = await tx.message.updateMany({
+        where: {
+          workspaceId: params.workspaceId,
+          contactId: source.id,
+        },
+        data: {
+          contactId: target.id,
+        },
+      });
+
+      const shouldUpdateTarget = Object.keys(mergedContactUpdate).length > 0;
+      if (shouldUpdateTarget) {
+        await tx.contact.update({
+          where: { id: target.id },
+          data: mergedContactUpdate,
+        });
+      }
+
+      await tx.contact.update({
+        where: { id: source.id },
+        data: {
+          deletedAt: new Date(),
+        },
+      });
+
+      return {
+        sourceContactId: source.id,
+        targetContactId: target.id,
+        merged: true,
+        reassignedCounts: {
+          leadEvents: leadEventsResult.count,
+          deals: dealsResult.count,
+          dealTouchpoints: dealTouchpointsResult.count,
+          timelineEvents: timelineEventsResult.count,
+          conversations: conversationsResult.count,
+          messages: messagesResult.count,
+        },
+        softDeletedSource: true,
+      };
+    });
+  }
+
   private buildListWhere(params: ContactListParams): Prisma.ContactWhereInput {
     this.ensureWorkspaceId(params.workspaceId);
 
@@ -285,6 +491,333 @@ export class ContactsService {
     if (!workspaceId) {
       throw new BadRequestException("O workspace_id é obrigatório");
     }
+  }
+
+  private ensureMergeUuid(value: string, fieldName: string) {
+    if (!this.isUuid(value)) {
+      throw new BadRequestException(`${fieldName} deve ser um UUID válido`);
+    }
+  }
+
+  private isUuid(value: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  }
+
+  private async buildMergePreview(
+    client: Prisma.TransactionClient | typeof prisma,
+    workspaceId: string,
+    source: Contact,
+    target: Contact,
+  ): Promise<MergeContactsPreview> {
+    const [
+      sourceLeadEvents,
+      targetLeadEvents,
+      sourceDeals,
+      targetDeals,
+      sourceDealTouchpoints,
+      targetDealTouchpoints,
+      sourceTimelineEvents,
+      targetTimelineEvents,
+      sourceConversations,
+      targetConversations,
+      sourceMessages,
+      targetMessages,
+    ] = await Promise.all([
+      client.leadEvent.findMany({
+        where: {
+          workspaceId,
+          contactId: source.id,
+        },
+        orderBy: {
+          occurredAt: "asc",
+        },
+      }),
+      client.leadEvent.findMany({
+        where: {
+          workspaceId,
+          contactId: target.id,
+        },
+        orderBy: {
+          occurredAt: "asc",
+        },
+      }),
+      client.deal.findMany({
+        where: {
+          workspaceId,
+          contactId: source.id,
+        },
+      }),
+      client.deal.findMany({
+        where: {
+          workspaceId,
+          contactId: target.id,
+        },
+      }),
+      client.dealTouchpoint.findMany({
+        where: {
+          workspaceId,
+          contactId: source.id,
+        },
+      }),
+      client.dealTouchpoint.findMany({
+        where: {
+          workspaceId,
+          contactId: target.id,
+        },
+      }),
+      client.timelineEvent.findMany({
+        where: {
+          workspaceId,
+          contactId: source.id,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      }),
+      client.timelineEvent.findMany({
+        where: {
+          workspaceId,
+          contactId: target.id,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      }),
+      client.conversation.findMany({
+        where: {
+          workspaceId,
+          contactId: source.id,
+        },
+      }),
+      client.conversation.findMany({
+        where: {
+          workspaceId,
+          contactId: target.id,
+        },
+      }),
+      client.message.findMany({
+        where: {
+          workspaceId,
+          contactId: source.id,
+        },
+        orderBy: {
+          occurredAt: "asc",
+        },
+      }),
+      client.message.findMany({
+        where: {
+          workspaceId,
+          contactId: target.id,
+        },
+        orderBy: {
+          occurredAt: "asc",
+        },
+      }),
+    ]);
+
+    const conflicts = this.detectMergeConflicts({
+      sourceConversations,
+      targetConversations,
+      sourceDeals,
+      targetDeals,
+    });
+
+    return {
+      source,
+      target,
+      sourceLeadEvents,
+      targetLeadEvents,
+      sourceDeals,
+      targetDeals,
+      sourceDealTouchpoints,
+      targetDealTouchpoints,
+      sourceTimelineEvents,
+      targetTimelineEvents,
+      sourceConversations,
+      targetConversations,
+      sourceMessages,
+      targetMessages,
+      conflicts,
+    };
+  }
+
+  private detectMergeConflicts(params: {
+    sourceConversations: Conversation[];
+    targetConversations: Conversation[];
+    sourceDeals: Deal[];
+    targetDeals: Deal[];
+  }): MergeContactConflict[] {
+    const conflicts: MergeContactConflict[] = [];
+
+    const targetConversationsByAccount = new Map(
+      params.targetConversations.map((conversation) => [
+        conversation.whatsappAccountId,
+        conversation,
+      ]),
+    );
+
+    for (const sourceConversation of params.sourceConversations) {
+      const targetConversation = targetConversationsByAccount.get(
+        sourceConversation.whatsappAccountId,
+      );
+
+      if (targetConversation) {
+        conflicts.push({
+          type: "conversation",
+          code: "DUPLICATE_WHATSAPP_ACCOUNT",
+          message: "source e target já possuem conversa na mesma conta WhatsApp",
+          details: {
+            whatsappAccountId: sourceConversation.whatsappAccountId,
+            sourceConversationId: sourceConversation.id,
+            targetConversationId: targetConversation.id,
+          },
+        });
+      }
+    }
+
+    const sourceOpenDealsByPipeline = new Map(
+      params.sourceDeals
+        .filter((deal) => deal.status === "OPEN")
+        .map((deal) => [deal.pipelineId, deal]),
+    );
+
+    for (const targetDeal of params.targetDeals) {
+      if (targetDeal.status !== "OPEN") {
+        continue;
+      }
+
+      const sourceDeal = sourceOpenDealsByPipeline.get(targetDeal.pipelineId);
+      if (sourceDeal) {
+        conflicts.push({
+          type: "deal",
+          code: "OPEN_DEAL_SAME_PIPELINE",
+          message: "source e target já possuem deal OPEN no mesmo pipeline",
+          details: {
+            pipelineId: targetDeal.pipelineId,
+            sourceDealId: sourceDeal.id,
+            targetDealId: targetDeal.id,
+          },
+        });
+      }
+    }
+
+    return conflicts;
+  }
+
+  private buildMergedContactUpdate(preview: MergeContactsPreview): Prisma.ContactUpdateInput {
+    const updateData: Prisma.ContactUpdateInput = {};
+
+    if (!this.hasText(preview.target.name) && this.hasText(preview.source.name)) {
+      updateData.name = preview.source.name;
+    }
+
+    if (!preview.target.email && preview.source.email) {
+      updateData.email = preview.source.email;
+    }
+
+    if (!preview.target.avatarUrl && preview.source.avatarUrl) {
+      updateData.avatarUrl = preview.source.avatarUrl;
+    }
+
+    if (!preview.target.ownerId && preview.source.ownerId) {
+      updateData.owner = { connect: { id: preview.source.ownerId } };
+    }
+
+    if (!preview.target.createdById && preview.source.createdById) {
+      updateData.createdBy = { connect: { id: preview.source.createdById } };
+    }
+
+    if (!preview.target.originalSource && preview.source.originalSource) {
+      updateData.originalSource = preview.source.originalSource;
+    }
+
+    if (!preview.target.lastInteractionChannel && preview.source.lastInteractionChannel) {
+      updateData.lastInteractionChannel = preview.source.lastInteractionChannel;
+    }
+
+    if (!preview.target.whatsappOptIn && preview.source.whatsappOptIn) {
+      updateData.whatsappOptIn = true;
+    }
+
+    if (!preview.target.optInSource && preview.source.optInSource) {
+      updateData.optInSource = preview.source.optInSource;
+    }
+
+    if (!preview.target.optInAt && preview.source.optInAt) {
+      updateData.optInAt = preview.source.optInAt;
+    }
+
+    const mergedOptOut = preview.target.optOut || preview.source.optOut;
+    updateData.optOut = mergedOptOut;
+
+    const mergedOptOutAt =
+      preview.target.optOutAt ?? preview.source.optOutAt ?? (mergedOptOut ? new Date() : null);
+    updateData.optOutAt = mergedOptOutAt;
+
+    const mergedLeadEvents = [...preview.sourceLeadEvents, ...preview.targetLeadEvents].sort(
+      (left, right) => left.occurredAt.getTime() - right.occurredAt.getTime(),
+    );
+
+    if (mergedLeadEvents.length > 0) {
+      const firstLeadEvent = mergedLeadEvents[0];
+      const lastLeadEvent = mergedLeadEvents[mergedLeadEvents.length - 1];
+
+      updateData.firstLeadEvent = { connect: { id: firstLeadEvent.id } };
+      updateData.lastLeadEvent = { connect: { id: lastLeadEvent.id } };
+
+      const derivedLastSource = String(lastLeadEvent.sourcePlatform);
+      if (derivedLastSource && derivedLastSource !== "UNKNOWN") {
+        updateData.lastSource = derivedLastSource;
+      } else if (!preview.target.lastSource && preview.source.lastSource) {
+        updateData.lastSource = preview.source.lastSource;
+      }
+
+      if (!preview.target.originalSource && preview.source.originalSource) {
+        updateData.originalSource = preview.source.originalSource;
+      }
+    } else {
+      if (!preview.target.lastSource && preview.source.lastSource) {
+        updateData.lastSource = preview.source.lastSource;
+      }
+    }
+
+    const latestInteractionAt = this.latestDate(
+      preview.target.lastInteractionAt,
+      preview.source.lastInteractionAt,
+      ...preview.sourceMessages.map((message) => message.occurredAt),
+      ...preview.targetMessages.map((message) => message.occurredAt),
+      ...preview.sourceLeadEvents.map((leadEvent) => leadEvent.occurredAt),
+      ...preview.targetLeadEvents.map((leadEvent) => leadEvent.occurredAt),
+      ...preview.sourceTimelineEvents.map((timelineEvent) => timelineEvent.createdAt),
+      ...preview.targetTimelineEvents.map((timelineEvent) => timelineEvent.createdAt),
+      ...preview.sourceConversations
+        .map((conversation) => conversation.lastMessageAt)
+        .filter((value): value is Date => Boolean(value)),
+      ...preview.targetConversations
+        .map((conversation) => conversation.lastMessageAt)
+        .filter((value): value is Date => Boolean(value)),
+    );
+
+    if (latestInteractionAt) {
+      updateData.lastInteractionAt = latestInteractionAt;
+    }
+
+    return updateData;
+  }
+
+  private hasText(value?: string | null): value is string {
+    return Boolean(value && value.trim().length > 0);
+  }
+
+  private latestDate(...values: Array<Date | null | undefined>): Date | null {
+    const validDates = values.filter((value): value is Date => Boolean(value));
+    if (validDates.length === 0) {
+      return null;
+    }
+
+    return validDates.reduce((latest, current) =>
+      current.getTime() > latest.getTime() ? current : latest,
+    );
   }
 
   private normalizePage(page?: number): number {

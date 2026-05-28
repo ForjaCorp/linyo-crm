@@ -1,5 +1,21 @@
-import { Contact, WorkspaceRole, prisma } from "@linyo/database";
-import { NotFoundException } from "@nestjs/common";
+import {
+  Contact,
+  Conversation,
+  Deal,
+  DealTouchpoint,
+  LeadEvent,
+  Message,
+  Prisma,
+  TimelineEvent,
+  WorkspaceRole,
+  prisma,
+} from "@linyo/database";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildBrazilPhoneVariants } from "../common/utils/brazil-phone-variants";
@@ -21,6 +37,31 @@ vi.mock("@linyo/database", async (importOriginal) => {
         create: vi.fn(),
         update: vi.fn(),
       },
+      leadEvent: {
+        findMany: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      deal: {
+        findMany: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      dealTouchpoint: {
+        findMany: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      timelineEvent: {
+        findMany: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      conversation: {
+        findMany: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      message: {
+        findMany: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      $transaction: vi.fn(),
     },
   };
 });
@@ -684,6 +725,613 @@ describe("ContactsService", () => {
         deletedAt: null,
         ownerId: "seller-1",
       },
+    });
+  });
+
+  describe("mergeContacts", () => {
+    const mockMergeTransaction = (mockTransactionClient: Prisma.TransactionClient) => {
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        return callback(mockTransactionClient);
+      });
+    };
+
+    const buildContact = (overrides: Partial<Contact>): Contact =>
+      ({
+        id: "contact-id",
+        workspaceId: "ws-123",
+        name: "Contato",
+        phoneE164: "+5582999999999",
+        email: null,
+        avatarUrl: null,
+        ownerId: null,
+        createdById: null,
+        originalSource: null,
+        lastSource: null,
+        firstLeadEventId: null,
+        lastLeadEventId: null,
+        lastInteractionChannel: null,
+        lastInteractionAt: null,
+        whatsappOptIn: false,
+        optInSource: null,
+        optInAt: null,
+        optOut: false,
+        optOutAt: null,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+        deletedAt: null,
+        ...overrides,
+      }) as Contact;
+
+    it("should merge source into target for ADMIN and reassign related records", async () => {
+      const workspaceId = "ws-123";
+      const sourceId = "11111111-1111-4111-8111-111111111111";
+      const targetId = "22222222-2222-4222-8222-222222222222";
+      const source = buildContact({
+        id: sourceId,
+        name: "Fonte",
+        phoneE164: "+5582999999999",
+        originalSource: "WHATSAPP",
+        lastSource: "WHATSAPP",
+        whatsappOptIn: true,
+        optOut: true,
+        optOutAt: new Date("2026-01-04T10:00:00.000Z"),
+        lastInteractionAt: new Date("2026-01-05T10:00:00.000Z"),
+      });
+      const target = buildContact({
+        id: targetId,
+        name: "Destino",
+        phoneE164: "+5582888888888",
+        email: "target@example.com",
+        avatarUrl: "https://avatar.example.com/target.png",
+        ownerId: "owner-target",
+        createdById: "creator-target",
+        originalSource: null,
+        lastSource: null,
+        whatsappOptIn: false,
+        optOut: false,
+        lastInteractionAt: new Date("2026-01-03T10:00:00.000Z"),
+      });
+
+      const sourceLeadEvents = [
+        {
+          id: "lead-source-1",
+          contactId: source.id,
+          occurredAt: new Date("2026-01-02T10:00:00.000Z"),
+          sourcePlatform: "WHATSAPP",
+        },
+      ] as unknown as LeadEvent[];
+      const targetLeadEvents = [
+        {
+          id: "lead-target-1",
+          contactId: target.id,
+          occurredAt: new Date("2026-01-06T10:00:00.000Z"),
+          sourcePlatform: "REFERRAL",
+        },
+      ] as unknown as LeadEvent[];
+      const sourceDeals = [
+        {
+          id: "deal-source-1",
+          contactId: source.id,
+          pipelineId: "pipeline-source",
+          status: "OPEN",
+        },
+      ] as unknown as Deal[];
+      const targetDeals = [
+        {
+          id: "deal-target-1",
+          contactId: target.id,
+          pipelineId: "pipeline-target",
+          status: "OPEN",
+        },
+      ] as unknown as Deal[];
+      const sourceDealTouchpoints = [
+        {
+          id: "touchpoint-source-1",
+          contactId: source.id,
+          dealId: "deal-source-1",
+          leadEventId: "lead-source-1",
+        },
+      ] as unknown as DealTouchpoint[];
+      const targetDealTouchpoints = [
+        {
+          id: "touchpoint-target-1",
+          contactId: target.id,
+          dealId: "deal-target-1",
+          leadEventId: "lead-target-1",
+        },
+      ] as unknown as DealTouchpoint[];
+      const sourceTimelineEvents = [
+        {
+          id: "timeline-source-1",
+          contactId: source.id,
+          createdAt: new Date("2026-01-02T12:00:00.000Z"),
+        },
+      ] as unknown as TimelineEvent[];
+      const targetTimelineEvents = [
+        {
+          id: "timeline-target-1",
+          contactId: target.id,
+          createdAt: new Date("2026-01-06T12:00:00.000Z"),
+        },
+      ] as unknown as TimelineEvent[];
+      const sourceConversations = [
+        {
+          id: "conversation-source-1",
+          contactId: source.id,
+          whatsappAccountId: "whatsapp-account-source",
+          providerChatId: "chat-source",
+          lastMessageAt: new Date("2026-01-02T13:00:00.000Z"),
+        },
+      ] as unknown as Conversation[];
+      const targetConversations = [
+        {
+          id: "conversation-target-1",
+          contactId: target.id,
+          whatsappAccountId: "whatsapp-account-target",
+          providerChatId: "chat-target",
+          lastMessageAt: new Date("2026-01-06T13:00:00.000Z"),
+        },
+      ] as unknown as Conversation[];
+      const sourceMessages = [
+        {
+          id: "message-source-1",
+          contactId: source.id,
+          occurredAt: new Date("2026-01-02T14:00:00.000Z"),
+        },
+      ] as unknown as Message[];
+      const targetMessages = [
+        {
+          id: "message-target-1",
+          contactId: target.id,
+          occurredAt: new Date("2026-01-06T14:00:00.000Z"),
+        },
+      ] as unknown as Message[];
+
+      const mockTransactionClient = {
+        contact: {
+          findFirst: vi.fn(async ({ where }) => {
+            if (where.id === source.id) {
+              return source;
+            }
+            if (where.id === target.id) {
+              return target;
+            }
+            return null;
+          }),
+          update: vi.fn().mockResolvedValue({} as Contact),
+        },
+        leadEvent: {
+          findMany: vi.fn(async ({ where }) => {
+            if (where.contactId === source.id) {
+              return sourceLeadEvents;
+            }
+            if (where.contactId === target.id) {
+              return targetLeadEvents;
+            }
+            return [];
+          }),
+          updateMany: vi.fn(async ({ where }) => ({
+            count: where.contactId === source.id ? sourceLeadEvents.length : 0,
+          })),
+        },
+        deal: {
+          findMany: vi.fn(async ({ where }) => {
+            if (where.contactId === source.id) {
+              return sourceDeals;
+            }
+            if (where.contactId === target.id) {
+              return targetDeals;
+            }
+            return [];
+          }),
+          updateMany: vi.fn(async ({ where }) => ({
+            count: where.contactId === source.id ? sourceDeals.length : 0,
+          })),
+        },
+        dealTouchpoint: {
+          findMany: vi.fn(async ({ where }) => {
+            if (where.contactId === source.id) {
+              return sourceDealTouchpoints;
+            }
+            if (where.contactId === target.id) {
+              return targetDealTouchpoints;
+            }
+            return [];
+          }),
+          updateMany: vi.fn(async ({ where }) => ({
+            count: where.contactId === source.id ? sourceDealTouchpoints.length : 0,
+          })),
+        },
+        timelineEvent: {
+          findMany: vi.fn(async ({ where }) => {
+            if (where.contactId === source.id) {
+              return sourceTimelineEvents;
+            }
+            if (where.contactId === target.id) {
+              return targetTimelineEvents;
+            }
+            return [];
+          }),
+          updateMany: vi.fn(async ({ where }) => ({
+            count: where.contactId === source.id ? sourceTimelineEvents.length : 0,
+          })),
+        },
+        conversation: {
+          findMany: vi.fn(async ({ where }) => {
+            if (where.contactId === source.id) {
+              return sourceConversations;
+            }
+            if (where.contactId === target.id) {
+              return targetConversations;
+            }
+            return [];
+          }),
+          updateMany: vi.fn(async ({ where }) => ({
+            count: where.contactId === source.id ? sourceConversations.length : 0,
+          })),
+        },
+        message: {
+          findMany: vi.fn(async ({ where }) => {
+            if (where.contactId === source.id) {
+              return sourceMessages;
+            }
+            if (where.contactId === target.id) {
+              return targetMessages;
+            }
+            return [];
+          }),
+          updateMany: vi.fn(async ({ where }) => ({
+            count: where.contactId === source.id ? sourceMessages.length : 0,
+          })),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      mockMergeTransaction(mockTransactionClient);
+
+      const result = await service.mergeContacts({
+        workspaceId,
+        sourceId: source.id,
+        targetContactId: target.id,
+        userId: "user-admin",
+        role: WorkspaceRole.ADMIN,
+      });
+
+      expect(prisma.$transaction).toHaveBeenCalled();
+      expect(mockTransactionClient.contact.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: source.id,
+          workspaceId,
+          deletedAt: null,
+        },
+      });
+      expect(mockTransactionClient.contact.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: target.id,
+          workspaceId,
+          deletedAt: null,
+        },
+      });
+      expect(mockTransactionClient.conversation.updateMany).toHaveBeenCalledWith({
+        where: {
+          workspaceId,
+          contactId: source.id,
+        },
+        data: {
+          contactId: target.id,
+        },
+      });
+      expect(mockTransactionClient.message.updateMany).toHaveBeenCalledWith({
+        where: {
+          workspaceId,
+          contactId: source.id,
+        },
+        data: {
+          contactId: target.id,
+        },
+      });
+      expect(mockTransactionClient.contact.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: target.id },
+          data: expect.objectContaining({
+            originalSource: "WHATSAPP",
+            lastSource: "REFERRAL",
+            firstLeadEvent: { connect: { id: "lead-source-1" } },
+            lastLeadEvent: { connect: { id: "lead-target-1" } },
+            optOut: true,
+            whatsappOptIn: true,
+            lastInteractionAt: expect.any(Date),
+          }),
+        }),
+      );
+      expect(mockTransactionClient.contact.update).toHaveBeenCalledWith({
+        where: { id: source.id },
+        data: {
+          deletedAt: expect.any(Date),
+        },
+      });
+
+      expect(result).toEqual({
+        sourceContactId: source.id,
+        targetContactId: target.id,
+        merged: true,
+        reassignedCounts: {
+          leadEvents: sourceLeadEvents.length,
+          deals: sourceDeals.length,
+          dealTouchpoints: sourceDealTouchpoints.length,
+          timelineEvents: sourceTimelineEvents.length,
+          conversations: sourceConversations.length,
+          messages: sourceMessages.length,
+        },
+        softDeletedSource: true,
+      });
+    });
+
+    it("should return 403 for SELLER", async () => {
+      await expect(
+        service.mergeContacts({
+          workspaceId: "ws-123",
+          sourceId: "11111111-1111-4111-8111-111111111111",
+          targetContactId: "22222222-2222-4222-8222-222222222222",
+          userId: "seller-1",
+          role: WorkspaceRole.SELLER,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it("should return 400 when sourceId equals targetContactId", async () => {
+      await expect(
+        service.mergeContacts({
+          workspaceId: "ws-123",
+          sourceId: "11111111-1111-4111-8111-111111111111",
+          targetContactId: "11111111-1111-4111-8111-111111111111",
+          userId: "user-admin",
+          role: WorkspaceRole.ADMIN,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("should return 400 when targetContactId is not a valid UUID", async () => {
+      await expect(
+        service.mergeContacts({
+          workspaceId: "ws-123",
+          sourceId: "11111111-1111-4111-8111-111111111111",
+          targetContactId: "not-a-uuid",
+          userId: "user-admin",
+          role: WorkspaceRole.ADMIN,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it("should return 404 when source contact is not found in the workspace", async () => {
+      const mockTransactionClient = {
+        contact: {
+          findFirst: vi
+            .fn()
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce(
+              buildContact({
+                id: "22222222-2222-4222-8222-222222222222",
+              }),
+            ),
+          update: vi.fn(),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      mockMergeTransaction(mockTransactionClient);
+
+      await expect(
+        service.mergeContacts({
+          workspaceId: "ws-123",
+          sourceId: "11111111-1111-4111-8111-111111111111",
+          targetContactId: "22222222-2222-4222-8222-222222222222",
+          userId: "user-admin",
+          role: WorkspaceRole.ADMIN,
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it("should return 409 when source and target have conversations in the same WhatsApp account", async () => {
+      const source = buildContact({
+        id: "11111111-1111-4111-8111-111111111111",
+      });
+      const target = buildContact({
+        id: "22222222-2222-4222-8222-222222222222",
+      });
+      const sharedAccountId = "whatsapp-account-shared";
+
+      const mockTransactionClient = {
+        contact: {
+          findFirst: vi.fn().mockResolvedValueOnce(source).mockResolvedValueOnce(target),
+          update: vi.fn(),
+        },
+        leadEvent: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        deal: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        dealTouchpoint: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        timelineEvent: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        conversation: {
+          findMany: vi
+            .fn()
+            .mockResolvedValueOnce([
+              {
+                id: "conversation-source-1",
+                contactId: source.id,
+                whatsappAccountId: sharedAccountId,
+                providerChatId: "chat-source",
+              },
+            ] as unknown as Conversation[])
+            .mockResolvedValueOnce([
+              {
+                id: "conversation-target-1",
+                contactId: target.id,
+                whatsappAccountId: sharedAccountId,
+                providerChatId: "chat-target",
+              },
+            ] as unknown as Conversation[]),
+          updateMany: vi.fn(),
+        },
+        message: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      mockMergeTransaction(mockTransactionClient);
+
+      await expect(
+        service.mergeContacts({
+          workspaceId: "ws-123",
+          sourceId: source.id,
+          targetContactId: target.id,
+          userId: "user-admin",
+          role: WorkspaceRole.ADMIN,
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      expect(mockTransactionClient.conversation.updateMany).not.toHaveBeenCalled();
+      expect(mockTransactionClient.contact.update).not.toHaveBeenCalled();
+    });
+
+    it("should return 409 when source and target have OPEN deals in the same pipeline", async () => {
+      const source = buildContact({
+        id: "11111111-1111-4111-8111-111111111111",
+      });
+      const target = buildContact({
+        id: "22222222-2222-4222-8222-222222222222",
+      });
+      const sharedPipelineId = "pipeline-shared";
+
+      const mockTransactionClient = {
+        contact: {
+          findFirst: vi.fn().mockResolvedValueOnce(source).mockResolvedValueOnce(target),
+          update: vi.fn(),
+        },
+        leadEvent: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        deal: {
+          findMany: vi
+            .fn()
+            .mockResolvedValueOnce([
+              {
+                id: "deal-source-1",
+                contactId: source.id,
+                pipelineId: sharedPipelineId,
+                status: "OPEN",
+              },
+            ] as unknown as Deal[])
+            .mockResolvedValueOnce([
+              {
+                id: "deal-target-1",
+                contactId: target.id,
+                pipelineId: sharedPipelineId,
+                status: "OPEN",
+              },
+            ] as unknown as Deal[]),
+          updateMany: vi.fn(),
+        },
+        dealTouchpoint: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        timelineEvent: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        conversation: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        message: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      mockMergeTransaction(mockTransactionClient);
+
+      await expect(
+        service.mergeContacts({
+          workspaceId: "ws-123",
+          sourceId: source.id,
+          targetContactId: target.id,
+          userId: "user-admin",
+          role: WorkspaceRole.ADMIN,
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      expect(mockTransactionClient.deal.updateMany).not.toHaveBeenCalled();
+      expect(mockTransactionClient.contact.update).not.toHaveBeenCalled();
+    });
+
+    it("should roll back if a later write fails", async () => {
+      const source = buildContact({
+        id: "11111111-1111-4111-8111-111111111111",
+      });
+      const target = buildContact({
+        id: "22222222-2222-4222-8222-222222222222",
+      });
+
+      const mockTransactionClient = {
+        contact: {
+          findFirst: vi.fn().mockResolvedValueOnce(source).mockResolvedValueOnce(target),
+          update: vi.fn(),
+        },
+        leadEvent: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+        deal: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+        dealTouchpoint: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn().mockRejectedValue(new Error("simulated failure")),
+        },
+        timelineEvent: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        conversation: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+        message: {
+          findMany: vi.fn().mockResolvedValue([]),
+          updateMany: vi.fn(),
+        },
+      } as unknown as Prisma.TransactionClient;
+
+      mockMergeTransaction(mockTransactionClient);
+
+      await expect(
+        service.mergeContacts({
+          workspaceId: "ws-123",
+          sourceId: source.id,
+          targetContactId: target.id,
+          userId: "user-admin",
+          role: WorkspaceRole.ADMIN,
+        }),
+      ).rejects.toThrow("simulated failure");
+
+      expect(mockTransactionClient.contact.update).not.toHaveBeenCalled();
     });
   });
 });

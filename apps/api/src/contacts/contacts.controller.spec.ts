@@ -8,6 +8,7 @@ describe("ContactsController", () => {
     const service = {
       listContacts: vi.fn(),
       getContactById: vi.fn(),
+      mergeContacts: vi.fn(),
     } as unknown as ContactsService;
 
     return {
@@ -62,5 +63,46 @@ describe("ContactsController", () => {
       role: WorkspaceRole.MANAGER,
       contactId: "contact-1",
     });
+  });
+
+  it("uses workspace from guard for contact merge and ignores external workspaceId", async () => {
+    const { controller, service } = makeController();
+
+    await controller.mergeContact(
+      "11111111-1111-4111-8111-111111111111",
+      {
+        targetContactId: "22222222-2222-4222-8222-222222222222",
+      } as never,
+      workspace as never,
+      user as never,
+      req as never,
+    );
+
+    expect(service.mergeContacts).toHaveBeenCalledWith({
+      workspaceId: "workspace-1",
+      sourceId: "11111111-1111-4111-8111-111111111111",
+      targetContactId: "22222222-2222-4222-8222-222222222222",
+      userId: "user-1",
+      role: WorkspaceRole.MANAGER,
+    });
+  });
+
+  it("rejects merge bodies with extra fields", async () => {
+    const { controller, service } = makeController();
+
+    await expect(
+      controller.mergeContact(
+        "11111111-1111-4111-8111-111111111111",
+        {
+          targetContactId: "22222222-2222-4222-8222-222222222222",
+          workspaceId: "workspace-malicious",
+        } as never,
+        workspace as never,
+        user as never,
+        req as never,
+      ),
+    ).rejects.toThrow("O corpo deve conter apenas targetContactId");
+
+    expect(service.mergeContacts).not.toHaveBeenCalled();
   });
 });

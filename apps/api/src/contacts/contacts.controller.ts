@@ -1,12 +1,23 @@
 import { Contact, User, Workspace, WorkspaceMember, WorkspaceRole } from "@linyo/database";
-import { Controller, Get, Param, Query, Req, UseGuards } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
 import { SupabaseAuthGuard } from "../auth/supabase.guard";
 import { ActiveWorkspace } from "../workspaces/active-workspace.decorator";
 import { WorkspaceGuard } from "../workspaces/workspace.guard";
-import { ContactListResult, ContactsService } from "./contacts.service";
+import { ContactListResult, ContactsService, MergeContactsResult } from "./contacts.service";
+import { MergeContactDto } from "./dto/merge-contact.dto";
 
 interface ContactListQuery {
   search?: string;
@@ -54,6 +65,41 @@ export class ContactsController {
       role: req.membership.role,
       contactId,
     });
+  }
+
+  @Post(":sourceId/merge")
+  @Roles(WorkspaceRole.ADMIN, WorkspaceRole.MANAGER)
+  async mergeContact(
+    @Param("sourceId") sourceId: string,
+    @Body() body: MergeContactDto,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+  ): Promise<MergeContactsResult> {
+    this.ensureMergeContactBody(body);
+
+    return this.contactsService.mergeContacts({
+      workspaceId: workspace.id,
+      sourceId,
+      targetContactId: body.targetContactId,
+      userId: user.id,
+      role: req.membership.role,
+    });
+  }
+
+  private ensureMergeContactBody(body: MergeContactDto): void {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      throw new BadRequestException("Corpo da requisição inválido");
+    }
+
+    const keys = Object.keys(body as unknown as Record<string, unknown>);
+    if (keys.length !== 1 || keys[0] !== "targetContactId") {
+      throw new BadRequestException("O corpo deve conter apenas targetContactId");
+    }
+
+    if (!body.targetContactId || typeof body.targetContactId !== "string") {
+      throw new BadRequestException("targetContactId é obrigatório");
+    }
   }
 
   private parsePositiveInt(value?: string): number | undefined {

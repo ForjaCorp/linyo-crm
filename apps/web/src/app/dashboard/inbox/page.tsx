@@ -60,6 +60,7 @@ const getMessageStatusLabel = (status: Message["status"]) => {
 };
 
 const INBOX_PENDING_MESSAGE_POLL_INTERVAL_MS = 4000;
+const INBOX_LIST_POLL_INTERVAL_MS = 10000;
 
 export default function InboxPage() {
   const { apiFetch, crmUser } = useAuth();
@@ -81,14 +82,40 @@ export default function InboxPage() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
+  const conversationsRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const conversationsRefreshInFlightRef = useRef(false);
   const pendingMessagesRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingMessagesRefreshInFlightRef = useRef(false);
+  const messagesRefreshInFlightRef = useRef(false);
+  const lastSelectedConversationIdRef = useRef<string | null>(null);
+  const activeConversationIdRef = useRef<string | null>(null);
+  const conversationsRef = useRef<Conversation[]>([]);
+  const loadConversationsRef = useRef<
+    | ((options?: { silent?: boolean; selectFirst?: boolean }) => Promise<Conversation[] | null>)
+    | null
+  >(null);
+  const loadMessagesRef = useRef<
+    ((conversationId: string, options?: { silent?: boolean }) => Promise<Message[] | null>) | null
+  >(null);
+  const markAsReadRef = useRef<((conversationId: string) => Promise<void>) | null>(null);
 
   // Load conversations
   const loadConversations = useCallback(
-    async (selectFirst = false) => {
-      setIsLoadingConversations(true);
-      setConversationsError(null);
+    async (options?: { silent?: boolean; selectFirst?: boolean }) => {
+      if (conversationsRefreshInFlightRef.current) {
+        return null;
+      }
+
+      const silent = options?.silent ?? false;
+      const selectFirst = options?.selectFirst ?? false;
+
+      if (!silent) {
+        setIsLoadingConversations(true);
+        setConversationsError(null);
+      }
+
+      conversationsRefreshInFlightRef.current = true;
+
       try {
         const res = await apiFetch("/v1/conversations?pageSize=100");
         if (!res.ok) {
@@ -105,10 +132,18 @@ export default function InboxPage() {
             setActiveConversationId(openConversations[0].id);
           }
         }
+
+        return items;
       } catch (err) {
-        setConversationsError(err instanceof Error ? err.message : "Erro desconhecido");
+        if (!silent) {
+          setConversationsError(err instanceof Error ? err.message : "Erro desconhecido");
+        }
+        return null;
       } finally {
-        setIsLoadingConversations(false);
+        conversationsRefreshInFlightRef.current = false;
+        if (!silent) {
+          setIsLoadingConversations(false);
+        }
       }
     },
     [apiFetch, activeConversationId],
@@ -118,6 +153,12 @@ export default function InboxPage() {
   const loadMessages = useCallback(
     async (conversationId: string, options?: { silent?: boolean }): Promise<Message[] | null> => {
       const silent = options?.silent ?? false;
+
+      if (messagesRefreshInFlightRef.current) {
+        return null;
+      }
+
+      messagesRefreshInFlightRef.current = true;
 
       if (!silent) {
         setIsLoadingMessages(true);
@@ -139,6 +180,7 @@ export default function InboxPage() {
         }
         return null;
       } finally {
+        messagesRefreshInFlightRef.current = false;
         if (!silent) {
           setIsLoadingMessages(false);
         }
@@ -169,6 +211,12 @@ export default function InboxPage() {
     },
     [apiFetch],
   );
+
+  activeConversationIdRef.current = activeConversationId;
+  conversationsRef.current = conversations;
+  loadConversationsRef.current = loadConversations;
+  loadMessagesRef.current = loadMessages;
+  markAsReadRef.current = markAsRead;
 
   // Send outbound message
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -226,16 +274,108 @@ export default function InboxPage() {
 
   // Load messages when conversation selection changes
   useEffect(() => {
+    if (!activeConversationId) {
+      lastSelectedConversationIdRef.current = null;
+      setMessages([]);
+      return;
+    }
+
+    if (lastSelectedConversationIdRef.current === activeConversationId) {
+      return;
+    }
+
+    lastSelectedConversationIdRef.current = activeConversationId;
+
     if (activeConversationId) {
       void loadMessages(activeConversationId);
       const conversation = conversations.find((c) => c.id === activeConversationId);
       if (conversation && conversation.unreadCount > 0) {
         void markAsRead(activeConversationId);
       }
-    } else {
-      setMessages([]);
     }
   }, [activeConversationId, loadMessages, markAsRead, conversations]);
+
+  useEffect(() => {
+    if (conversationsRefreshTimeoutRef.current) {
+      clearTimeout(conversationsRefreshTimeoutRef.current);
+      conversationsRefreshTimeoutRef.current = null;
+    }
+
+    let cancelled = false;
+
+    const scheduleNextConversationsRefresh = () => {
+      conversationsRefreshTimeoutRef.current = setTimeout(async () => {
+        if (cancelled || conversationsRefreshInFlightRef.current) {
+          if (!cancelled) {
+            scheduleNextConversationsRefresh();
+          }
+          return;
+        }
+
+        const activeConversationIdCurrent = activeConversationIdRef.current;
+        const conversationsCurrent = conversationsRef.current;
+        const loadConversationsCurrent = loadConversationsRef.current;
+        const loadMessagesCurrent = loadMessagesRef.current;
+        const markAsReadCurrent = markAsReadRef.current;
+
+        if (!loadConversationsCurrent || !loadMessagesCurrent || !markAsReadCurrent) {
+          if (!cancelled) {
+            scheduleNextConversationsRefresh();
+          }
+          return;
+        }
+
+        const activeConversationBeforeRefresh = activeConversationIdCurrent
+          ? (conversationsCurrent.find(
+              (conversation) => conversation.id === activeConversationIdCurrent,
+            ) ?? null)
+          : null;
+
+        const refreshedConversations = await loadConversationsCurrent({ silent: true });
+
+        if (cancelled) {
+          return;
+        }
+
+        const updatedActiveConversation =
+          activeConversationIdCurrent && refreshedConversations
+            ? (refreshedConversations.find(
+                (conversation) => conversation.id === activeConversationIdCurrent,
+              ) ?? null)
+            : null;
+
+        const conversationChanged =
+          activeConversationBeforeRefresh &&
+          updatedActiveConversation &&
+          (activeConversationBeforeRefresh.lastMessageAt !==
+            updatedActiveConversation.lastMessageAt ||
+            activeConversationBeforeRefresh.unreadCount !== updatedActiveConversation.unreadCount ||
+            activeConversationBeforeRefresh.status !== updatedActiveConversation.status);
+
+        if (activeConversationIdCurrent && conversationChanged) {
+          await loadMessagesCurrent(activeConversationIdCurrent, { silent: true });
+
+          if (updatedActiveConversation && updatedActiveConversation.unreadCount > 0) {
+            await markAsReadCurrent(activeConversationIdCurrent);
+          }
+        }
+
+        if (!cancelled) {
+          scheduleNextConversationsRefresh();
+        }
+      }, INBOX_LIST_POLL_INTERVAL_MS);
+    };
+
+    scheduleNextConversationsRefresh();
+
+    return () => {
+      cancelled = true;
+      if (conversationsRefreshTimeoutRef.current) {
+        clearTimeout(conversationsRefreshTimeoutRef.current);
+        conversationsRefreshTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   // Scroll to bottom of message thread
   useEffect(() => {

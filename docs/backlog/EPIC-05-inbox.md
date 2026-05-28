@@ -36,7 +36,7 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Ações Operacionais de Conversa**:
   - *Marcar como lida*: Zeramento automático do contador de mensagens não lidas ao abrir a conversa.
   - *Assumir atendimento / Atribuição*: Botão simples para associar a conversa a um atendente.
-  - *Arquivar / Resolver*: Ação simplificada para mudar o status da conversa via endpoint `PATCH /v1/conversations/:id/status` (que aceita `OPEN`, `ARCHIVED` e `RESOLVED`). Nota: Se o frontend do MVP usar apenas Arquivar/Reabrir, a lógica de `RESOLVED` fica disponível no backend mas pode não ter interface de UI completa agora.
+  - *Arquivar / Reabrir*: Ação simplificada para mudar o status da conversa via endpoint `PATCH /v1/conversations/:id/status` (que aceita `OPEN`, `ARCHIVED` e `RESOLVED`). Nota: o MVP visual usa Arquivar/Reabrir; a lógica de `RESOLVED` fica disponível no backend, mas sem interface de UI completa agora.
 - **Permissões Existentes**:
   - `ADMIN` e `MANAGER` visualizam e alteram a atribuição de todas as conversas do workspace.
   - `SELLER` visualiza apenas conversas atribuídas a si mesmo ou sem responsável (fila compartilhada).
@@ -88,12 +88,12 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 | **5.3** | `5.3.1` | Composer de Resposta (Envio) | `Concluído` | Input e envio acoplado ao endpoint de outbound. Validado em E2E real. |
 | **5.3** | `5.3.2` | Renderização de Status e Retorno da API | `Concluído` | Exibição de loader, mensagem `PENDING` e polling leve até `SENT`/`FAILED`. |
 | **5.4** | `5.4.1` | Integração do reset de mensagens não lidas | `Concluído` | Chamada ao endpoint read ao selecionar conversa. |
-| **5.4** | `5.4.2` | Ação de Atribuição / Assumir Atendimento | `Pendente` | Botões de autoatribuição e delegação por gerente. |
-| **5.4** | `5.4.3` | Ação de Arquivar / Reativar Conversa | `Pendente` | Botão para arquivamento e mudança de status. |
+| **5.4** | `5.4.2` | Ação de Atribuição / Assumir Atendimento | `Concluído` | Botão "Assumir conversa" implementado e validado no Inbox. |
+| **5.4** | `5.4.3` | Ação de Arquivar / Reativar Conversa | `Concluído` | Botões "Arquivar conversa" e "Reabrir conversa" implementados e validados no Inbox. |
 | **5.4** | `5.4.4` | Estados visuais (Loading, Empty, Error) | `Concluído` | Skeleton loaders e tratamento de falhas. |
 | **5.4A** | `5.4A.1` | Conexão visual do WhatsApp | `Concluído` | UI para listar, criar, ver QR Code e checar status da conta. Validado com QR real, webhook automático e persistência após reload/restart. |
 | **5.5** | `5.5.1` | Execução de Quality Checks | `Pendente` | Rodar os checks finais do épico antes de fechar a entrega. |
-| **5.5** | `5.5.2` | Validação Manual de Fluxo Ponta a Ponta | `Pendente final` | Inbound, outbound, `fromMe`, conexão WhatsApp e polling já foram validados; falta fechar o épico após resolver as pendências restantes. |
+| **5.5** | `5.5.2` | Validação Manual de Fluxo Ponta a Ponta | `Pendente final` | Inbound, outbound, `fromMe`, conexão WhatsApp e polling leve da Inbox já foram validados; falta fechar o épico após resolver as pendências restantes. |
 
 ---
 
@@ -116,7 +116,7 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Thread do Chat**: Renderizar o histórico paginado de mensagens ao clicar em uma conversa. Mensagens recebidas alinhadas à esquerda; mensagens enviadas à direita com micro-indicador de status (`PENDING`, `SENT`, `FAILED`).
 - **Painel Lateral**: Exibir Nome, E-mail e Telefone normalizado do contato.
 - **Atualização leve do Inbox**: Enquanto a conversa ativa tiver mensagens outbound `PENDING`, a UI faz refetch silencioso da thread em intervalos curtos. Sem WebSocket/SSE nesta fase.
-- **Validação já comprovada em E2E local**: Conexão WhatsApp, inbound real, outbound real e polling de status já foram testados com sucesso. O épico ainda não está fechado porque ainda faltam ações operacionais da conversa e a validação final do fluxo ponta a ponta.
+- **Validação já comprovada em E2E local**: Conexão WhatsApp, inbound real, outbound real, mensagens `fromMe`, polling de status e polling leve da Inbox já foram testados com sucesso. O épico ainda não está fechado porque ainda faltam quality checks finais e a validação manual final do fluxo ponta a ponta.
 
 ### Fase 5.3: Composer de Resposta
 - **MessageComposer**: Input básico acoplado ao endpoint `POST /v1/conversations/:conversationId/messages`.
@@ -125,7 +125,7 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 ### Fase 5.4: UX Mínima e Ações
 - **Zerar Não Lidas**: Disparar automaticamente o `PATCH /v1/conversations/:id/read` no momento em que a conversa ativa for aberta.
 - **Atribuição**: Exibir botão "Assumir Conversa" no topo do chat caso a conversa esteja sem responsável. Para gerentes, exibir select simples com membros do workspace para delegação.
-- **Arquivamento**: Adicionar botão no cabeçalho do chat para arquivar a conversa.
+- **Arquivamento/Reabertura**: Adicionar botões no cabeçalho do chat para arquivar e reabrir a conversa conforme o status atual.
 - **Feedback Estético**: Skeleton loaders elegantes durante o carregamento de conversas e mensagens.
 
 ### Fase 5.4A: Conexão visual do WhatsApp
@@ -177,7 +177,7 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
    - Logar como Seller B e verificar que a conversa sumiu da fila.
    - Tentar acessar a conversa por ID com Seller B e receber erro de negação.
 4. **Outbound**: Enviar mensagem, ver o estado `PENDING` temporário, e conferir transição para `SENT` ou `FAILED` no banco de dados.
-5. **Inbox Polling**: Enviar mensagem outbound, manter a conversa ativa aberta e confirmar que a ampulheta vira check sem clicar em refresh.
+5. **Inbox Polling**: Enviar mensagem outbound ou receber inbound, manter a conversa ativa aberta e confirmar que a thread atualiza sem clicar em refresh.
 
 ---
 
@@ -187,15 +187,11 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Risco de Disparo Tardio**: Atrasos na fila BullMQ. O frontend trata mensagens que permanecem em `PENDING` com polling leve, sem travar a interface.
 - **Risco de Acesso ao Webhook**: `EVOLUTION_WEBHOOK_URL` precisa ser acessível pela Evolution; em WSL/local pode depender do IP da interface WSL ou de tunnel.
 - **Risco de Duplicatas Antigas**: A regra BR evita novas duplicatas, mas contatos já duplicados exigem fluxo separado de merge assistido.
-- **Risco de Fechamento Prematuro**: O épico ainda depende de assumir atendimento, arquivar/reabrir conversa, resolver duplicatas antigas e rodar a validação final.
+- **Risco de Fechamento Prematuro**: O épico ainda depende de resolver duplicatas antigas e rodar a validação final.
 - **Adiamento de Recursos**: Mídias, WebSockets e vínculos diretos com cards comerciais ficam explicitamente adiados para os próximos épicos pós-validação operacional inicial.
 
 ## 10. Pendências restantes para fechar o MVP
 
-- **Assumir conversa**:
-  - Finalizar a ação operacional de autoatribuição no Inbox.
-- **Arquivar/reabrir conversa**:
-  - Finalizar a ação operacional de mudança de estado da conversa no Inbox.
 - **Desconectar WhatsApp / remover sessão conectada**:
   - Implementado no backend e na UI.
   - Permite trocar o número conectado e resetar sessão para testes/revalidação local sem mexer manualmente no banco ou no Docker.

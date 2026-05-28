@@ -45,6 +45,14 @@ export class WhatsappAccountsService {
 
     const result = await this.whatsappProvider.getConnectionStatus(account.evolutionInstanceId);
 
+    const shouldPreserveConnectedState =
+      account.status === "CONNECTED" &&
+      (result.status === "DISCONNECTED" || result.status === "CONNECTING");
+
+    if (shouldPreserveConnectedState) {
+      return account;
+    }
+
     if (result.status !== account.status) {
       return prisma.whatsAppAccount.update({
         where: { id: account.id },

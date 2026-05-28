@@ -35,7 +35,7 @@ vi.mock("@linyo/database", () => ({
     },
   },
   prisma: {
-    whatsAppAccount: { findFirst: vi.fn() },
+    whatsAppAccount: { findFirst: vi.fn(), update: vi.fn() },
     $transaction: vi.fn((cb) => cb(prisma)),
     pipelineStage: { findFirst: vi.fn() },
     conversation: { update: vi.fn() },
@@ -54,12 +54,14 @@ describe("WebhooksService", () => {
     findByProviderId: ReturnType<typeof vi.fn>;
     createInboundMessage: ReturnType<typeof vi.fn>;
   };
+  let whatsappAccountUpdateMock: ReturnType<typeof vi.fn>;
   let leadEventsServiceMock: { createEvent: ReturnType<typeof vi.fn> };
   let dealsServiceMock: { createOrTouchOpenDeal: ReturnType<typeof vi.fn> };
   let timelineServiceMock: { createEvent: ReturnType<typeof vi.fn> };
   let commWorkspaceMock: { initializeWorkspace: ReturnType<typeof vi.fn> };
 
   const validParsed: ParsedInboundMessage = {
+    event: "messages.upsert",
     instance: "inst-1",
     providerMessageId: "msg-1",
     phone: "5511999999999",
@@ -81,6 +83,14 @@ describe("WebhooksService", () => {
     occurredAt: new Date("2026-05-27T10:05:00Z"),
   };
 
+  const connectionUpdateParsed = {
+    event: "connection.update" as const,
+    instance: "inst-1",
+    state: "open",
+    statusReason: 200,
+    rawPayload: { event: "connection.update" },
+  };
+
   beforeEach(async () => {
     contactsServiceMock = { createOrUpdateContact: vi.fn() };
     conversationsServiceMock = {
@@ -92,6 +102,7 @@ describe("WebhooksService", () => {
       findByProviderId: vi.fn(),
       createInboundMessage: vi.fn(),
     };
+    whatsappAccountUpdateMock = vi.mocked(prisma.whatsAppAccount.update);
     leadEventsServiceMock = { createEvent: vi.fn() };
     dealsServiceMock = { createOrTouchOpenDeal: vi.fn() };
     timelineServiceMock = { createEvent: vi.fn() };
@@ -237,6 +248,97 @@ describe("WebhooksService", () => {
     expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
     expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
     expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
+  });
+
+  it("should update whatsapp account status when receiving connection updates", async () => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+      evolutionInstanceId: "inst-1",
+      status: "DISCONNECTED",
+    } as unknown as WhatsAppAccount);
+    whatsappAccountUpdateMock.mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+      evolutionInstanceId: "inst-1",
+      status: "CONNECTED",
+    } as unknown as WhatsAppAccount);
+
+    await service.handleConnectionUpdate(connectionUpdateParsed);
+
+    expect(prisma.whatsAppAccount.update).toHaveBeenCalledWith({
+      where: { id: "acc-1" },
+      data: { status: "CONNECTED" },
+    });
+    expect(contactsServiceMock.createOrUpdateContact).not.toHaveBeenCalled();
+    expect(messagesServiceMock.createInboundMessage).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["connecting", "CONNECTING"],
+    ["close", "DISCONNECTED"],
+    ["refused", "ERROR"],
+  ] as const)("should map connection update state %s to %s", async (state, expectedStatus) => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+      evolutionInstanceId: "inst-1",
+      status: state === "close" ? "CONNECTED" : "DISCONNECTED",
+    } as unknown as WhatsAppAccount);
+    whatsappAccountUpdateMock.mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+      evolutionInstanceId: "inst-1",
+      status: expectedStatus,
+    } as unknown as WhatsAppAccount);
+
+    await service.handleConnectionUpdate({
+      ...connectionUpdateParsed,
+      state,
+    });
+
+    expect(prisma.whatsAppAccount.update).toHaveBeenCalledWith({
+      where: { id: "acc-1" },
+      data: { status: expectedStatus },
+    });
+  });
+
+  it("should fallback to ERROR when connection state is unknown but statusReason exists", async () => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+      evolutionInstanceId: "inst-1",
+      status: "DISCONNECTED",
+    } as unknown as WhatsAppAccount);
+    whatsappAccountUpdateMock.mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+      evolutionInstanceId: "inst-1",
+      status: "ERROR",
+    } as unknown as WhatsAppAccount);
+
+    await service.handleConnectionUpdate({
+      ...connectionUpdateParsed,
+      state: "unexpected-state",
+      statusReason: 401,
+    });
+
+    expect(prisma.whatsAppAccount.update).toHaveBeenCalledWith({
+      where: { id: "acc-1" },
+      data: { status: "ERROR" },
+    });
+  });
+
+  it("should ignore connection updates when the account cannot be found", async () => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce(null);
+
+    await service.handleConnectionUpdate(connectionUpdateParsed);
+
+    expect(prisma.whatsAppAccount.update).not.toHaveBeenCalled();
+    expect(contactsServiceMock.createOrUpdateContact).not.toHaveBeenCalled();
+    expect(messagesServiceMock.createInboundMessage).not.toHaveBeenCalled();
     expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 

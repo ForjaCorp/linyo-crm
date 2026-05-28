@@ -34,7 +34,11 @@ export class WebhooksController {
     const parsed = parseEvolutionPayload(payload);
 
     if (parsed) {
-      await this.webhooksService.handleInboundMessage(parsed);
+      if (parsed.event === "messages.upsert") {
+        await this.webhooksService.handleInboundMessage(parsed);
+      } else if (parsed.event === "connection.update") {
+        await this.webhooksService.handleConnectionUpdate(parsed);
+      }
     }
 
     return { success: true };

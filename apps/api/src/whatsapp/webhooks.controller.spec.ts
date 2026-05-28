@@ -8,11 +8,15 @@ import { WebhooksService } from "./webhooks.service";
 
 describe("WebhooksController", () => {
   let controller: WebhooksController;
-  let serviceMock: { handleInboundMessage: ReturnType<typeof vi.fn> };
+  let serviceMock: {
+    handleInboundMessage: ReturnType<typeof vi.fn>;
+    handleConnectionUpdate: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     serviceMock = {
       handleInboundMessage: vi.fn(),
+      handleConnectionUpdate: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -43,6 +47,41 @@ describe("WebhooksController", () => {
 
     expect(result).toEqual({ success: true });
     expect(serviceMock.handleInboundMessage).toHaveBeenCalled();
+  });
+
+  it("should route connection update payloads to the connection handler", async () => {
+    const payload = {
+      event: "connection.update",
+      instance: "inst-1",
+      data: {
+        instance: "inst-1",
+        state: "open",
+      },
+    };
+
+    const req = { headers: {} } as unknown as Request;
+
+    const result = await controller.handleWebhook(req, payload);
+
+    expect(result).toEqual({ success: true });
+    expect(serviceMock.handleConnectionUpdate).toHaveBeenCalled();
+    expect(serviceMock.handleInboundMessage).not.toHaveBeenCalled();
+  });
+
+  it("should ignore unsupported events and still return success", async () => {
+    const payload = {
+      event: "presence.update",
+      instance: "inst-1",
+      data: {},
+    };
+
+    const req = { headers: {} } as unknown as Request;
+
+    const result = await controller.handleWebhook(req, payload);
+
+    expect(result).toEqual({ success: true });
+    expect(serviceMock.handleInboundMessage).not.toHaveBeenCalled();
+    expect(serviceMock.handleConnectionUpdate).not.toHaveBeenCalled();
   });
 
   it("should enforce webhook secret if configured", async () => {

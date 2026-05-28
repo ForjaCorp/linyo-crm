@@ -1,4 +1,4 @@
-import { Prisma, prisma } from "@linyo/database";
+import { Prisma, type WhatsAppAccount, prisma } from "@linyo/database";
 import { Injectable, Logger } from "@nestjs/common";
 import { ContactsService } from "../contacts/contacts.service";
 import { ConversationsService } from "../conversations/conversations.service";
@@ -7,7 +7,7 @@ import { LeadEventsService } from "../lead-events/lead-events.service";
 import { MessagesService } from "../messages/messages.service";
 import { TimelineService } from "../timeline/timeline.service";
 import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
-import type { ParsedInboundMessage } from "./dto/evolution-webhook.dto";
+import type { ParsedConnectionUpdate, ParsedInboundMessage } from "./dto/evolution-webhook.dto";
 
 @Injectable()
 export class WebhooksService {
@@ -29,6 +29,43 @@ export class WebhooksService {
     }
 
     return parsed.pushName || parsed.phone;
+  }
+
+  private mapConnectionStatus(state: string, statusReason?: number): WhatsAppAccount["status"] {
+    switch (state) {
+      case "open":
+        return "CONNECTED";
+      case "connecting":
+        return "CONNECTING";
+      case "close":
+        return "DISCONNECTED";
+      case "refused":
+        return "ERROR";
+      default:
+        return typeof statusReason === "number" && statusReason >= 400 ? "ERROR" : "DISCONNECTED";
+    }
+  }
+
+  async handleConnectionUpdate(parsed: ParsedConnectionUpdate): Promise<void> {
+    const account = await prisma.whatsAppAccount.findFirst({
+      where: { evolutionInstanceId: parsed.instance, provider: "EVOLUTION" },
+    });
+
+    if (!account) {
+      this.logger.warn(`WhatsApp account not found for instance ${parsed.instance}`);
+      return;
+    }
+
+    const nextStatus = this.mapConnectionStatus(parsed.state, parsed.statusReason);
+
+    if (account.status === nextStatus) {
+      return;
+    }
+
+    await prisma.whatsAppAccount.update({
+      where: { id: account.id },
+      data: { status: nextStatus },
+    });
   }
 
   async handleInboundMessage(parsed: ParsedInboundMessage): Promise<void> {

@@ -8,6 +8,7 @@ export interface EvolutionWebhookPayload {
 }
 
 export interface ParsedInboundMessage {
+  event: "messages.upsert";
   instance: string;
   providerMessageId: string;
   phone: string;
@@ -20,21 +21,44 @@ export interface ParsedInboundMessage {
   pushName?: string;
 }
 
-export function parseEvolutionPayload(payload: unknown): ParsedInboundMessage | null {
+export interface ParsedConnectionUpdate {
+  event: "connection.update";
+  instance: string;
+  state: string;
+  statusReason?: number;
+  profileName?: string;
+  profilePictureUrl?: string | null;
+  wuid?: string;
+  rawPayload: Record<string, unknown>;
+}
+
+export type ParsedEvolutionEvent = ParsedInboundMessage | ParsedConnectionUpdate;
+
+export function parseEvolutionPayload(payload: unknown): ParsedEvolutionEvent | null {
   if (!payload || typeof payload !== "object") {
     throw new BadRequestException("Invalid payload structure");
   }
 
   const payloadObj = payload as Record<string, unknown>;
 
+  const event = payloadObj.event;
+  if (event !== "messages.upsert" && event !== "connection.update") {
+    return null; // Ignore other events for now
+  }
+
+  if (event === "messages.upsert") {
+    return parseMessagesUpsertPayload(payloadObj);
+  }
+
+  return parseConnectionUpdatePayload(payloadObj);
+}
+
+function parseMessagesUpsertPayload(
+  payloadObj: Record<string, unknown>,
+): ParsedInboundMessage | null {
   const instance = payloadObj.instance;
   if (typeof instance !== "string" || !instance) {
     throw new BadRequestException("Missing instance ID in payload");
-  }
-
-  // Handle messages-upsert event (typically used for inbound messages)
-  if (payloadObj.event !== "messages.upsert") {
-    return null; // Ignore other events for now
   }
 
   const data = payloadObj.data as Record<string, unknown>;
@@ -91,6 +115,7 @@ export function parseEvolutionPayload(payload: unknown): ParsedInboundMessage | 
   const phone = remoteJid.split("@")[0];
 
   return {
+    event: "messages.upsert",
     instance,
     providerMessageId,
     phone,
@@ -102,6 +127,70 @@ export function parseEvolutionPayload(payload: unknown): ParsedInboundMessage | 
     rawPayload: payloadObj,
     pushName,
   };
+}
+
+function parseConnectionUpdatePayload(payloadObj: Record<string, unknown>): ParsedConnectionUpdate {
+  const instance = resolveConnectionInstance(payloadObj);
+  if (!instance) {
+    throw new BadRequestException("Missing instance ID in payload");
+  }
+
+  const data = payloadObj.data as Record<string, unknown> | undefined;
+  if (!data || typeof data !== "object") {
+    throw new BadRequestException("Missing connection update data");
+  }
+
+  const state = data.state;
+  if (typeof state !== "string" || !state) {
+    throw new BadRequestException("Missing connection state in payload");
+  }
+
+  const statusReason = normalizeStatusReason(data.statusReason);
+  const profileName = typeof data.profileName === "string" ? data.profileName : undefined;
+  const profilePictureUrl =
+    typeof data.profilePictureUrl === "string" ? data.profilePictureUrl : null;
+  const wuid = typeof data.wuid === "string" ? data.wuid : undefined;
+
+  return {
+    event: "connection.update",
+    instance,
+    state,
+    statusReason,
+    profileName,
+    profilePictureUrl,
+    wuid,
+    rawPayload: payloadObj,
+  };
+}
+
+function resolveConnectionInstance(payloadObj: Record<string, unknown>): string | null {
+  const topLevelInstance = payloadObj.instance;
+  if (typeof topLevelInstance === "string" && topLevelInstance) {
+    return topLevelInstance;
+  }
+
+  const data = payloadObj.data as Record<string, unknown> | undefined;
+  const nestedInstance = data?.instance;
+  if (typeof nestedInstance === "string" && nestedInstance) {
+    return nestedInstance;
+  }
+
+  return null;
+}
+
+function normalizeStatusReason(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return undefined;
 }
 
 function mapMessageType(type: string): MessageType {

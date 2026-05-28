@@ -8,6 +8,16 @@ import {
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { type Job, Worker } from "bullmq";
 
+type WhatsAppOutboundProcessResult =
+  | "SENT"
+  | "FAILED_NOT_CONNECTED"
+  | "FAILED_MISSING_DESTINATION"
+  | "FAILED_EMPTY_CONTENT"
+  | "FAILED_PROVIDER_ERROR"
+  | "FAILED_MISSING_CONTEXT"
+  | "IGNORED_ALREADY_SENT"
+  | "IGNORED_NOT_FOUND";
+
 function resolveRedisUrl(): string {
   const redisUrl = process.env.REDIS_URL;
   if (!redisUrl) {
@@ -32,8 +42,8 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
       },
     );
 
-    this.worker.on("completed", (job) => {
-      this.logger.log(`Processed outbound WhatsApp job ${job.id}`);
+    this.worker.on("completed", (job, result: WhatsAppOutboundProcessResult) => {
+      this.logger.log(`Processed outbound WhatsApp job ${job.id}: ${result}`);
     });
 
     this.worker.on("failed", (job, error) => {
@@ -54,7 +64,7 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
   async processJob(
     data: WhatsAppOutboundJobData,
     job?: Pick<Job<WhatsAppOutboundJobData>, "attemptsMade" | "opts">,
-  ): Promise<void> {
+  ): Promise<WhatsAppOutboundProcessResult> {
     const message = await prisma.message.findFirst({
       where: { id: data.messageId, workspaceId: data.workspaceId },
       include: {
@@ -69,7 +79,7 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
     });
 
     if (!message || message.status !== "PENDING" || message.direction !== "OUTBOUND") {
-      return;
+      return message ? "IGNORED_ALREADY_SENT" : "IGNORED_NOT_FOUND";
     }
 
     if (!message.conversation || !message.whatsappAccount) {
@@ -80,18 +90,37 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
           failureReason: "Conversation ou WhatsApp account não encontrados para envio",
         },
       });
-      return;
+      return "FAILED_MISSING_CONTEXT";
     }
 
     if (message.whatsappAccount.status !== "CONNECTED") {
-      await prisma.message.update({
-        where: { id: message.id },
-        data: {
-          status: "FAILED",
-          failureReason: "Não foi possível enviar. O WhatsApp está desconectado.",
-        },
-      });
-      return;
+      const liveStatus = await this.whatsappProvider.getConnectionStatus(
+        message.whatsappAccount.evolutionInstanceId,
+      );
+
+      if (liveStatus.status === "CONNECTED") {
+        await prisma.whatsAppAccount.update({
+          where: { id: message.whatsappAccount.id },
+          data: { status: "CONNECTED" },
+        });
+      } else {
+        await prisma.whatsAppAccount.update({
+          where: { id: message.whatsappAccount.id },
+          data: { status: liveStatus.status },
+        });
+
+        await prisma.message.update({
+          where: { id: message.id },
+          data: {
+            status: "FAILED",
+            failureReason:
+              liveStatus.status === "CONNECTING"
+                ? "Não foi possível enviar. O WhatsApp ainda está conectando."
+                : "Não foi possível enviar. O WhatsApp está desconectado.",
+          },
+        });
+        return "FAILED_NOT_CONNECTED";
+      }
     }
 
     if (!message.content?.trim()) {
@@ -102,7 +131,7 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
           failureReason: "Mensagem sem conteúdo para envio",
         },
       });
-      return;
+      return "FAILED_EMPTY_CONTENT";
     }
 
     const destination = message.conversation.providerChatId || "";
@@ -115,7 +144,7 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
           failureReason: "Destino do WhatsApp não encontrado",
         },
       });
-      return;
+      return "FAILED_MISSING_DESTINATION";
     }
 
     try {
@@ -134,6 +163,7 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
           failureReason: null,
         },
       });
+      return "SENT";
     } catch (error) {
       const attempts = job?.opts.attempts ?? 1;
       const isLastAttempt = (job?.attemptsMade ?? 0) >= attempts - 1;
@@ -152,7 +182,15 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
         },
       });
 
-      throw error;
+      if (/connection closed|not connected|disconnected/i.test(failureReason)) {
+        await prisma.whatsAppAccount.update({
+          where: { id: message.whatsappAccount.id },
+          data: { status: "DISCONNECTED" },
+        });
+        return "FAILED_NOT_CONNECTED";
+      }
+
+      return "FAILED_PROVIDER_ERROR";
     }
   }
 }

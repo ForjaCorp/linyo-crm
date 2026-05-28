@@ -8,6 +8,12 @@ import { CreateWhatsAppAccountDto } from "./dto/create-whatsapp-account.dto";
 export class WhatsappAccountsService {
   constructor(@Inject(WHATSAPP_PROVIDER) private readonly whatsappProvider: WhatsAppProvider) {}
 
+  private isIdempotentDisconnectError(error: unknown): boolean {
+    const message = error instanceof Error ? error.message : String(error);
+
+    return /not connected|connection closed|instance does not exist|404/i.test(message);
+  }
+
   async listAccounts(workspaceId: string) {
     return prisma.whatsAppAccount.findMany({
       where: { workspaceId },
@@ -45,12 +51,14 @@ export class WhatsappAccountsService {
 
     const result = await this.whatsappProvider.getConnectionStatus(account.evolutionInstanceId);
 
-    const shouldPreserveConnectedState =
-      account.status === "CONNECTED" &&
-      (result.status === "DISCONNECTED" || result.status === "CONNECTING");
-
-    if (shouldPreserveConnectedState) {
+    if (account.status === "DISCONNECTED" && result.status !== "ERROR") {
       return account;
+    }
+
+    if (account.status === "CONNECTED" && result.status !== "ERROR") {
+      if (result.status === "CONNECTING" || result.status === "DISCONNECTED") {
+        return account;
+      }
     }
 
     if (result.status !== account.status) {
@@ -72,7 +80,27 @@ export class WhatsappAccountsService {
       throw new NotFoundException("WhatsApp account not found in this workspace");
     }
 
-    return this.whatsappProvider.getQRCode(account.evolutionInstanceId);
+    const shouldMarkConnecting = account.status !== "CONNECTED";
+
+    if (shouldMarkConnecting) {
+      await prisma.whatsAppAccount.update({
+        where: { id: account.id },
+        data: { status: "CONNECTING" },
+      });
+    }
+
+    try {
+      return await this.whatsappProvider.getQRCode(account.evolutionInstanceId);
+    } catch (error) {
+      if (shouldMarkConnecting) {
+        await prisma.whatsAppAccount.update({
+          where: { id: account.id },
+          data: { status: "DISCONNECTED" },
+        });
+      }
+
+      throw error;
+    }
   }
 
   async disconnectAccount(workspaceId: string, accountId: string) {
@@ -88,7 +116,13 @@ export class WhatsappAccountsService {
       return account;
     }
 
-    await this.whatsappProvider.disconnectInstance(account.evolutionInstanceId);
+    try {
+      await this.whatsappProvider.disconnectInstance(account.evolutionInstanceId);
+    } catch (error) {
+      if (!this.isIdempotentDisconnectError(error)) {
+        throw error;
+      }
+    }
 
     return prisma.whatsAppAccount.update({
       where: { id: account.id },

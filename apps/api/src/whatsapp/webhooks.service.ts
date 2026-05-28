@@ -46,6 +46,27 @@ export class WebhooksService {
     }
   }
 
+  private async syncAccountStatusFromInboundMessage(account: WhatsAppAccount): Promise<void> {
+    if (account.status === "CONNECTED") {
+      return;
+    }
+
+    try {
+      await prisma.whatsAppAccount.update({
+        where: { id: account.id },
+        data: { status: "CONNECTED" },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Failed to promote WhatsApp account ${account.id} to CONNECTED from inbound webhook`,
+      );
+
+      if (error instanceof Error) {
+        this.logger.debug(error.message);
+      }
+    }
+  }
+
   async handleConnectionUpdate(parsed: ParsedConnectionUpdate): Promise<void> {
     const account = await prisma.whatsAppAccount.findFirst({
       where: { evolutionInstanceId: parsed.instance, provider: "EVOLUTION" },
@@ -83,6 +104,8 @@ export class WebhooksService {
     const workspaceId = account.workspaceId;
 
     try {
+      await this.syncAccountStatusFromInboundMessage(account);
+
       // 1. Idempotência por findFirst (pre-flight before creating anything)
       const existingMessage = await this.messagesService.findByProviderId(
         account.id,

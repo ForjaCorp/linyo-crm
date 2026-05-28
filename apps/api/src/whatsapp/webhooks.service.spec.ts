@@ -129,6 +129,7 @@ describe("WebhooksService", () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
+      status: "CONNECTED",
     } as unknown as WhatsAppAccount);
 
     // Pre-flight: message does not exist
@@ -208,6 +209,7 @@ describe("WebhooksService", () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
+      status: "CONNECTED",
     } as unknown as WhatsAppAccount);
 
     messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
@@ -342,6 +344,72 @@ describe("WebhooksService", () => {
     expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 
+  it("should promote a stale DISCONNECTED account to CONNECTED when a valid inbound message arrives", async () => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+      status: "DISCONNECTED",
+    } as unknown as WhatsAppAccount);
+    vi.mocked(prisma.whatsAppAccount.update).mockResolvedValueOnce({
+      id: "acc-1",
+      status: "CONNECTED",
+    } as unknown as WhatsAppAccount);
+
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
+    contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({
+      id: "cont-1",
+      name: "User Name",
+    });
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" } as Conversation,
+      created: false,
+    });
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "msg-1-db" } as Message,
+      created: true,
+    });
+
+    await service.handleInboundMessage(validParsed);
+
+    expect(prisma.whatsAppAccount.update).toHaveBeenCalledWith({
+      where: { id: "acc-1" },
+      data: { status: "CONNECTED" },
+    });
+    expect(messagesServiceMock.createInboundMessage).toHaveBeenCalled();
+    expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
+      "conv-1",
+      validParsed.occurredAt,
+      prisma,
+    );
+  });
+
+  it("should not update a CONNECTED account when a valid inbound message arrives", async () => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+      status: "CONNECTED",
+    } as unknown as WhatsAppAccount);
+
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
+    contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({
+      id: "cont-1",
+      name: "User Name",
+    });
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" } as Conversation,
+      created: false,
+    });
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "msg-1-db" } as Message,
+      created: true,
+    });
+
+    await service.handleInboundMessage(validParsed);
+
+    expect(prisma.whatsAppAccount.update).not.toHaveBeenCalled();
+    expect(messagesServiceMock.createInboundMessage).toHaveBeenCalled();
+  });
+
   it("should use the phone as fallback name when inbound message has no pushName", async () => {
     const parsedWithoutPushName: ParsedInboundMessage = {
       ...validParsed,
@@ -351,6 +419,7 @@ describe("WebhooksService", () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
+      status: "CONNECTED",
     } as unknown as WhatsAppAccount);
 
     messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
@@ -385,6 +454,7 @@ describe("WebhooksService", () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
+      status: "CONNECTED",
     } as unknown as WhatsAppAccount);
 
     messagesServiceMock.findByProviderId.mockResolvedValueOnce({ id: "existing" } as Message);
@@ -405,6 +475,7 @@ describe("WebhooksService", () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
+      status: "CONNECTED",
     } as unknown as WhatsAppAccount);
 
     messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
@@ -437,6 +508,7 @@ describe("WebhooksService", () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
+      status: "CONNECTED",
     } as unknown as WhatsAppAccount);
 
     messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
@@ -467,6 +539,7 @@ describe("WebhooksService", () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
+      status: "CONNECTED",
     } as unknown as WhatsAppAccount);
 
     messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
@@ -493,6 +566,7 @@ describe("WebhooksService", () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
+      status: "CONNECTED",
     } as unknown as WhatsAppAccount);
 
     messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
@@ -520,6 +594,8 @@ describe("WebhooksService", () => {
   it("should skip if message already exists (idempotency by findByProviderId) and do nothing", async () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
+      workspaceId: "ws-1",
+      status: "CONNECTED",
     } as unknown as WhatsAppAccount);
 
     // Pre-flight finds existing message

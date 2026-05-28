@@ -77,6 +77,10 @@ export default function InboxPage() {
   const [isMarkingRead, setIsMarkingRead] = useState(false);
   const [assumingConversationId, setAssumingConversationId] = useState<string | null>(null);
   const [assumeConversationError, setAssumeConversationError] = useState<string | null>(null);
+  const [statusUpdatingConversationId, setStatusUpdatingConversationId] = useState<string | null>(
+    null,
+  );
+  const [statusUpdateError, setStatusUpdateError] = useState<string | null>(null);
 
   const [newMessageText, setNewMessageText] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -269,6 +273,36 @@ export default function InboxPage() {
     [apiFetch, crmUser],
   );
 
+  // Update conversation status
+  const updateConversationStatus = useCallback(
+    async (conversationId: string, status: "OPEN" | "ARCHIVED") => {
+      setStatusUpdatingConversationId(conversationId);
+      setStatusUpdateError(null);
+
+      try {
+        const res = await apiFetch(`/v1/conversations/${conversationId}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        });
+
+        if (!res.ok) {
+          throw new Error("Não foi possível atualizar o status desta conversa.");
+        }
+
+        setConversations((prev) =>
+          prev.map((conversation) =>
+            conversation.id === conversationId ? { ...conversation, status } : conversation,
+          ),
+        );
+      } catch {
+        setStatusUpdateError("Não foi possível atualizar o status desta conversa.");
+      } finally {
+        setStatusUpdatingConversationId(null);
+      }
+    },
+    [apiFetch],
+  );
+
   activeConversationIdRef.current = activeConversationId;
   conversationsRef.current = conversations;
   loadConversationsRef.current = loadConversations;
@@ -355,10 +389,12 @@ export default function InboxPage() {
   useEffect(() => {
     if (activeConversationId) {
       setAssumeConversationError(null);
+      setStatusUpdateError(null);
       return;
     }
 
     setAssumeConversationError(null);
+    setStatusUpdateError(null);
   }, [activeConversationId]);
 
   useEffect(() => {
@@ -919,21 +955,66 @@ export default function InboxPage() {
                 <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
                   Status da conversa
                 </span>
-                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 flex items-center justify-between">
-                  <span className="font-semibold text-slate-200">
-                    {getConversationStatusLabel(activeConversation.status)}
-                  </span>
-                  <span
-                    className={`inline-block h-2 w-2 rounded-full ${
-                      activeConversation.status === "OPEN"
-                        ? "bg-emerald-500"
-                        : activeConversation.status === "RESOLVED"
-                          ? "bg-indigo-500"
-                          : "bg-slate-500"
-                    }`}
-                  />
+                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-semibold text-slate-200">
+                      {getConversationStatusLabel(activeConversation.status)}
+                    </span>
+                    <span
+                      className={`inline-block h-2 w-2 rounded-full ${
+                        activeConversation.status === "OPEN"
+                          ? "bg-emerald-500"
+                          : activeConversation.status === "RESOLVED"
+                            ? "bg-indigo-500"
+                            : "bg-slate-500"
+                      }`}
+                    />
+                  </div>
+                  <div className="mt-3">
+                    {activeConversation.status === "ARCHIVED" ? (
+                      <button
+                        type="button"
+                        onClick={() => void updateConversationStatus(activeConversation.id, "OPEN")}
+                        disabled={statusUpdatingConversationId === activeConversation.id}
+                        className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {statusUpdatingConversationId === activeConversation.id ? (
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-200 border-t-transparent" />
+                            Reabrindo...
+                          </span>
+                        ) : (
+                          "Reabrir conversa"
+                        )}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void updateConversationStatus(activeConversation.id, "ARCHIVED")
+                        }
+                        disabled={statusUpdatingConversationId === activeConversation.id}
+                        className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {statusUpdatingConversationId === activeConversation.id ? (
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-200 border-t-transparent" />
+                            Arquivando...
+                          </span>
+                        ) : (
+                          "Arquivar conversa"
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
+
+              {statusUpdateError && (
+                <div className="rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">
+                  {statusUpdateError}
+                </div>
+              )}
             </div>
 
             {/* Active Workspace Label */}

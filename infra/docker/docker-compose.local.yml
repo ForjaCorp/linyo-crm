@@ -40,8 +40,10 @@ services:
       CACHE_REDIS_ENABLED: "true"
       CACHE_REDIS_URI: "redis://redis:6379"
       
-      # Database connection (SQLite/Memory is perfect for lightweight dev setup)
-      DATABASE_ENABLED: "false"
+      # Database connection
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: "postgresql"
+      DATABASE_CONNECTION_URI: "postgresql://postgres:postgres@postgres:5432/evolution?schema=public"
     ports:
       - "8080:8080"
     depends_on:

@@ -312,7 +312,7 @@ E-mail pode se repetir.
 
 Em inbound WhatsApp do Brasil, o sistema deve considerar variações com e sem o nono dígito antes de criar um novo contato.
 
-Essa regra evita duplicatas novas, mas não faz merge automático de duplicatas já existentes. Quando houver dois contatos candidatos, a operação deve ser conservadora e o merge deve ser tratado por fluxo/script posterior.
+Essa regra evita duplicatas novas. Duplicatas antigas não são fundidas automaticamente: o merge precisa ser explícito, assistido e restrito a ADMIN/MANAGER.
 
 Se um e-mail repetido for detectado, o sistema pode exibir alerta, mas não deve bloquear por padrão.
 
@@ -339,6 +339,29 @@ Se o campo existente já tiver valor, manter.
 ```
 
 Exceções podem existir futuramente por configuração do workspace.
+
+### 6.5 Merge assistido de contatos duplicados
+
+Contatos já duplicados podem ser consolidados por uma ação explícita de merge assistido.
+
+Regras do MVP:
+
+```txt
+somente ADMIN e MANAGER podem mesclar contatos
+merge é transacional e assistido, nunca automático
+contato perdedor é soft-deleted
+histórico operacional é preservado
+casos ambíguos retornam erro 409
+```
+
+Conflitos reais que bloqueiam o merge no v1:
+
+```txt
+conversa duplicada na mesma conta WhatsApp
+deal OPEN no mesmo pipeline
+```
+
+Em caso de conflito, o sistema deve retornar a lista estruturada de conflitos e não alterar nenhum dado.
 
 ---
 

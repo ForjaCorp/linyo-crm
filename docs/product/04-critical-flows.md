@@ -810,7 +810,7 @@ Exemplo conceitual:
 6. Se houver exatamente um candidato, reutilizar o contato.
 7. Se não houver candidato, criar contato.
 8. Se houver múltiplos candidatos, não mesclar automaticamente.
-9. Essa busca evita novas duplicatas, mas não resolve duplicatas já existentes; um fluxo/script de merge será necessário depois.
+9. Essa busca evita novas duplicatas, mas não resolve duplicatas já existentes; se houver duplicidade antiga, usar o merge assistido explícito de contatos.
 10. Criar lead_event se for contato novo ou reentrada relevante.
 11. Buscar ou criar conversa.
 12. Salvar mensagem inbound.

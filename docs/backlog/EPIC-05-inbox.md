@@ -200,7 +200,9 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
   - Entra como mensagem `OUTBOUND` no histórico com status `SENT`, sem alterar `unreadCount`.
   - Não passa pelo worker de outbound, porque já foi enviada pelo WhatsApp conectado.
 - **Merge/dedupe assistido para contatos já duplicados**:
+  - Backend já implementado e validado via `POST /v1/contacts/:sourceId/merge`.
   - A regra BR com/sem nono dígito evita novas duplicatas, mas não corrige duplicatas existentes.
+  - UI operacional e preview de conflito ainda podem entrar depois, se necessário.
 - **Quality checks finais**:
   - Rodar `pnpm check`, `pnpm typecheck`, `pnpm test` e `pnpm build` antes de encerrar o épico.
 - **Validação manual final**:

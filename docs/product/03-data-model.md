@@ -366,6 +366,7 @@ deleted_at
 - `last_source` pode mudar quando o lead retorna por nova origem.
 - `last_interaction_channel` não é a mesma coisa que origem comercial.
 - `opt_out = true` deve bloquear automações de mensagem.
+- Duplicatas antigas podem ser consolidadas por merge assistido explícito; o contato perdedor deve ser soft-deleted e o histórico não deve ser apagado.
 
 ### Constraints
 
@@ -947,6 +948,8 @@ archived
 - Se vendedor responde conversa sem responsável, ele assume automaticamente.
 - Conversa pode apontar para uma oportunidade principal.
 - Não criar conversa automaticamente só porque lead foi criado manualmente ou importado.
+- O merge assistido de contatos não deve apagar conversas; quando seguro, a conversa do contato perdedor pode ser reatribuída ao contato vencedor.
+- Se ambos os contatos já tiverem conversa na mesma `whatsapp_account_id`, o merge deve ser bloqueado por conflito explícito.
 
 ### Constraints
 

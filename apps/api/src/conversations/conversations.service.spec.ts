@@ -133,6 +133,27 @@ describe("ConversationsService", () => {
     });
   });
 
+  // ---- updateLastMessageAt ----
+
+  describe("updateLastMessageAt", () => {
+    it("should update only lastMessageAt", async () => {
+      vi.mocked(prisma.conversation.update).mockResolvedValueOnce({
+        id: "conv-1",
+      } as unknown as Conversation);
+
+      await service.updateLastMessageAt("conv-1", new Date("2026-05-27T12:00:00Z"));
+
+      expect(vi.mocked(prisma.conversation.update)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "conv-1" },
+          data: {
+            lastMessageAt: new Date("2026-05-27T12:00:00Z"),
+          },
+        }),
+      );
+    });
+  });
+
   // ---- listConversations ----
 
   describe("listConversations", () => {

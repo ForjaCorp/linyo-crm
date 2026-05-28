@@ -7,6 +7,8 @@ export interface CreateInboundMessageData {
   conversationId: string;
   contactId: string;
   providerMessageId: string;
+  direction?: Message["direction"];
+  status?: Message["status"];
   messageType: Message["messageType"];
   content: string;
   rawPayload: Prisma.InputJsonObject;
@@ -55,7 +57,7 @@ export interface MessageListResult {
 @Injectable()
 export class MessagesService {
   /**
-   * Creates an inbound Message.
+   * Creates a webhook-sourced Message.
    *
    * Returns `{ created: true, message }` when the record is newly persisted.
    *
@@ -87,10 +89,10 @@ export class MessagesService {
           conversationId: data.conversationId,
           contactId: data.contactId,
           providerMessageId: data.providerMessageId,
-          direction: "INBOUND",
+          direction: data.direction ?? "INBOUND",
           messageType: data.messageType,
           content: data.content,
-          status: "RECEIVED",
+          status: data.status ?? "RECEIVED",
           rawPayload: data.rawPayload,
           occurredAt: data.occurredAt,
         },

@@ -75,6 +75,31 @@ describe("MessagesService", () => {
       expect(result.message.id).toBe("msg-db-1");
     });
 
+    it("should persist custom direction and status when provided", async () => {
+      vi.mocked(prisma.message.create).mockResolvedValueOnce({
+        id: "msg-db-2",
+        direction: "OUTBOUND",
+        status: "SENT",
+      } as unknown as Message);
+
+      await service.createInboundMessage({
+        ...baseData,
+        providerMessageId: "msg-provider-2",
+        direction: "OUTBOUND",
+        status: "SENT",
+      });
+
+      expect(vi.mocked(prisma.message.create)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            providerMessageId: "msg-provider-2",
+            direction: "OUTBOUND",
+            status: "SENT",
+          }),
+        }),
+      );
+    });
+
     it("should return created: false when P2002 on providerMessageId (idempotency)", async () => {
       vi.mocked(prisma.message.create).mockRejectedValueOnce(
         new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {

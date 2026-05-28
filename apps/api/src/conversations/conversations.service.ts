@@ -153,6 +153,23 @@ export class ConversationsService {
   }
 
   /**
+   * Updates only lastMessageAt without touching unreadCount.
+   * Used for outbound WhatsApp messages that should remain visible in history
+   * but must not affect the CRM unread state.
+   */
+  async updateLastMessageAt(
+    conversationId: string,
+    lastMessageAt: Date,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
+    const client = tx || prisma;
+    await client.conversation.update({
+      where: { id: conversationId },
+      data: { lastMessageAt },
+    });
+  }
+
+  /**
    * Lists conversations in a workspace respecting role-based visibility:
    * - ADMIN/MANAGER: all conversations in the workspace.
    * - SELLER: conversations assigned to them (assigneeId === userId)

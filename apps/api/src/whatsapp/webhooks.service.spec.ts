@@ -38,6 +38,7 @@ vi.mock("@linyo/database", () => ({
     whatsAppAccount: { findFirst: vi.fn() },
     $transaction: vi.fn((cb) => cb(prisma)),
     pipelineStage: { findFirst: vi.fn() },
+    conversation: { update: vi.fn() },
   },
 }));
 
@@ -47,6 +48,7 @@ describe("WebhooksService", () => {
   let conversationsServiceMock: {
     upsertConversation: ReturnType<typeof vi.fn>;
     updateUnreadCount: ReturnType<typeof vi.fn>;
+    updateLastMessageAt: ReturnType<typeof vi.fn>;
   };
   let messagesServiceMock: {
     findByProviderId: ReturnType<typeof vi.fn>;
@@ -67,6 +69,15 @@ describe("WebhooksService", () => {
     occurredAt: new Date("2026-05-27T10:00:00Z"),
     rawPayload: { event: "messages.upsert" },
     pushName: "User Name",
+    fromMe: false,
+  };
+
+  const fromMeParsed: ParsedInboundMessage = {
+    ...validParsed,
+    providerMessageId: "msg-from-me-1",
+    content: "Oi, tudo bem?",
+    fromMe: true,
+    occurredAt: new Date("2026-05-27T10:05:00Z"),
   };
 
   beforeEach(async () => {
@@ -74,6 +85,7 @@ describe("WebhooksService", () => {
     conversationsServiceMock = {
       upsertConversation: vi.fn(),
       updateUnreadCount: vi.fn(),
+      updateLastMessageAt: vi.fn(),
     };
     messagesServiceMock = {
       findByProviderId: vi.fn(),
@@ -173,6 +185,68 @@ describe("WebhooksService", () => {
       validParsed.occurredAt,
       prisma,
     );
+  });
+
+  it("should persist fromMe webhook messages as outbound SENT history without unread or CRM effects", async () => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+    } as unknown as WhatsAppAccount);
+
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
+    contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({
+      id: "cont-1",
+      name: "User Name",
+    });
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" } as Conversation,
+      created: false,
+    });
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "msg-from-me-db" } as Message,
+      created: true,
+    });
+    conversationsServiceMock.updateLastMessageAt.mockResolvedValueOnce(undefined);
+
+    await service.handleInboundMessage(fromMeParsed);
+
+    expect(messagesServiceMock.createInboundMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerMessageId: "msg-from-me-1",
+        direction: "OUTBOUND",
+        status: "SENT",
+      }),
+      prisma,
+    );
+    expect(conversationsServiceMock.updateLastMessageAt).toHaveBeenCalledWith(
+      "conv-1",
+      fromMeParsed.occurredAt,
+      prisma,
+    );
+    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
+    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
+    expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
+  });
+
+  it("should skip fromMe duplicates by providerMessageId without changing unread or history", async () => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+    } as unknown as WhatsAppAccount);
+
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce({ id: "existing" } as Message);
+
+    await service.handleInboundMessage(fromMeParsed);
+
+    expect(contactsServiceMock.createOrUpdateContact).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.upsertConversation).not.toHaveBeenCalled();
+    expect(messagesServiceMock.createInboundMessage).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.updateLastMessageAt).not.toHaveBeenCalled();
+    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
+    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
+    expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
+    expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 
   it("should NOT create CRM effects if conversation already existed (existing conversation, new message)", async () => {

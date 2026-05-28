@@ -82,6 +82,8 @@ export class WebhooksService {
             conversationId: conversationResult.conversation.id,
             contactId: contact.id,
             providerMessageId: parsed.providerMessageId,
+            direction: parsed.fromMe ? "OUTBOUND" : "INBOUND",
+            status: parsed.fromMe ? "SENT" : "RECEIVED",
             messageType: parsed.messageType,
             content: parsed.content,
             rawPayload: parsed.rawPayload as Prisma.InputJsonObject,
@@ -95,6 +97,15 @@ export class WebhooksService {
         if (!messageResult.created) {
           this.logger.log(
             `Message ${parsed.providerMessageId} was duplicate — skipping CRM effects and unreadCount`,
+          );
+          return;
+        }
+
+        if (parsed.fromMe) {
+          await this.conversationsService.updateLastMessageAt(
+            conversationResult.conversation.id,
+            parsed.occurredAt,
+            tx,
           );
           return;
         }
@@ -173,8 +184,8 @@ export class WebhooksService {
           }
         }
 
-        // 7. Atualizar unreadCount e lastMessageAt — somente para mensagens novas.
-        // Garantido pelo early return no passo 5.
+        // 7. Atualizar unreadCount e lastMessageAt — apenas para inbound real.
+        // Mensagens fromMe já tiveram apenas lastMessageAt atualizado no passo anterior.
         await this.conversationsService.updateUnreadCount(
           conversationResult.conversation.id,
           parsed.occurredAt,

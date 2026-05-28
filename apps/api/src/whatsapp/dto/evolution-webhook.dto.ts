@@ -12,6 +12,7 @@ export interface ParsedInboundMessage {
   providerMessageId: string;
   phone: string;
   remoteJid: string;
+  fromMe: boolean;
   content: string;
   messageType: MessageType;
   occurredAt: Date;
@@ -48,12 +49,9 @@ export function parseEvolutionPayload(payload: unknown): ParsedInboundMessage | 
     return null; // Missing data structure
   }
 
-  if (key.fromMe) {
-    return null; // Outbound messages are not processed as inbound webhook in this phase
-  }
-
   const remoteJid = key.remoteJid as string | undefined;
   const providerMessageId = key.id as string | undefined;
+  const fromMe = key.fromMe === true;
 
   if (!remoteJid || !providerMessageId) {
     throw new BadRequestException("Missing required message fields (remoteJid or id)");
@@ -97,6 +95,7 @@ export function parseEvolutionPayload(payload: unknown): ParsedInboundMessage | 
     providerMessageId,
     phone,
     remoteJid,
+    fromMe,
     content,
     messageType: mapMessageType(rawType),
     occurredAt,

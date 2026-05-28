@@ -77,6 +77,7 @@ describe("WebhooksService", () => {
     providerMessageId: "msg-from-me-1",
     content: "Oi, tudo bem?",
     fromMe: true,
+    pushName: "Vinícius Varjão",
     occurredAt: new Date("2026-05-27T10:05:00Z"),
   };
 
@@ -180,6 +181,11 @@ describe("WebhooksService", () => {
       }),
       prisma,
     );
+    expect(contactsServiceMock.createOrUpdateContact).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "User Name",
+      }),
+    );
     expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
       "conv-1",
       validParsed.occurredAt,
@@ -223,10 +229,54 @@ describe("WebhooksService", () => {
       fromMeParsed.occurredAt,
       prisma,
     );
+    expect(contactsServiceMock.createOrUpdateContact).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: fromMeParsed.phone,
+      }),
+    );
     expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
     expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
     expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
     expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
+  });
+
+  it("should use the phone as fallback name when inbound message has no pushName", async () => {
+    const parsedWithoutPushName: ParsedInboundMessage = {
+      ...validParsed,
+      pushName: undefined,
+    };
+
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+    } as unknown as WhatsAppAccount);
+
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
+    contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({
+      id: "cont-1",
+      name: parsedWithoutPushName.phone,
+    });
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" } as Conversation,
+      created: false,
+    });
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "msg-1-db" } as Message,
+      created: true,
+    });
+
+    await service.handleInboundMessage(parsedWithoutPushName);
+
+    expect(contactsServiceMock.createOrUpdateContact).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: parsedWithoutPushName.phone,
+      }),
+    );
+    expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
+      "conv-1",
+      parsedWithoutPushName.occurredAt,
+      prisma,
+    );
   });
 
   it("should skip fromMe duplicates by providerMessageId without changing unread or history", async () => {

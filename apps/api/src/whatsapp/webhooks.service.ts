@@ -23,6 +23,14 @@ export class WebhooksService {
     private readonly commercialWorkspaceInitializationService: CommercialWorkspaceInitializationService,
   ) {}
 
+  private resolveContactName(parsed: ParsedInboundMessage): string {
+    if (parsed.fromMe) {
+      return parsed.phone;
+    }
+
+    return parsed.pushName || parsed.phone;
+  }
+
   async handleInboundMessage(parsed: ParsedInboundMessage): Promise<void> {
     const account = await prisma.whatsAppAccount.findFirst({
       where: { evolutionInstanceId: parsed.instance, provider: "EVOLUTION" },
@@ -53,7 +61,7 @@ export class WebhooksService {
       // seja recuperada mesmo quando houver race de conversation.create.
       const contact = await this.contactsService.createOrUpdateContact({
         workspaceId,
-        name: parsed.pushName || "Contato WhatsApp",
+        name: this.resolveContactName(parsed),
         phone: parsed.phone,
         lastInteractionChannel: "WHATSAPP",
         lastInteractionAt: parsed.occurredAt,

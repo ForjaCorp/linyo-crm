@@ -116,7 +116,7 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Thread do Chat**: Renderizar o histórico paginado de mensagens ao clicar em uma conversa. Mensagens recebidas alinhadas à esquerda; mensagens enviadas à direita com micro-indicador de status (`PENDING`, `SENT`, `FAILED`).
 - **Painel Lateral**: Exibir Nome, E-mail e Telefone normalizado do contato.
 - **Atualização leve do Inbox**: Enquanto a conversa ativa tiver mensagens outbound `PENDING`, a UI faz refetch silencioso da thread em intervalos curtos. Sem WebSocket/SSE nesta fase.
-- **Validação já comprovada em E2E local**: Conexão WhatsApp, inbound real, outbound real e polling de status já foram testados com sucesso. O épico ainda não está fechado porque faltam ações operacionais da conversa e a decisão final sobre desconectar/remover sessão conectada.
+- **Validação já comprovada em E2E local**: Conexão WhatsApp, inbound real, outbound real e polling de status já foram testados com sucesso. O épico ainda não está fechado porque ainda faltam ações operacionais da conversa e a validação final do fluxo ponta a ponta.
 
 ### Fase 5.3: Composer de Resposta
 - **MessageComposer**: Input básico acoplado ao endpoint `POST /v1/conversations/:conversationId/messages`.
@@ -187,7 +187,7 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Risco de Disparo Tardio**: Atrasos na fila BullMQ. O frontend trata mensagens que permanecem em `PENDING` com polling leve, sem travar a interface.
 - **Risco de Acesso ao Webhook**: `EVOLUTION_WEBHOOK_URL` precisa ser acessível pela Evolution; em WSL/local pode depender do IP da interface WSL ou de tunnel.
 - **Risco de Duplicatas Antigas**: A regra BR evita novas duplicatas, mas contatos já duplicados exigem fluxo separado de merge assistido.
-- **Risco de Fechamento Prematuro**: O épico ainda depende de assumir atendimento, arquivar/reabrir conversa, desconectar WhatsApp/remover sessão conectada, resolver duplicatas antigas e rodar a validação final.
+- **Risco de Fechamento Prematuro**: O épico ainda depende de assumir atendimento, arquivar/reabrir conversa, resolver duplicatas antigas e rodar a validação final.
 - **Adiamento de Recursos**: Mídias, WebSockets e vínculos diretos com cards comerciais ficam explicitamente adiados para os próximos épicos pós-validação operacional inicial.
 
 ## 10. Pendências restantes para fechar o MVP
@@ -197,8 +197,8 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Arquivar/reabrir conversa**:
   - Finalizar a ação operacional de mudança de estado da conversa no Inbox.
 - **Desconectar WhatsApp / remover sessão conectada**:
-  - Permitir trocar o número conectado.
-  - Resetar sessão para testes e revalidação local.
+  - Implementado no backend e na UI.
+  - Permite trocar o número conectado e resetar sessão para testes/revalidação local sem mexer manualmente no banco ou no Docker.
 - **Merge/dedupe assistido para contatos já duplicados**:
   - A regra BR com/sem nono dígito evita novas duplicatas, mas não corrige duplicatas existentes.
 - **Quality checks finais**:

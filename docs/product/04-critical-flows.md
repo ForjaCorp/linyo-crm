@@ -902,6 +902,13 @@ se não existe oportunidade aberta → criar lead_event
 se existe oportunidade aberta → apenas registrar mensagem e timeline
 ```
 
+Regra de nome para mensagens vindas do próprio WhatsApp conectado (`fromMe`):
+
+```txt
+se `fromMe=true` e o contato ainda não existir, usar o telefone como fallback de nome
+nunca usar `pushName` do perfil conectado como nome do contato remoto
+```
+
 ---
 
 ## 6.7 Conversa
@@ -1782,6 +1789,8 @@ Processo:
 8. Cria timeline_event whatsapp.connected.
 9. Notifica frontend.
 ```
+
+Na validação manual do MVP, esse fluxo foi confirmado com QR renovado após desconexão, sem QR preso/stale após refresh e com status final coerente depois da reconexão.
 
 ---
 

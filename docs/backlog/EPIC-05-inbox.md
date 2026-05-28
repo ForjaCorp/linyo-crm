@@ -1,6 +1,6 @@
 # EPIC-05 — Inbox Compartilhado
 
-Status: `planned`  
+Status: `done`  
 Prioridade: `high`  
 Fase: MVP  
 Depende de: `EPIC-04 — Integração WhatsApp (Evolution API)`  
@@ -92,8 +92,8 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 | **5.4** | `5.4.3` | Ação de Arquivar / Reativar Conversa | `Concluído` | Botões "Arquivar conversa" e "Reabrir conversa" implementados e validados no Inbox. |
 | **5.4** | `5.4.4` | Estados visuais (Loading, Empty, Error) | `Concluído` | Skeleton loaders e tratamento de falhas. |
 | **5.4A** | `5.4A.1` | Conexão visual do WhatsApp | `Concluído` | UI para listar, criar, ver QR Code e checar status da conta. Validado com QR real, webhook automático e persistência após reload/restart. |
-| **5.5** | `5.5.1` | Execução de Quality Checks | `Pendente` | Rodar os checks finais do épico antes de fechar a entrega. |
-| **5.5** | `5.5.2` | Validação Manual de Fluxo Ponta a Ponta | `Pendente final` | Inbound, outbound, `fromMe`, conexão WhatsApp e polling leve da Inbox já foram validados; falta fechar o épico após resolver as pendências restantes. |
+| **5.5** | `5.5.1` | Execução de Quality Checks | `Concluído` | `pnpm check`, `pnpm typecheck`, `pnpm test` e `pnpm build` executados com sucesso no estado estabilizado do Inbox/WhatsApp. |
+| **5.5** | `5.5.2` | Validação Manual de Fluxo Ponta a Ponta | `Concluído` | Inbound, outbound, `fromMe`, conexão WhatsApp, polling leve da Inbox e reconexão manual foram validados com sucesso no ambiente local. |
 
 ---
 
@@ -116,7 +116,7 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Thread do Chat**: Renderizar o histórico paginado de mensagens ao clicar em uma conversa. Mensagens recebidas alinhadas à esquerda; mensagens enviadas à direita com micro-indicador de status (`PENDING`, `SENT`, `FAILED`).
 - **Painel Lateral**: Exibir Nome, E-mail e Telefone normalizado do contato.
 - **Atualização leve do Inbox**: Enquanto a conversa ativa tiver mensagens outbound `PENDING`, a UI faz refetch silencioso da thread em intervalos curtos. Sem WebSocket/SSE nesta fase.
-- **Validação já comprovada em E2E local**: Conexão WhatsApp, inbound real, outbound real, mensagens `fromMe`, polling de status e polling leve da Inbox já foram testados com sucesso. O épico ainda não está fechado porque ainda faltam quality checks finais e a validação manual final do fluxo ponta a ponta.
+- **Validação já comprovada em E2E local**: Conexão WhatsApp, inbound real, outbound real, mensagens `fromMe`, polling de status e polling leve da Inbox já foram testados com sucesso. O fluxo ponta a ponta do Inbox/WhatsApp ficou funcionalmente validado.
 
 ### Fase 5.3: Composer de Resposta
 - **MessageComposer**: Input básico acoplado ao endpoint `POST /v1/conversations/:conversationId/messages`.
@@ -187,10 +187,10 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 - **Risco de Disparo Tardio**: Atrasos na fila BullMQ. O frontend trata mensagens que permanecem em `PENDING` com polling leve, sem travar a interface.
 - **Risco de Acesso ao Webhook**: `EVOLUTION_WEBHOOK_URL` precisa ser acessível pela Evolution; em WSL/local pode depender do IP da interface WSL ou de tunnel.
 - **Risco de Duplicatas Antigas**: A regra BR evita novas duplicatas, mas contatos já duplicados exigem fluxo separado de merge assistido.
-- **Risco de Fechamento Prematuro**: O épico ainda depende de resolver duplicatas antigas e rodar a validação final.
+- **Risco de Fechamento Prematuro**: O épico já foi validado funcionalmente; os itens abaixo seguem como melhorias futuras ou operacionais, não como bloqueio do EPIC-05.
 - **Adiamento de Recursos**: Mídias, WebSockets e vínculos diretos com cards comerciais ficam explicitamente adiados para os próximos épicos pós-validação operacional inicial.
 
-## 10. Pendências restantes para fechar o MVP
+## 10. Itens futuros separados
 
 - **Desconectar WhatsApp / remover sessão conectada**:
   - Implementado no backend e na UI.
@@ -203,9 +203,9 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
   - Backend já implementado e validado via `POST /v1/contacts/:sourceId/merge`.
   - A regra BR com/sem nono dígito evita novas duplicatas, mas não corrige duplicatas existentes.
   - UI operacional e preview de conflito ainda podem entrar depois, se necessário.
-- **Quality checks finais**:
-  - Rodar `pnpm check`, `pnpm typecheck`, `pnpm test` e `pnpm build` antes de encerrar o épico.
-- **Validação manual final**:
-  - Reexecutar a validação final depois das pendências acima.
+- **Backfill de mensagens durante downtime da API**:
+  - Fica como melhoria operacional futura, não como bloqueio do Inbox/MVP.
+- **Reset/recreate explícito de instância**:
+  - Só entra se a operação realmente precisar de um fluxo separado além de desconectar/reconectar.
 
 Observação: qualquer item que realmente sair do escopo do MVP deve ser rastreado em backlog ou épico próprio depois; não deve ficar apenas neste arquivo.

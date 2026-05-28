@@ -1017,6 +1017,8 @@ outbound por automação/bot nunca deve zerar unread
 mensagem enviada pelo WhatsApp conectado, se chegar como fromMe, deve ser tratada como outbound no histórico, sem alterar unread
 ```
 
+Esse comportamento já está implementado para mensagens `fromMe` recebidas via webhook da Evolution.
+
 A conversa só deve virar lida por ação humana no CRM:
 
 ```txt

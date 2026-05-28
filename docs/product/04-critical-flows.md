@@ -1096,11 +1096,11 @@ Se WhatsApp estiver desconectado:
 criar mensagem como failed ou bloquear com erro claro
 ```
 
-Se a Evolution devolver `fromMe: true` em um webhook futuro, a mensagem deve ser tratada como outbound no histórico, mas sem alterar `unread_count`.
+Se a Evolution devolver `fromMe: true` em um webhook de `messages.upsert`, a mensagem deve ser persistida como `OUTBOUND` com status `SENT`, sem alterar `unread_count`.
 
-Preferência:
+Esse evento não passa pelo worker de outbound porque a mensagem já foi enviada pelo app WhatsApp/celular conectado.
 
-> Registrar mensagem como failed para manter histórico da tentativa.
+O `read/seen` remoto do WhatsApp continua sem efeito sobre o `unread_count` do CRM.
 
 Mensagem de erro:
 

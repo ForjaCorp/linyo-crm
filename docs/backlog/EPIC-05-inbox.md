@@ -93,7 +93,7 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 | **5.4** | `5.4.4` | Estados visuais (Loading, Empty, Error) | `Concluído` | Skeleton loaders e tratamento de falhas. |
 | **5.4A** | `5.4A.1` | Conexão visual do WhatsApp | `Concluído` | UI para listar, criar, ver QR Code e checar status da conta. Validado com QR real, webhook automático e persistência após reload/restart. |
 | **5.5** | `5.5.1` | Execução de Quality Checks | `Pendente` | Rodar os checks finais do épico antes de fechar a entrega. |
-| **5.5** | `5.5.2` | Validação Manual de Fluxo Ponta a Ponta | `Pendente final` | Inbound, outbound, conexão WhatsApp e polling já foram validados; falta fechar o épico após resolver as pendências restantes. |
+| **5.5** | `5.5.2` | Validação Manual de Fluxo Ponta a Ponta | `Pendente final` | Inbound, outbound, `fromMe`, conexão WhatsApp e polling já foram validados; falta fechar o épico após resolver as pendências restantes. |
 
 ---
 
@@ -200,8 +200,9 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
   - Implementado no backend e na UI.
   - Permite trocar o número conectado e resetar sessão para testes/revalidação local sem mexer manualmente no banco ou no Docker.
 - **Mensagens vindas do próprio WhatsApp conectado (`fromMe`)**:
-  - Pendência futura de sincronização do histórico, caso a Evolution passe a entregar esses eventos de forma confiável.
-  - Quando implementado, deve entrar como mensagem `OUTBOUND` no histórico sem alterar `unreadCount`.
+  - Implementado e validado.
+  - Entra como mensagem `OUTBOUND` no histórico com status `SENT`, sem alterar `unreadCount`.
+  - Não passa pelo worker de outbound, porque já foi enviada pelo WhatsApp conectado.
 - **Merge/dedupe assistido para contatos já duplicados**:
   - A regra BR com/sem nono dígito evita novas duplicatas, mas não corrige duplicatas existentes.
 - **Quality checks finais**:

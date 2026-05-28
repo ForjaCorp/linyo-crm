@@ -75,6 +75,8 @@ export default function InboxPage() {
   const [conversationsError, setConversationsError] = useState<string | null>(null);
   const [messagesError, setMessagesError] = useState<string | null>(null);
   const [isMarkingRead, setIsMarkingRead] = useState(false);
+  const [assumingConversationId, setAssumingConversationId] = useState<string | null>(null);
+  const [assumeConversationError, setAssumeConversationError] = useState<string | null>(null);
 
   const [newMessageText, setNewMessageText] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -212,6 +214,61 @@ export default function InboxPage() {
     [apiFetch],
   );
 
+  // Assume conversation
+  const assumeConversation = useCallback(
+    async (conversationId: string) => {
+      if (!crmUser?.id) {
+        setAssumeConversationError("Não foi possível assumir esta conversa agora.");
+        return;
+      }
+
+      setAssumingConversationId(conversationId);
+      setAssumeConversationError(null);
+
+      try {
+        const res = await apiFetch(`/v1/conversations/${conversationId}/assign`, {
+          method: "PATCH",
+          body: JSON.stringify({ assigneeId: crmUser.id }),
+        });
+
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          throw new Error(
+            errorData.message ||
+              "Não foi possível assumir esta conversa. Ela pode já ter sido assumida por outro usuário.",
+          );
+        }
+
+        const assignedAssignee = {
+          id: crmUser.id,
+          name: crmUser.name || "Você",
+          email: crmUser.email,
+        };
+
+        setConversations((prev) =>
+          prev.map((conversation) =>
+            conversation.id === conversationId
+              ? {
+                  ...conversation,
+                  assigneeId: crmUser.id,
+                  assignee: assignedAssignee,
+                }
+              : conversation,
+          ),
+        );
+      } catch (err) {
+        setAssumeConversationError(
+          err instanceof Error
+            ? err.message
+            : "Não foi possível assumir esta conversa. Ela pode já ter sido assumida por outro usuário.",
+        );
+      } finally {
+        setAssumingConversationId(null);
+      }
+    },
+    [apiFetch, crmUser],
+  );
+
   activeConversationIdRef.current = activeConversationId;
   conversationsRef.current = conversations;
   loadConversationsRef.current = loadConversations;
@@ -294,6 +351,15 @@ export default function InboxPage() {
       }
     }
   }, [activeConversationId, loadMessages, markAsRead, conversations]);
+
+  useEffect(() => {
+    if (activeConversationId) {
+      setAssumeConversationError(null);
+      return;
+    }
+
+    setAssumeConversationError(null);
+  }, [activeConversationId]);
 
   useEffect(() => {
     if (conversationsRefreshTimeoutRef.current) {
@@ -634,6 +700,12 @@ export default function InboxPage() {
               </div>
             </div>
 
+            {assumeConversationError && (
+              <div className="border-b border-slate-800/70 bg-red-500/10 px-4 py-2 text-xs text-red-300">
+                {assumeConversationError}
+              </div>
+            )}
+
             {/* Messages Thread Content */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
               {isLoadingMessages && messages.length === 0 ? (
@@ -781,6 +853,48 @@ export default function InboxPage() {
             <div className="space-y-4 text-xs">
               <div>
                 <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                  Responsável
+                </span>
+                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
+                  {activeConversation.assigneeId === crmUser?.id ? (
+                    <div>
+                      <p className="font-semibold text-emerald-300">Você</p>
+                      <p className="text-[10px] text-slate-400 mt-0.5">
+                        Você está atendendo esta conversa
+                      </p>
+                    </div>
+                  ) : activeConversation.assignee ? (
+                    <div>
+                      <p className="font-semibold text-white">{activeConversation.assignee.name}</p>
+                      <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                        {activeConversation.assignee.email}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="italic text-indigo-400 font-medium">Fila compartilhada</span>
+                      <button
+                        type="button"
+                        onClick={() => void assumeConversation(activeConversation.id)}
+                        disabled={assumingConversationId === activeConversation.id}
+                        className="inline-flex items-center justify-center rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {assumingConversationId === activeConversation.id ? (
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-transparent" />
+                            Assumindo...
+                          </span>
+                        ) : (
+                          "Assumir conversa"
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
                   E-mail
                 </span>
                 <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
@@ -818,24 +932,6 @@ export default function InboxPage() {
                           : "bg-slate-500"
                     }`}
                   />
-                </div>
-              </div>
-
-              <div>
-                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
-                  Responsável
-                </span>
-                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
-                  {activeConversation.assignee ? (
-                    <div>
-                      <p className="font-semibold text-white">{activeConversation.assignee.name}</p>
-                      <p className="text-[10px] text-slate-400 font-mono mt-0.5">
-                        {activeConversation.assignee.email}
-                      </p>
-                    </div>
-                  ) : (
-                    <span className="italic text-indigo-400 font-medium">Fila compartilhada</span>
-                  )}
                 </div>
               </div>
             </div>

@@ -13,6 +13,10 @@ interface WhatsAppAccount {
 const WHATSAPP_STATUS_POLL_INTERVAL_MS = 4000;
 const WHATSAPP_QR_REFRESH_INTERVAL_MS = 30000;
 
+function shouldFetchQrForStatus(status: WhatsAppAccount["status"]) {
+  return status === "DISCONNECTED" || status === "CONNECTING";
+}
+
 export function WhatsAppConnection() {
   const { apiFetch } = useAuth();
   const [account, setAccount] = useState<WhatsAppAccount | null>(null);
@@ -26,6 +30,10 @@ export function WhatsAppConnection() {
   const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const qrRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightStatusRequestRef = useRef(false);
+  const inFlightQrRequestRef = useRef(false);
+  const accountStatusRef = useRef<WhatsAppAccount["status"] | null>(null);
+  const accountId = account?.id ?? null;
+  const accountStatus = account?.status ?? null;
 
   const loadAccount = useCallback(async () => {
     try {
@@ -37,6 +45,7 @@ export function WhatsAppConnection() {
         const list = Array.isArray(data) ? data : data.items || [];
         if (list.length > 0) {
           setAccount(list[0]);
+          accountStatusRef.current = list[0].status;
         }
       }
     } catch {
@@ -47,19 +56,52 @@ export function WhatsAppConnection() {
   }, [apiFetch]);
 
   useEffect(() => {
+    accountStatusRef.current = account?.status ?? null;
+  }, [account?.status]);
+
+  useEffect(() => {
     void loadAccount();
   }, [loadAccount]);
 
+  const invalidateQrCode = useCallback(() => {
+    setQrCodeBase64(null);
+    setRefreshCount(0);
+  }, []);
+
   const fetchQRCode = useCallback(
     async (accountId: string) => {
+      if (inFlightQrRequestRef.current) {
+        return false;
+      }
+
+      inFlightQrRequestRef.current = true;
+
       try {
         const res = await apiFetch(`/v1/whatsapp/accounts/${accountId}/qr-code`);
-        if (res.ok) {
-          const data = await res.json();
-          setQrCodeBase64(data.qrCode || null);
+        if (!res.ok) {
+          setRefreshCount((prev) => prev + 1);
+          return false;
         }
+
+        const data = await res.json();
+        const nextQrCode = data.qrCode || null;
+
+        if (accountStatusRef.current === "CONNECTED" || accountStatusRef.current === "ERROR") {
+          return false;
+        }
+
+        setQrCodeBase64(nextQrCode);
+        if (nextQrCode) {
+          setRefreshCount(0);
+        } else {
+          setRefreshCount((prev) => prev + 1);
+        }
+        return Boolean(nextQrCode);
       } catch {
-        return;
+        setRefreshCount((prev) => prev + 1);
+        return false;
+      } finally {
+        inFlightQrRequestRef.current = false;
       }
     },
     [apiFetch],
@@ -94,6 +136,7 @@ export function WhatsAppConnection() {
       inFlightStatusRequestRef.current = true;
 
       try {
+        const previousStatus = account.status;
         const res = await apiFetch(`/v1/whatsapp/accounts/${account.id}/status`);
         if (!res.ok) {
           return null;
@@ -101,16 +144,31 @@ export function WhatsAppConnection() {
 
         const updatedAccount = (await res.json()) as WhatsAppAccount;
         setAccount(updatedAccount);
+        accountStatusRef.current = updatedAccount.status;
 
-        if (updatedAccount.status !== "CONNECTED") {
-          if (!qrCodeBase64) {
-            void fetchQRCode(updatedAccount.id);
-          }
-          setRefreshCount((prev) => prev + 1);
-        } else {
-          setQrCodeBase64(null);
+        if (updatedAccount.status === "CONNECTED") {
+          invalidateQrCode();
           stopStatusPolling();
           stopQrRefreshPolling();
+          return updatedAccount;
+        }
+
+        if (updatedAccount.status === "ERROR") {
+          if (manual || previousStatus !== "ERROR") {
+            invalidateQrCode();
+          }
+          stopQrRefreshPolling();
+          return updatedAccount;
+        }
+
+        if (shouldFetchQrForStatus(updatedAccount.status)) {
+          if (manual || previousStatus !== updatedAccount.status) {
+            invalidateQrCode();
+          }
+
+          if (manual) {
+            void fetchQRCode(updatedAccount.id);
+          }
         }
 
         return updatedAccount;
@@ -123,19 +181,36 @@ export function WhatsAppConnection() {
         }
       }
     },
-    [account, apiFetch, fetchQRCode, qrCodeBase64, stopStatusPolling, stopQrRefreshPolling],
+    [account, apiFetch, fetchQRCode, invalidateQrCode, stopStatusPolling, stopQrRefreshPolling],
   );
 
   useEffect(() => {
-    if (account && account.status !== "CONNECTED" && !qrCodeBase64) {
-      void fetchQRCode(account.id);
+    if (!accountId || !accountStatus) {
+      return;
     }
-  }, [account, fetchQRCode, qrCodeBase64]);
+
+    if (accountStatus === "CONNECTED") {
+      invalidateQrCode();
+      stopStatusPolling();
+      stopQrRefreshPolling();
+      return;
+    }
+
+    if (accountStatus === "ERROR") {
+      invalidateQrCode();
+      stopQrRefreshPolling();
+      return;
+    }
+
+    if (shouldFetchQrForStatus(accountStatus)) {
+      invalidateQrCode();
+    }
+  }, [accountId, accountStatus, invalidateQrCode, stopStatusPolling, stopQrRefreshPolling]);
 
   useEffect(() => {
     stopQrRefreshPolling();
 
-    if (!account || account.status === "CONNECTED" || !qrCodeBase64) {
+    if (!accountId || !shouldFetchQrForStatus(accountStatus ?? "PENDING")) {
       return;
     }
 
@@ -147,9 +222,9 @@ export function WhatsAppConnection() {
           return;
         }
 
-        await fetchQRCode(account.id);
+        await fetchQRCode(accountId);
 
-        if (cancelled || account.status === "CONNECTED") {
+        if (cancelled || !shouldFetchQrForStatus(accountStatus ?? "PENDING")) {
           return;
         }
 
@@ -157,18 +232,19 @@ export function WhatsAppConnection() {
       }, WHATSAPP_QR_REFRESH_INTERVAL_MS);
     };
 
+    void fetchQRCode(accountId);
     scheduleNextQrRefresh();
 
     return () => {
       cancelled = true;
       stopQrRefreshPolling();
     };
-  }, [account, fetchQRCode, qrCodeBase64, stopQrRefreshPolling]);
+  }, [accountId, accountStatus, fetchQRCode, stopQrRefreshPolling]);
 
   useEffect(() => {
     stopStatusPolling();
 
-    if (!account || account.status !== "CONNECTING") {
+    if (!accountId || accountStatus === "CONNECTED") {
       return;
     }
 
@@ -185,7 +261,7 @@ export function WhatsAppConnection() {
           return;
         }
 
-        if (updatedAccount?.status === "CONNECTING") {
+        if (updatedAccount?.status !== "CONNECTED") {
           scheduleNextPoll();
         }
       }, WHATSAPP_STATUS_POLL_INTERVAL_MS);
@@ -197,7 +273,7 @@ export function WhatsAppConnection() {
       cancelled = true;
       stopStatusPolling();
     };
-  }, [account, refreshAccountStatus, stopStatusPolling]);
+  }, [accountId, accountStatus, refreshAccountStatus, stopStatusPolling]);
 
   const handleCreateAccount = async () => {
     setIsCreating(true);
@@ -211,6 +287,7 @@ export function WhatsAppConnection() {
         const newAccount = await res.json();
         setError(null);
         setAccount(newAccount);
+        accountStatusRef.current = newAccount.status;
         void fetchQRCode(newAccount.id);
       } else {
         const data = await res.json().catch(() => ({}));
@@ -253,8 +330,8 @@ export function WhatsAppConnection() {
       const updatedAccount = (await res.json()) as WhatsAppAccount;
       setError(null);
       setAccount(updatedAccount);
-      setQrCodeBase64(null);
-      setRefreshCount(0);
+      accountStatusRef.current = updatedAccount.status;
+      invalidateQrCode();
       stopQrRefreshPolling();
     } catch {
       setError("Erro ao desconectar WhatsApp.");

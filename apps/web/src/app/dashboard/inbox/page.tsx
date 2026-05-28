@@ -105,6 +105,12 @@ export default function InboxPage() {
   >(null);
   const markAsReadRef = useRef<((conversationId: string) => Promise<void>) | null>(null);
 
+  const focusComposerInput = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      composerInputRef.current?.focus();
+    });
+  }, []);
+
   // Load conversations
   const loadConversations = useCallback(
     async (options?: { silent?: boolean; selectFirst?: boolean }) => {
@@ -355,8 +361,28 @@ export default function InboxPage() {
       setSendingError(err instanceof Error ? err.message : "Falha na comunicação com o servidor.");
     } finally {
       setIsSending(false);
+      if (activeConversationIdRef.current) {
+        focusComposerInput();
+      }
     }
   };
+
+  const handleCloseActiveConversation = useCallback(() => {
+    if (newMessageText.trim()) {
+      const shouldDiscard = window.confirm("Descartar mensagem em rascunho?");
+      if (!shouldDiscard) {
+        return;
+      }
+    }
+
+    setActiveConversationId(null);
+    setMessages([]);
+    setMessagesError(null);
+    setNewMessageText("");
+    setSendingError(null);
+    setAssumeConversationError(null);
+    setStatusUpdateError(null);
+  }, [newMessageText]);
 
   // Initial load
   useEffect(() => {
@@ -396,6 +422,14 @@ export default function InboxPage() {
     setAssumeConversationError(null);
     setStatusUpdateError(null);
   }, [activeConversationId]);
+
+  useEffect(() => {
+    if (!activeConversationId) {
+      return;
+    }
+
+    focusComposerInput();
+  }, [activeConversationId, focusComposerInput]);
 
   useEffect(() => {
     if (conversationsRefreshTimeoutRef.current) {
@@ -734,6 +768,15 @@ export default function InboxPage() {
                   </span>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={handleCloseActiveConversation}
+                className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                title="Fechar conversa"
+              >
+                <span className="mr-1.5 text-sm">✕</span>
+                Fechar conversa
+              </button>
             </div>
 
             {assumeConversationError && (

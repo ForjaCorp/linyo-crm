@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface WhatsAppAccount {
   id: string;
@@ -9,6 +9,8 @@ interface WhatsAppAccount {
   status: "CONNECTING" | "CONNECTED" | "DISCONNECTED" | "ERROR" | "PENDING";
   createdAt: string;
 }
+
+const WHATSAPP_STATUS_POLL_INTERVAL_MS = 4000;
 
 export function WhatsAppConnection() {
   const { apiFetch } = useAuth();
@@ -19,6 +21,8 @@ export function WhatsAppConnection() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlightStatusRequestRef = useRef(false);
 
   const loadAccount = useCallback(async () => {
     try {
@@ -58,11 +62,98 @@ export function WhatsAppConnection() {
     [apiFetch],
   );
 
+  const stopStatusPolling = useCallback(() => {
+    if (pollTimeoutRef.current) {
+      clearTimeout(pollTimeoutRef.current);
+      pollTimeoutRef.current = null;
+    }
+  }, []);
+
+  const refreshAccountStatus = useCallback(
+    async (options?: { manual?: boolean }): Promise<WhatsAppAccount | null> => {
+      if (!account || inFlightStatusRequestRef.current) {
+        return null;
+      }
+
+      const manual = options?.manual ?? true;
+
+      if (manual) {
+        setIsRefreshing(true);
+      }
+
+      inFlightStatusRequestRef.current = true;
+
+      try {
+        const res = await apiFetch(`/v1/whatsapp/accounts/${account.id}/status`);
+        if (!res.ok) {
+          return null;
+        }
+
+        const updatedAccount = (await res.json()) as WhatsAppAccount;
+        setAccount(updatedAccount);
+
+        if (updatedAccount.status !== "CONNECTED") {
+          if (!qrCodeBase64) {
+            void fetchQRCode(updatedAccount.id);
+          }
+          setRefreshCount((prev) => prev + 1);
+        } else {
+          setQrCodeBase64(null);
+          stopStatusPolling();
+        }
+
+        return updatedAccount;
+      } catch {
+        return null;
+      } finally {
+        inFlightStatusRequestRef.current = false;
+        if (manual) {
+          setIsRefreshing(false);
+        }
+      }
+    },
+    [account, apiFetch, fetchQRCode, qrCodeBase64, stopStatusPolling],
+  );
+
   useEffect(() => {
-    if (account && account.status !== "CONNECTED") {
+    if (account && account.status !== "CONNECTED" && !qrCodeBase64) {
       void fetchQRCode(account.id);
     }
-  }, [account, fetchQRCode]);
+  }, [account, fetchQRCode, qrCodeBase64]);
+
+  useEffect(() => {
+    stopStatusPolling();
+
+    if (!account || account.status !== "CONNECTING") {
+      return;
+    }
+
+    let cancelled = false;
+
+    const scheduleNextPoll = () => {
+      pollTimeoutRef.current = setTimeout(async () => {
+        if (cancelled) {
+          return;
+        }
+
+        const updatedAccount = await refreshAccountStatus({ manual: false });
+        if (cancelled) {
+          return;
+        }
+
+        if (updatedAccount?.status === "CONNECTING") {
+          scheduleNextPoll();
+        }
+      }, WHATSAPP_STATUS_POLL_INTERVAL_MS);
+    };
+
+    scheduleNextPoll();
+
+    return () => {
+      cancelled = true;
+      stopStatusPolling();
+    };
+  }, [account, refreshAccountStatus, stopStatusPolling]);
 
   const handleCreateAccount = async () => {
     setIsCreating(true);
@@ -89,25 +180,7 @@ export function WhatsAppConnection() {
   };
 
   const handleRefreshStatus = async () => {
-    if (!account) return;
-    setIsRefreshing(true);
-    try {
-      const res = await apiFetch(`/v1/whatsapp/accounts/${account.id}/status`);
-      if (res.ok) {
-        const updatedAccount = await res.json();
-        setAccount(updatedAccount);
-        if (updatedAccount.status !== "CONNECTED") {
-          void fetchQRCode(updatedAccount.id);
-          setRefreshCount((prev) => prev + 1);
-        } else {
-          setQrCodeBase64(null);
-        }
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsRefreshing(false);
-    }
+    await refreshAccountStatus({ manual: true });
   };
 
   if (isLoading) {
@@ -154,10 +227,10 @@ export function WhatsAppConnection() {
 
   return (
     <div className="m-4 rounded-xl border border-slate-800 bg-slate-900/50 p-6 shadow-lg flex flex-col items-center">
-      <div className="mb-4 flex w-full items-center justify-between">
-        <h3 className="text-sm font-bold text-white">WhatsApp</h3>
+      <div className="mb-4 flex w-full min-w-0 items-start justify-between gap-3">
+        <h3 className="min-w-0 flex-1 truncate text-sm font-bold text-white">WhatsApp</h3>
         <span
-          className={`text-xs font-bold uppercase tracking-wider ${statusColors[account.status] || "text-slate-400"}`}
+          className={`shrink-0 whitespace-nowrap text-xs font-bold uppercase tracking-wider ${statusColors[account.status] || "text-slate-400"}`}
         >
           {statusLabel[account.status] || account.status}
         </span>

@@ -153,6 +153,35 @@ describe("EvolutionWhatsAppProvider", () => {
     });
   });
 
+  describe("disconnectInstance", () => {
+    it("should call Evolution logout route", async () => {
+      vi.mocked(global.fetch).mockResolvedValueOnce({
+        ok: true,
+        status: 204,
+        text: async () => "",
+      } as Response);
+
+      await provider.disconnectInstance("test-instance");
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        "http://localhost:8080/instance/logout/test-instance",
+        expect.objectContaining({
+          method: "DELETE",
+        }),
+      );
+    });
+
+    it("should ignore 404 when the instance does not exist", async () => {
+      vi.mocked(global.fetch).mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        text: async () => JSON.stringify({ message: "Instance not found" }),
+      } as Response);
+
+      await expect(provider.disconnectInstance("test-instance")).resolves.toBeUndefined();
+    });
+  });
+
   describe("sendTextMessage", () => {
     it("should send text and return messageId and rawPayload", async () => {
       vi.mocked(global.fetch).mockResolvedValueOnce({

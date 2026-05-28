@@ -42,35 +42,23 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
     this.apiKey = process.env.EVOLUTION_API_KEY || "";
   }
 
-  private async fetchEvolution<T = Record<string, unknown>>(
-    endpoint: string,
-    options: RequestInit = {},
-  ): Promise<T> {
+  private buildEvolutionHeaders(options: RequestInit = {}) {
+    return {
+      "Content-Type": "application/json",
+      apikey: this.apiKey,
+      ...options.headers,
+    };
+  }
+
+  private async requestEvolution(endpoint: string, options: RequestInit = {}): Promise<Response> {
     if (!this.apiUrl || !this.apiKey) {
       throw new Error("Evolution API configuration is missing.");
     }
 
     const url = `${this.apiUrl}${endpoint}`;
 
-    const headers = {
-      "Content-Type": "application/json",
-      apikey: this.apiKey,
-      ...options.headers,
-    };
-
     try {
-      const response = await fetch(url, { ...options, headers });
-
-      if (!response.ok) {
-        const errorData = await response.text();
-        throw new Error(`Evolution API error: ${response.status} - ${errorData}`);
-      }
-
-      if (response.status === 204) {
-        return {} as T;
-      }
-
-      return (await response.json()) as T;
+      return await fetch(url, { ...options, headers: this.buildEvolutionHeaders(options) });
     } catch (error) {
       if (error instanceof Error) {
         throw error;
@@ -78,6 +66,24 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
 
       throw new Error("Failed to connect to Evolution API.");
     }
+  }
+
+  private async fetchEvolution<T = Record<string, unknown>>(
+    endpoint: string,
+    options: RequestInit = {},
+  ): Promise<T> {
+    const response = await this.requestEvolution(endpoint, options);
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      throw new Error(`Evolution API error: ${response.status} - ${errorData}`);
+    }
+
+    if (response.status === 204) {
+      return {} as T;
+    }
+
+    return (await response.json()) as T;
   }
 
   private async configureWebhook(instanceName: string): Promise<void> {
@@ -157,6 +163,24 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
       qrCode: response.base64 || response.code || null,
       pairingCode: response.pairingCode || null,
     };
+  }
+
+  async disconnectInstance(instanceName: string): Promise<void> {
+    const response = await this.requestEvolution(
+      `/instance/logout/${encodeURIComponent(instanceName)}`,
+      {
+        method: "DELETE",
+      },
+    );
+
+    if (response.status === 404) {
+      return;
+    }
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      throw new Error(`Evolution API error: ${response.status} - ${errorData}`);
+    }
   }
 
   async sendTextMessage(params: SendTextMessageParams): Promise<WhatsAppMessageResult> {

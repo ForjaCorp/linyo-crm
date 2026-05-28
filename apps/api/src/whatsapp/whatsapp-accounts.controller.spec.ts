@@ -20,6 +20,7 @@ describe("WhatsappAccountsController", () => {
       createOrConnectInstance: vi.fn(),
       checkStatus: vi.fn(),
       getQRCode: vi.fn(),
+      disconnectAccount: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -75,6 +76,17 @@ describe("WhatsappAccountsController", () => {
       const result = await controller.getQRCode(mockWorkspace, "acc-1");
       expect(serviceMock.getQRCode).toHaveBeenCalledWith("ws-1", "acc-1");
       expect(result).toEqual({ qrCode: "base64qr", pairingCode: null });
+    });
+  });
+
+  describe("disconnectAccount", () => {
+    it("should call disconnectAccount", async () => {
+      serviceMock.disconnectAccount.mockResolvedValue({ id: "acc-1", status: "DISCONNECTED" });
+
+      const result = await controller.disconnectAccount(mockWorkspace, "acc-1");
+
+      expect(serviceMock.disconnectAccount).toHaveBeenCalledWith("ws-1", "acc-1");
+      expect(result).toEqual({ id: "acc-1", status: "DISCONNECTED" });
     });
   });
 });

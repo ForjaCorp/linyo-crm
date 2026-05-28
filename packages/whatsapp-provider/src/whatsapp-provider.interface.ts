@@ -29,6 +29,7 @@ export interface WhatsAppProvider {
   getConnectionStatus(instanceId: string): Promise<WhatsAppConnectionStatus>;
   createOrConnectInstance(instanceName: string): Promise<WhatsAppInstanceConnection>;
   getQRCode(instanceId: string): Promise<WhatsAppQRCode>;
+  disconnectInstance(instanceName: string): Promise<void>;
   sendTextMessage(params: SendTextMessageParams): Promise<WhatsAppMessageResult>;
 }
 

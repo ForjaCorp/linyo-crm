@@ -66,4 +66,25 @@ export class WhatsappAccountsService {
 
     return this.whatsappProvider.getQRCode(account.evolutionInstanceId);
   }
+
+  async disconnectAccount(workspaceId: string, accountId: string) {
+    const account = await prisma.whatsAppAccount.findFirst({
+      where: { id: accountId, workspaceId },
+    });
+
+    if (!account) {
+      throw new NotFoundException("WhatsApp account not found in this workspace");
+    }
+
+    if (account.status === "DISCONNECTED") {
+      return account;
+    }
+
+    await this.whatsappProvider.disconnectInstance(account.evolutionInstanceId);
+
+    return prisma.whatsAppAccount.update({
+      where: { id: account.id },
+      data: { status: "DISCONNECTED" },
+    });
+  }
 }

@@ -36,4 +36,9 @@ export class WhatsappAccountsController {
   async getQRCode(@ActiveWorkspace() workspace: Workspace, @Param("id") id: string) {
     return this.service.getQRCode(workspace.id, id);
   }
+
+  @Post(":id/disconnect")
+  async disconnectAccount(@ActiveWorkspace() workspace: Workspace, @Param("id") id: string) {
+    return this.service.disconnectAccount(workspace.id, id);
+  }
 }

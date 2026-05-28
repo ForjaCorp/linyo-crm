@@ -22,10 +22,12 @@ describe("WhatsappAccountsService", () => {
   let providerMock: any;
 
   beforeEach(async () => {
+    vi.clearAllMocks();
     providerMock = {
       createOrConnectInstance: vi.fn(),
       getConnectionStatus: vi.fn(),
       getQRCode: vi.fn(),
+      disconnectInstance: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -117,6 +119,54 @@ describe("WhatsappAccountsService", () => {
 
       const result = await service.getQRCode("ws-1", "acc-1");
       expect(result).toEqual({ qrCode: "base64qr", pairingCode: null });
+    });
+  });
+
+  describe("disconnectAccount", () => {
+    it("should return 404 if account not in workspace", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce(
+        null as unknown as WhatsAppAccount,
+      );
+
+      await expect(service.disconnectAccount("ws-1", "acc-1")).rejects.toThrow(NotFoundException);
+    });
+
+    it("should disconnect account and update local status", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+        id: "acc-1",
+        workspaceId: "ws-1",
+        evolutionInstanceId: "inst-1",
+        status: "CONNECTED",
+      } as unknown as WhatsAppAccount);
+      providerMock.disconnectInstance.mockResolvedValueOnce(undefined);
+      vi.mocked(prisma.whatsAppAccount.update).mockResolvedValueOnce({
+        id: "acc-1",
+        status: "DISCONNECTED",
+      } as unknown as WhatsAppAccount);
+
+      const result = await service.disconnectAccount("ws-1", "acc-1");
+
+      expect(providerMock.disconnectInstance).toHaveBeenCalledWith("inst-1");
+      expect(prisma.whatsAppAccount.update).toHaveBeenCalledWith({
+        where: { id: "acc-1" },
+        data: { status: "DISCONNECTED" },
+      });
+      expect(result.status).toBe("DISCONNECTED");
+    });
+
+    it("should be idempotent when the account is already disconnected", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+        id: "acc-1",
+        workspaceId: "ws-1",
+        evolutionInstanceId: "inst-1",
+        status: "DISCONNECTED",
+      } as unknown as WhatsAppAccount);
+
+      const result = await service.disconnectAccount("ws-1", "acc-1");
+
+      expect(providerMock.disconnectInstance).not.toHaveBeenCalled();
+      expect(prisma.whatsAppAccount.update).not.toHaveBeenCalled();
+      expect(result.status).toBe("DISCONNECTED");
     });
   });
 });

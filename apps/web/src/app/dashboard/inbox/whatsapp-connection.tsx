@@ -1,0 +1,213 @@
+"use client";
+
+import { useAuth } from "@/context/auth-context";
+import { useCallback, useEffect, useState } from "react";
+
+interface WhatsAppAccount {
+  id: string;
+  name: string;
+  status: "CONNECTING" | "CONNECTED" | "DISCONNECTED" | "ERROR" | "PENDING";
+  createdAt: string;
+}
+
+export function WhatsAppConnection() {
+  const { apiFetch } = useAuth();
+  const [account, setAccount] = useState<WhatsAppAccount | null>(null);
+  const [qrCodeBase64, setQrCodeBase64] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadAccount = useCallback(async () => {
+    try {
+      const res = await apiFetch("/v1/whatsapp/accounts");
+      if (res.ok) {
+        const data = await res.json();
+        // data might be { items: [] } or []
+        const list = Array.isArray(data) ? data : data.items || [];
+        if (list.length > 0) {
+          setAccount(list[0]);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Erro ao carregar conta.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [apiFetch]);
+
+  useEffect(() => {
+    void loadAccount();
+  }, [loadAccount]);
+
+  const fetchQRCode = useCallback(
+    async (accountId: string) => {
+      try {
+        const res = await apiFetch(`/v1/whatsapp/accounts/${accountId}/qr-code`);
+        if (res.ok) {
+          const data = await res.json();
+          setQrCodeBase64(data.qrCode || null);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    },
+    [apiFetch],
+  );
+
+  useEffect(() => {
+    if (account && account.status !== "CONNECTED") {
+      void fetchQRCode(account.id);
+    }
+  }, [account, fetchQRCode]);
+
+  const handleCreateAccount = async () => {
+    setIsCreating(true);
+    setError(null);
+    try {
+      const res = await apiFetch("/v1/whatsapp/accounts", {
+        method: "POST",
+        body: JSON.stringify({ name: "WhatsApp Principal" }),
+      });
+      if (res.ok) {
+        const newAccount = await res.json();
+        setAccount(newAccount);
+        void fetchQRCode(newAccount.id);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setError(data.message || "Erro ao criar conta.");
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Falha ao criar conta.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleRefreshStatus = async () => {
+    if (!account) return;
+    setIsRefreshing(true);
+    try {
+      const res = await apiFetch(`/v1/whatsapp/accounts/${account.id}/status`);
+      if (res.ok) {
+        const updatedAccount = await res.json();
+        setAccount(updatedAccount);
+        if (updatedAccount.status !== "CONNECTED") {
+          void fetchQRCode(updatedAccount.id);
+          setRefreshCount((prev) => prev + 1);
+        } else {
+          setQrCodeBase64(null);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-4 text-center text-xs text-slate-500">Carregando status do WhatsApp...</div>
+    );
+  }
+
+  if (!account) {
+    return (
+      <div className="m-4 rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-center shadow-lg">
+        <h3 className="mb-2 text-sm font-bold text-white">Conectar WhatsApp</h3>
+        <p className="mb-4 text-xs text-slate-400">
+          Nenhuma conta conectada. Conecte seu WhatsApp para enviar e receber mensagens.
+        </p>
+        {error && <p className="mb-3 text-xs text-red-400">{error}</p>}
+        <button
+          type="button"
+          onClick={() => void handleCreateAccount()}
+          disabled={isCreating}
+          className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 transition"
+        >
+          {isCreating ? "Criando..." : "Conectar Agora"}
+        </button>
+      </div>
+    );
+  }
+
+  const statusColors = {
+    CONNECTED: "text-emerald-400",
+    CONNECTING: "text-yellow-400",
+    DISCONNECTED: "text-slate-400",
+    ERROR: "text-red-400",
+    PENDING: "text-indigo-400",
+  };
+
+  const statusLabel = {
+    CONNECTED: "Conectado",
+    CONNECTING: "Conectando...",
+    DISCONNECTED: "Desconectado",
+    ERROR: "Erro",
+    PENDING: "Pendente",
+  };
+
+  return (
+    <div className="m-4 rounded-xl border border-slate-800 bg-slate-900/50 p-6 shadow-lg flex flex-col items-center">
+      <div className="mb-4 flex w-full items-center justify-between">
+        <h3 className="text-sm font-bold text-white">WhatsApp</h3>
+        <span
+          className={`text-xs font-bold uppercase tracking-wider ${statusColors[account.status] || "text-slate-400"}`}
+        >
+          {statusLabel[account.status] || account.status}
+        </span>
+      </div>
+
+      {account.status !== "CONNECTED" && qrCodeBase64 ? (
+        <div className="mb-4 rounded-lg bg-white p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={
+              qrCodeBase64.startsWith("data:")
+                ? qrCodeBase64
+                : `data:image/png;base64,${qrCodeBase64}`
+            }
+            alt="QR Code WhatsApp"
+            className="h-48 w-48 object-contain"
+          />
+        </div>
+      ) : account.status !== "CONNECTED" ? (
+        <div className="mb-4 flex flex-col h-48 w-48 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 p-4 text-center">
+          <p className="text-xs text-slate-400">
+            Aguardando QR Code da Evolution. Se demorar, clique em Atualizar Status.
+          </p>
+          {refreshCount >= 2 && (
+            <p className="text-[10px] text-yellow-500/80 mt-3">
+              A Evolution local ainda não retornou o QR Code. Isso pode ser instabilidade do
+              Baileys/infra local.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500/20 border-4 border-emerald-500/30">
+          <span className="text-4xl">✅</span>
+        </div>
+      )}
+
+      {account.status !== "CONNECTED" && (
+        <p className="mb-4 text-center text-xs text-slate-400">
+          Abra o WhatsApp no seu celular, vá em "Aparelhos conectados" e escaneie o código acima.
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => void handleRefreshStatus()}
+        disabled={isRefreshing}
+        className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-700 disabled:opacity-50 transition"
+      >
+        {isRefreshing ? "Atualizando..." : "Atualizar Status"}
+      </button>
+    </div>
+  );
+}

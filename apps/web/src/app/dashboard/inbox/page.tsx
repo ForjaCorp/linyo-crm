@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/context/auth-context";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { WhatsAppConnection } from "./whatsapp-connection";
 
 interface Contact {
   id: string;
@@ -520,15 +521,19 @@ export default function InboxPage() {
             </div>
           </>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center text-center p-8 select-none">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-900 border border-slate-800 text-2xl mb-4">
-              💬
+          <div className="flex flex-1 flex-col items-center justify-center text-center p-8 select-none overflow-y-auto">
+            <WhatsAppConnection />
+
+            <div className="mt-12 flex flex-col items-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-900 border border-slate-800 text-2xl mb-4">
+                💬
+              </div>
+              <h3 className="text-sm font-semibold text-white mb-1">Central de Atendimento</h3>
+              <p className="text-xs text-slate-500 max-w-xs">
+                Selecione um contato na lista lateral para visualizar as interações e histórico do
+                WhatsApp.
+              </p>
             </div>
-            <h3 className="text-sm font-semibold text-white mb-1">Central de Atendimento</h3>
-            <p className="text-xs text-slate-500 max-w-xs">
-              Selecione um contato na lista lateral para visualizar as interações e histórico do
-              WhatsApp.
-            </p>
           </div>
         )}
       </main>

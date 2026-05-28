@@ -246,6 +246,7 @@ SUPABASE_SERVICE_ROLE_KEY=
 # Evolution
 EVOLUTION_API_URL=
 EVOLUTION_API_KEY=
+EVOLUTION_WEBHOOK_URL=
 
 # Cloudflare R2
 R2_ENDPOINT=
@@ -267,6 +268,7 @@ Important:
 SUPABASE_SERVICE_ROLE_KEY must never be exposed to frontend.
 R2_SECRET_ACCESS_KEY must never be exposed to frontend.
 EVOLUTION_API_KEY must never be exposed to frontend.
+EVOLUTION_WEBHOOK_URL must point to a server-reachable `/v1/webhooks/evolution` endpoint.
 ```
 
 ---

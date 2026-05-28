@@ -359,6 +359,7 @@ deleted_at
 - Telefone é o identificador principal do contato dentro de um workspace.
 - O mesmo telefone pode existir em workspaces diferentes.
 - O mesmo telefone não deve existir duas vezes no mesmo workspace.
+- Em inbound WhatsApp do Brasil, o sistema deve considerar variações com e sem o nono dígito antes de criar um novo contato.
 - E-mail pode se repetir.
 - `owner_id` representa o responsável principal pelo contato, mas pode ser nulo.
 - `original_source` nunca deve ser sobrescrito depois de preenchido.

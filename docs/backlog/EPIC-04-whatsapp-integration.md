@@ -93,6 +93,7 @@ Este épico prepara a base técnica que será consumida pelo EPIC-05, sem entreg
 - `EvolutionWhatsAppProvider` fora de `apps/api/src`.
 - Reutilização do mesmo contrato pelo `apps/api` e `apps/worker`.
 - Leitura de `EVOLUTION_API_URL` e `EVOLUTION_API_KEY` apenas em runtime server-side.
+- Quando `EVOLUTION_WEBHOOK_URL` está definido, o provider registra automaticamente o webhook da instância na Evolution.
 
 ### 6.2 Configuração de conta
 
@@ -106,6 +107,7 @@ Este épico prepara a base técnica que será consumida pelo EPIC-05, sem entreg
 - `WebhooksService` resolve workspace pela conta Evolution.
 - O fluxo inbound é idempotente e não depende de `workspaceId` externo.
 - Conflitos de concorrência em conversation/message não descartam mensagem válida.
+- A URL do webhook deve ser alcançável pela Evolution via `EVOLUTION_WEBHOOK_URL`.
 
 ### 6.4 Conversations e messages
 
@@ -157,4 +159,3 @@ pnpm --filter @linyo/api exec node
 ```
 
 Smoke realizado com `Queue`, `Worker` e `QueueEvents` usando `REDIS_URL` real e fila temporária `whatsapp-outbound-smoke-*`.
-

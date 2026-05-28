@@ -113,10 +113,10 @@ describe("WhatsappAccountsService", () => {
         workspaceId: "ws-1",
         evolutionInstanceId: "inst-1",
       } as unknown as WhatsAppAccount);
-      providerMock.getQRCode.mockResolvedValue({ base64: "base64qr" });
+      providerMock.getQRCode.mockResolvedValue({ qrCode: "base64qr", pairingCode: null });
 
       const result = await service.getQRCode("ws-1", "acc-1");
-      expect(result).toEqual({ base64: "base64qr" });
+      expect(result).toEqual({ qrCode: "base64qr", pairingCode: null });
     });
   });
 });

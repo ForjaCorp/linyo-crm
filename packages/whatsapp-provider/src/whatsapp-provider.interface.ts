@@ -10,8 +10,8 @@ export interface WhatsAppInstanceConnection {
 }
 
 export interface WhatsAppQRCode {
-  base64?: string;
-  code?: string;
+  qrCode: string | null;
+  pairingCode?: string | null;
 }
 
 export interface WhatsAppMessageResult {

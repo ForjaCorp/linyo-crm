@@ -62,7 +62,9 @@ describe("EvolutionWhatsAppProvider", () => {
       } as Response);
 
       const result = await provider.getQRCode("test-instance");
-      expect(result.base64).toBe("data:image/png;base64,abc");
+      expect(result).toBeDefined();
+      expect(result.qrCode).toBe("data:image/png;base64,abc");
+      expect(result.pairingCode).toBeNull();
     });
   });
 

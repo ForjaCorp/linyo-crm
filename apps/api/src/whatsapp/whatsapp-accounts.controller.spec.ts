@@ -71,10 +71,10 @@ describe("WhatsappAccountsController", () => {
 
   describe("getQRCode", () => {
     it("should call getQRCode", async () => {
-      serviceMock.getQRCode.mockResolvedValue({ base64: "base64qr" });
+      serviceMock.getQRCode.mockResolvedValue({ qrCode: "base64qr", pairingCode: null });
       const result = await controller.getQRCode(mockWorkspace, "acc-1");
       expect(serviceMock.getQRCode).toHaveBeenCalledWith("ws-1", "acc-1");
-      expect(result).toEqual({ base64: "base64qr" });
+      expect(result).toEqual({ qrCode: "base64qr", pairingCode: null });
     });
   });
 });

@@ -21,6 +21,8 @@ interface EvolutionInstanceResponse {
 interface EvolutionQRCodeResponse {
   base64?: string;
   code?: string;
+  count?: number;
+  pairingCode?: string;
 }
 
 interface EvolutionMessageResponse {
@@ -113,6 +115,7 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
         instanceName,
         token: instanceName,
         qrcode: true,
+        integration: "WHATSAPP-BAILEYS",
       }),
     });
 
@@ -128,8 +131,8 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
     );
 
     return {
-      base64: response.base64,
-      code: response.code,
+      qrCode: response.base64 || response.code || null,
+      pairingCode: response.pairingCode || null,
     };
   }
 

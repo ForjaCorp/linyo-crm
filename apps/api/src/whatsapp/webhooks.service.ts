@@ -2,11 +2,7 @@ import { Prisma, type WhatsAppAccount, prisma } from "@linyo/database";
 import { Injectable, Logger } from "@nestjs/common";
 import { ContactsService } from "../contacts/contacts.service";
 import { ConversationsService } from "../conversations/conversations.service";
-import { DealsService } from "../deals/deals.service";
-import { LeadEventsService } from "../lead-events/lead-events.service";
 import { MessagesService } from "../messages/messages.service";
-import { TimelineService } from "../timeline/timeline.service";
-import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 import type { ParsedConnectionUpdate, ParsedInboundMessage } from "./dto/evolution-webhook.dto";
 
 @Injectable()
@@ -17,10 +13,6 @@ export class WebhooksService {
     private readonly contactsService: ContactsService,
     private readonly conversationsService: ConversationsService,
     private readonly messagesService: MessagesService,
-    private readonly leadEventsService: LeadEventsService,
-    private readonly dealsService: DealsService,
-    private readonly timelineService: TimelineService,
-    private readonly commercialWorkspaceInitializationService: CommercialWorkspaceInitializationService,
   ) {}
 
   private resolveContactName(parsed: ParsedInboundMessage): string {
@@ -178,79 +170,10 @@ export class WebhooksService {
           return;
         }
 
-        // 6. Efeitos Comerciais: apenas quando a conversa E a mensagem são novas.
-        // `shouldCreateCrmEvent` usa conversationResult.created para garantir que apenas
-        // a primeira mensagem de uma nova conversa dispara LeadEvent/Deal/Timeline.
-        //
-        // Nota: a reentrada comercial real em conversas existentes será tratada em fase futura,
-        // com base no status da conversa ou tempo sem interação, não em unreadCount.
-        const shouldCreateCrmEvent = conversationResult.created;
-
-        if (shouldCreateCrmEvent) {
-          const pipeline = await this.commercialWorkspaceInitializationService.initializeWorkspace(
-            workspaceId,
-            tx,
-          );
-
-          const newLeadStage = await tx.pipelineStage.findFirst({
-            where: {
-              workspaceId,
-              pipelineId: pipeline.id,
-              key: "new_lead",
-              deletedAt: null,
-            },
-          });
-
-          if (newLeadStage) {
-            const leadEvent = await this.leadEventsService.createEvent(
-              {
-                workspaceId,
-                contactId: contact.id,
-                ingestionMethod: "WHATSAPP_MESSAGE",
-                eventType: "whatsapp_inbound",
-                sourcePlatform: "WHATSAPP",
-                sourceChannel: "WHATSAPP",
-                occurredAt: parsed.occurredAt,
-                rawPayload: parsed.rawPayload as Prisma.InputJsonObject,
-              },
-              tx,
-            );
-
-            const dealResult = await this.dealsService.createOrTouchOpenDeal(
-              {
-                workspaceId,
-                contactId: contact.id,
-                pipelineId: pipeline.id,
-                pipelineStageId: newLeadStage.id,
-                leadEventId: leadEvent.id,
-                sourcePlatform: "WHATSAPP",
-                sourceChannel: "WHATSAPP",
-                title: `Negócio via WhatsApp (${contact.name})`,
-              },
-              tx,
-            );
-
-            const isCreated = dealResult.touchpoint.touchpointType === "CREATED_FROM";
-            await this.timelineService.createEvent(
-              {
-                workspaceId,
-                contactId: contact.id,
-                dealId: dealResult.deal.id,
-                conversationId: conversationResult.conversation.id,
-                actorType: "system",
-                eventType: isCreated ? "deal.created" : "deal.reentry",
-                title: isCreated ? "Novo negócio via WhatsApp" : "Lead retornou via WhatsApp",
-                metadata: {
-                  messageId: messageResult.message.id,
-                  whatsappAccountId: account.id,
-                  providerMessageId: parsed.providerMessageId,
-                  remoteJid: parsed.remoteJid,
-                },
-              },
-              tx,
-            );
-          }
-        }
+        // 6. Efeitos Comerciais:
+        // A regra Inbox-first determina que inbound genérico de WhatsApp
+        // NÃO cria Deal, LeadEvent ou Timeline comercial automaticamente.
+        // A conversa ficará no Inbox para qualificação explícita pelo vendedor.
 
         // 7. Atualizar unreadCount e lastMessageAt — apenas para inbound real.
         // Mensagens fromMe já tiveram apenas lastMessageAt atualizado no passo anterior.

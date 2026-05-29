@@ -10,11 +10,7 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContactsService } from "../contacts/contacts.service";
 import { ConversationsService } from "../conversations/conversations.service";
-import { DealsService } from "../deals/deals.service";
-import { LeadEventsService } from "../lead-events/lead-events.service";
 import { MessagesService } from "../messages/messages.service";
-import { TimelineService } from "../timeline/timeline.service";
-import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 import type { ParsedInboundMessage } from "./dto/evolution-webhook.dto";
 import { WebhooksService } from "./webhooks.service";
 
@@ -55,10 +51,6 @@ describe("WebhooksService", () => {
     createInboundMessage: ReturnType<typeof vi.fn>;
   };
   let whatsappAccountUpdateMock: ReturnType<typeof vi.fn>;
-  let leadEventsServiceMock: { createEvent: ReturnType<typeof vi.fn> };
-  let dealsServiceMock: { createOrTouchOpenDeal: ReturnType<typeof vi.fn> };
-  let timelineServiceMock: { createEvent: ReturnType<typeof vi.fn> };
-  let commWorkspaceMock: { initializeWorkspace: ReturnType<typeof vi.fn> };
 
   const validParsed: ParsedInboundMessage = {
     event: "messages.upsert",
@@ -103,10 +95,6 @@ describe("WebhooksService", () => {
       createInboundMessage: vi.fn(),
     };
     whatsappAccountUpdateMock = vi.mocked(prisma.whatsAppAccount.update);
-    leadEventsServiceMock = { createEvent: vi.fn() };
-    dealsServiceMock = { createOrTouchOpenDeal: vi.fn() };
-    timelineServiceMock = { createEvent: vi.fn() };
-    commWorkspaceMock = { initializeWorkspace: vi.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -114,10 +102,6 @@ describe("WebhooksService", () => {
         { provide: ContactsService, useValue: contactsServiceMock },
         { provide: ConversationsService, useValue: conversationsServiceMock },
         { provide: MessagesService, useValue: messagesServiceMock },
-        { provide: LeadEventsService, useValue: leadEventsServiceMock },
-        { provide: DealsService, useValue: dealsServiceMock },
-        { provide: TimelineService, useValue: timelineServiceMock },
-        { provide: CommercialWorkspaceInitializationService, useValue: commWorkspaceMock },
       ],
     }).compile();
 
@@ -125,7 +109,7 @@ describe("WebhooksService", () => {
     vi.clearAllMocks();
   });
 
-  it("should process inbound message fully, creating commercial CRM effects for new conversation+message", async () => {
+  it("should process inbound message fully, without creating CRM effects, for new conversation+message", async () => {
     vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
       id: "acc-1",
       workspaceId: "ws-1",
@@ -151,48 +135,7 @@ describe("WebhooksService", () => {
       created: true,
     });
 
-    commWorkspaceMock.initializeWorkspace.mockResolvedValueOnce({ id: "pipe-1" });
-    vi.mocked(prisma.pipelineStage.findFirst).mockResolvedValueOnce({
-      id: "stage-new",
-    } as unknown as PipelineStage);
-
-    leadEventsServiceMock.createEvent.mockResolvedValueOnce({ id: "leadevent-1" });
-    dealsServiceMock.createOrTouchOpenDeal.mockResolvedValueOnce({
-      deal: { id: "deal-1" },
-      touchpoint: { touchpointType: "CREATED_FROM" },
-    });
-
     await service.handleInboundMessage(validParsed);
-
-    expect(commWorkspaceMock.initializeWorkspace).toHaveBeenCalledWith("ws-1", prisma);
-    expect(leadEventsServiceMock.createEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        workspaceId: "ws-1",
-        contactId: "cont-1",
-        ingestionMethod: "WHATSAPP_MESSAGE",
-        eventType: "whatsapp_inbound",
-      }),
-      prisma,
-    );
-    expect(dealsServiceMock.createOrTouchOpenDeal).toHaveBeenCalledWith(
-      expect.objectContaining({
-        workspaceId: "ws-1",
-        contactId: "cont-1",
-        pipelineId: "pipe-1",
-        pipelineStageId: "stage-new",
-        leadEventId: "leadevent-1",
-      }),
-      prisma,
-    );
-    expect(timelineServiceMock.createEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        dealId: "deal-1",
-        conversationId: "conv-1",
-        eventType: "deal.created",
-        metadata: expect.objectContaining({ messageId: "msg-1-db" }),
-      }),
-      prisma,
-    );
     expect(contactsServiceMock.createOrUpdateContact).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "User Name",
@@ -247,9 +190,6 @@ describe("WebhooksService", () => {
         name: fromMeParsed.phone,
       }),
     );
-    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
-    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
-    expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
     expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 
@@ -465,9 +405,6 @@ describe("WebhooksService", () => {
     expect(conversationsServiceMock.upsertConversation).not.toHaveBeenCalled();
     expect(messagesServiceMock.createInboundMessage).not.toHaveBeenCalled();
     expect(conversationsServiceMock.updateLastMessageAt).not.toHaveBeenCalled();
-    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
-    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
-    expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
     expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 
@@ -493,9 +430,6 @@ describe("WebhooksService", () => {
 
     await service.handleInboundMessage(validParsed);
 
-    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
-    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
-    expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
     // Still increments unreadCount since message was new
     expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
       "conv-1",
@@ -525,9 +459,6 @@ describe("WebhooksService", () => {
     await service.handleInboundMessage(validParsed);
 
     expect(messagesServiceMock.createInboundMessage).toHaveBeenCalled();
-    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
-    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
-    expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
     expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
       "conv-1",
       validParsed.occurredAt,
@@ -557,8 +488,6 @@ describe("WebhooksService", () => {
 
     await service.handleInboundMessage(validParsed);
 
-    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
-    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
     expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 
@@ -586,8 +515,6 @@ describe("WebhooksService", () => {
 
     await expect(service.handleInboundMessage(validParsed)).resolves.not.toThrow();
 
-    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
-    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
     expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 
@@ -606,8 +533,6 @@ describe("WebhooksService", () => {
     expect(contactsServiceMock.createOrUpdateContact).not.toHaveBeenCalled();
     expect(conversationsServiceMock.upsertConversation).not.toHaveBeenCalled();
     expect(messagesServiceMock.createInboundMessage).not.toHaveBeenCalled();
-    expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
-    expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
     expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
 });

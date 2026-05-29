@@ -466,9 +466,12 @@ Criar `lead_event` em:
 Lead criado manualmente
 Lead importado por planilha
 Lead recebido via webhook
-Primeira mensagem de WhatsApp de contato novo
+Primeira mensagem de contato novo a partir de origem comercial confiável
+Qualificação manual explícita no Inbox
 Reentrada relevante de contato existente
 ```
+
+Regra crítica: WhatsApp inbound genérico não cria `lead_event` automaticamente.
 
 ### 8.2 Histórico não deve ser sobrescrito
 
@@ -692,7 +695,7 @@ pertence a um pipeline
 pertence a uma etapa do pipeline
 pode ter responsável
 pode ter origem/campanha
-pode ter status open, won ou lost
+pode ter status open, won, lost ou discarded
 ```
 
 ### 10.2 Uma oportunidade aberta por contato no funil principal
@@ -714,18 +717,56 @@ atualizar last_touch_lead_event_id
 gerar timeline
 ```
 
-### 10.3 Quando criar nova oportunidade
+### 10.3 Quando criar nova oportunidade automaticamente
 
-Criar nova oportunidade quando:
+Criar nova oportunidade automaticamente **APENAS** se a origem for estruturada ou confiável:
 
 ```txt
-contato não tem oportunidade aberta
-oportunidade anterior foi ganha
-oportunidade anterior foi perdida
-lead entrou/reentrou e não existe negociação aberta
+formulário / lead manual
+importação de planilha
+webhook de entrada estruturado
+futuro: origem comercial confiável via anúncio (se houver metadados)
+futuro: regra explícita do workspace
 ```
 
-### 10.4 Touchpoints
+**Não** criar oportunidade automaticamente para:
+
+```txt
+inbound WhatsApp orgânico/genérico
+outbound pelo celular (fromMe)
+outbound pelo CRM
+mensagens futuras de bot/automação sem regra explícita
+```
+
+### 10.4 Qualificação Manual no Inbox
+
+Toda conversa genérica de WhatsApp cai no Inbox como Triagem. 
+Oportunidades a partir dessas conversas só devem ser criadas via qualificação manual:
+
+```txt
+Ação humana "Qualificar Oportunidade" no Inbox cria LeadEvent + Deal
+Se já existir deal aberto para o contato, o sistema deve reaproveitar o deal existente
+```
+
+### 10.5 Descarte de Oportunidade (DISCARDED)
+
+Uma oportunidade pode ser descartada se não for uma venda válida, recebendo status `DISCARDED`.
+`DISCARDED` **não** conta como `LOST` e **não** afeta taxas de conversão ou de perda do funil comercial.
+
+O histórico é preservado e o descarte deve incluir um motivo (`discard_reason`).
+Motivos de descarte:
+
+```txt
+NOT_OPPORTUNITY (Não era oportunidade comercial)
+SPAM (Spam/Golpe)
+PERSONAL (Assunto Pessoal)
+SUPPLIER (Fornecedor)
+DUPLICATE (Duplicado)
+TEST (Teste interno)
+OTHER (Outro)
+```
+
+### 10.6 Touchpoints
 
 Se um lead volta por outra campanha enquanto existe uma oportunidade aberta, o sistema deve registrar um touchpoint.
 

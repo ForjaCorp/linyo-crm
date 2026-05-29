@@ -735,6 +735,10 @@ lost_at
 lost_reason_id
 lost_reason_note
 
+discarded_at (planejado)
+discard_reason (planejado)
+discarded_by_id (planejado)
+
 created_at
 updated_at
 deleted_at
@@ -746,6 +750,19 @@ deleted_at
 open
 won
 lost
+discarded (planejado)
+```
+
+### `discard_reason`
+
+```txt
+NOT_OPPORTUNITY
+SPAM
+PERSONAL
+SUPPLIER
+DUPLICATE
+TEST
+OTHER
 ```
 
 ### Regras
@@ -756,6 +773,7 @@ lost
 - Ao mover para ganho, executar fluxo de venda ganha.
 - Ao mover para perdido, executar fluxo de venda perdida.
 - Oportunidade perdida deve ter `lost_reason_id`.
+- Oportunidade descartada (`status = discarded`) preserva o histórico mas não entra no cálculo de conversão (não é um `lost` comercial). Deve incluir `discard_reason`.
 - Campos de origem em `deals` são snapshot/resumo da atribuição principal.
 - Histórico completo fica em `lead_events` e `deal_touchpoints`.
 

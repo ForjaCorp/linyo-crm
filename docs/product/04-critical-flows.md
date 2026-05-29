@@ -852,10 +852,7 @@ last_interaction_at = now
 Criar lead_event:
 
 ```txt
-ingestion_method = whatsapp_message
-source_platform = whatsapp
-source_channel = whatsapp
-event_type = whatsapp_first_message
+Não criar. O lead event só será criado quando a conversa for qualificada manualmente no Inbox ou se houver uma origem comercial confiável configurada (futuro).
 ```
 
 ---
@@ -894,12 +891,14 @@ contato reabre relacionamento depois de período relevante
 oportunidade anterior estava ganha ou perdida
 ```
 
-Para MVP, regra simples:
+Para MVP, regra simples da abordagem Inbox-first:
 
 ```txt
-se contato novo → criar lead_event
-se não existe oportunidade aberta → criar lead_event
-se existe oportunidade aberta → apenas registrar mensagem e timeline
+registra message, conversation e contact
+não cria lead_event
+não cria deal
+timeline só deve ser criada se houver regra explícita para evento de mensagem (para evitar ruído)
+oportunidades a partir de inbox requerem qualificação explícita do vendedor
 ```
 
 Regra de nome para mensagens vindas do próprio WhatsApp conectado (`fromMe`):
@@ -958,7 +957,8 @@ open
 Se contato não tem oportunidade aberta:
 
 ```txt
-criar deal na etapa Novo lead
+não criar deal automaticamente
+conversa fica no Inbox para triagem
 ```
 
 Se contato já tem oportunidade aberta:

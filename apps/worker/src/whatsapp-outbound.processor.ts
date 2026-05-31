@@ -165,10 +165,31 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
       });
       return "SENT";
     } catch (error) {
+      const failureReasonRaw =
+        error instanceof Error ? error.message : "Failed to send WhatsApp message";
+
+      const isDestinationNotFound =
+        error instanceof Error &&
+        (failureReasonRaw.includes('"exists":false') ||
+          failureReasonRaw.includes('"exists": false') ||
+          failureReasonRaw.includes("does not exist on WhatsApp") ||
+          failureReasonRaw.includes("exists:false") ||
+          failureReasonRaw.includes("exists: false"));
+
+      if (isDestinationNotFound) {
+        await prisma.message.update({
+          where: { id: message.id },
+          data: {
+            status: "FAILED",
+            failureReason: "Número não encontrado no WhatsApp.",
+          },
+        });
+        return "FAILED_MISSING_DESTINATION";
+      }
+
       const attempts = job?.opts.attempts ?? 1;
       const isLastAttempt = (job?.attemptsMade ?? 0) >= attempts - 1;
-      const failureReason =
-        error instanceof Error ? error.message : "Failed to send WhatsApp message";
+      const failureReason = failureReasonRaw;
 
       if (!isLastAttempt) {
         throw error;

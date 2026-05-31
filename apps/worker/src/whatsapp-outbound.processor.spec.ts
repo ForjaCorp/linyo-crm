@@ -153,6 +153,42 @@ describe("WhatsappOutboundProcessorService", () => {
     );
   });
 
+  it("should mark the message as FAILED immediately and not retry when provider throws exists:false error", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(baseMessage);
+    providerMock.sendTextMessage.mockRejectedValueOnce(
+      new Error(
+        'Evolution API error: 400 - {"status":400,"message":"The number does not exist on WhatsApp.","exists":false}',
+      ),
+    );
+    vi.mocked(prisma.message.update).mockResolvedValueOnce({
+      id: "msg-1",
+      status: "FAILED",
+    } as Message);
+
+    await expect(
+      service.processJob(
+        {
+          messageId: "msg-1",
+          workspaceId: "ws-1",
+        },
+        {
+          attemptsMade: 0,
+          opts: { attempts: 3 },
+        } as never,
+      ),
+    ).resolves.toBe("FAILED_MISSING_DESTINATION");
+
+    expect(prisma.message.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "msg-1" },
+        data: expect.objectContaining({
+          status: "FAILED",
+          failureReason: "Número não encontrado no WhatsApp.",
+        }),
+      }),
+    );
+  });
+
   it("should fail immediately when WhatsApp is disconnected", async () => {
     vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
       ...baseMessage,

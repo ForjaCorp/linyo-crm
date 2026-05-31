@@ -2,7 +2,15 @@
 
 import type { Session, User as SupabaseUser } from "@supabase/supabase-js";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { supabase } from "../lib/supabase";
 
 export interface Workspace {
@@ -29,8 +37,10 @@ interface AuthContextType {
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
   isLoading: boolean;
-  /** true only after auth has fully initialized (session resolved + crmUser loaded) */
   isReady: boolean;
+  isInitialized: boolean;
+  isAuthenticated: boolean;
+  canUseApi: boolean;
   selectWorkspace: (workspaceId: string) => void;
   createWorkspace: (name: string, slug: string) => Promise<Workspace>;
   refreshWorkspaces: () => Promise<void>;
@@ -71,36 +81,56 @@ async function retryAsync<T>(
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, _setSession] = useState<Session | null>(null);
+  const sessionRef = useRef<Session | null>(null);
+
+  const setSession = useCallback((s: Session | null) => {
+    _setSession(s);
+    sessionRef.current = s;
+  }, []);
+
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [crmUser, setCrmUser] = useState<CRMUser | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  // isReady: true only after the first full initialization cycle completes.
-  // Stays false while isLoading is true OR while session exists but crmUser hasn't loaded yet.
-  const [isReady, setIsReady] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
-  // Helper function to call the backend API with a fresh token on every call.
-  // Always fetches from Supabase storage instead of relying on React state,
-  // which can be stale at call time (e.g. on the first render after login).
+  const crmUserRef = useRef<CRMUser | null>(null);
+  const activeWorkspaceRef = useRef<Workspace | null>(null);
+
+  // Sync refs with state in simple separate effects to keep apiFetch and onAuthStateChange extremely stable
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  useEffect(() => {
+    crmUserRef.current = crmUser;
+  }, [crmUser]);
+
+  useEffect(() => {
+    activeWorkspaceRef.current = activeWorkspace;
+  }, [activeWorkspace]);
+
+  // Helper function to call the backend API.
+  // Uses synchronous sessionRef to prevent any race conditions or fetching with stale state.
   const apiFetch = useCallback(
     async (path: string, options: RequestInit = {}): Promise<Response> => {
-      const { data } = await supabase.auth.getSession();
-      const freshSession = data.session;
+      const activeSession = sessionRef.current;
 
-      const headers = new Headers(options.headers || {});
-
-      if (freshSession?.access_token) {
-        headers.set("Authorization", `Bearer ${freshSession.access_token}`);
-      } else {
+      if (!activeSession?.access_token) {
         console.warn("[apiFetch] No active session found when calling", path);
+        throw new Error(`[apiFetch] No active session found when calling ${path}`);
       }
 
-      if (activeWorkspace?.id) {
-        headers.set("x-workspace-id", activeWorkspace.id);
+      const headers = new Headers(options.headers || {});
+      headers.set("Authorization", `Bearer ${activeSession.access_token}`);
+
+      const ws = activeWorkspaceRef.current;
+      if (ws?.id) {
+        headers.set("x-workspace-id", ws.id);
       }
 
       if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
@@ -112,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers,
       });
     },
-    [activeWorkspace],
+    [],
   );
 
   const refreshWorkspaces = async () => {
@@ -225,10 +255,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (initialSession) {
           setSession(initialSession);
           setUser(initialSession.user);
-          const synced = await syncCRMUser(initialSession);
 
-          if (mounted && synced) {
-            await loadWorkspaces(initialSession.access_token);
+          if (!crmUserRef.current) {
+            const synced = await syncCRMUser(initialSession);
+            if (mounted && synced) {
+              await loadWorkspaces(initialSession.access_token);
+            }
           }
         }
       } catch (err) {
@@ -236,7 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } finally {
         if (mounted) {
           setIsLoading(false);
-          setIsReady(true);
+          setIsInitialized(true);
         }
       }
     }
@@ -248,33 +280,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
       if (!mounted) return;
 
-      // INITIAL_SESSION fires during hydration; initializeSession() already handles it.
-      // Skipping setIsLoading(true) here avoids the flicker on first load.
-      if (event !== "INITIAL_SESSION") {
-        setIsLoading(true);
-        setIsReady(false);
+      if (event === "INITIAL_SESSION") {
+        return;
       }
 
-      if (currentSession) {
-        setSession(currentSession);
-        setUser(currentSession.user);
-        const synced = await syncCRMUser(currentSession);
-
-        if (synced && mounted) {
-          await loadWorkspaces(currentSession.access_token);
-        }
-      } else {
+      // 1. SIGNED_OUT: clear everything and redirect
+      if (event === "SIGNED_OUT" || !currentSession) {
         setSession(null);
         setUser(null);
         setCrmUser(null);
         setWorkspaces([]);
         setActiveWorkspace(null);
         localStorage.removeItem("linyo_active_workspace_id");
+
+        if (mounted) {
+          setIsLoading(false);
+          setIsInitialized(true);
+        }
+        return;
       }
 
-      if (mounted && event !== "INITIAL_SESSION") {
+      // 2. TOKEN_REFRESHED: only update session and user without setting loading or syncing crmUser
+      if (event === "TOKEN_REFRESHED") {
+        setSession(currentSession);
+        setUser(currentSession.user);
+        return;
+      }
+
+      // 3. SIGNED_IN or USER_UPDATED:
+      // Process session only if user changed or crmUser isn't synced yet
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        setSession(currentSession);
+        setUser(currentSession.user);
+
+        const currentCrmUser = crmUserRef.current;
+        const needsSync =
+          !currentCrmUser || currentCrmUser.supabaseUserId !== currentSession.user.id;
+
+        if (needsSync) {
+          setIsLoading(true);
+          const synced = await syncCRMUser(currentSession);
+          if (synced && mounted) {
+            await loadWorkspaces(currentSession.access_token);
+          }
+        }
+      }
+
+      if (mounted) {
         setIsLoading(false);
-        setIsReady(true);
+        setIsInitialized(true);
       }
     });
 
@@ -282,7 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [loadWorkspaces, syncCRMUser]);
+  }, [loadWorkspaces, syncCRMUser, setSession]);
 
   const logout = async () => {
     setIsLoading(true);
@@ -297,6 +351,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push("/login");
   };
 
+  // Derived auth states
+  const isAuthenticated = session !== null && user !== null;
+  const canUseApi =
+    isInitialized && session !== null && crmUser !== null && activeWorkspace !== null;
+  const isReady = canUseApi; // keep compatibility with child components that check isReady
+
   return (
     <AuthContext.Provider
       value={{
@@ -307,6 +367,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         activeWorkspace,
         isLoading,
         isReady,
+        isInitialized,
+        isAuthenticated,
+        canUseApi,
         selectWorkspace,
         createWorkspace,
         refreshWorkspaces,

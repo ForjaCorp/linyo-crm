@@ -10,7 +10,8 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, activeWorkspace, isLoading, logout } = useAuth();
+  const { logout, isInitialized, isAuthenticated, activeWorkspace, isLoading, canUseApi, user } =
+    useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -24,16 +25,16 @@ export default function DashboardLayout({
 
   // Enforce auth & active workspace isolation on the frontend
   useEffect(() => {
-    if (!isLoading) {
-      if (!user) {
+    if (isInitialized) {
+      if (!isAuthenticated) {
         router.replace("/login");
-      } else if (!activeWorkspace) {
+      } else if (!activeWorkspace && !isLoading) {
         router.replace("/select-workspace");
       }
     }
-  }, [user, activeWorkspace, isLoading, router]);
+  }, [isAuthenticated, activeWorkspace, isLoading, isInitialized, router]);
 
-  if (isLoading || !user || !activeWorkspace) {
+  if (!canUseApi || !activeWorkspace || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
         <div className="text-center">

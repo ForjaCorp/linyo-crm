@@ -402,7 +402,6 @@ export function WhatsAppConnection() {
 
       {account.status !== "CONNECTED" && qrCodeBase64 ? (
         <div className="mb-4 rounded-lg bg-white p-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={
               qrCodeBase64.startsWith("data:")

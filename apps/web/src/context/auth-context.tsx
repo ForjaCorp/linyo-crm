@@ -118,31 +118,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Uses synchronous sessionRef to prevent any race conditions or fetching with stale state.
   const apiFetch = useCallback(
     async (path: string, options: RequestInit = {}): Promise<Response> => {
-      const activeSession = sessionRef.current;
+      let activeSession = sessionRef.current;
 
       if (!activeSession?.access_token) {
         console.warn("[apiFetch] No active session found when calling", path);
         throw new Error(`[apiFetch] No active session found when calling ${path}`);
       }
 
-      const headers = new Headers(options.headers || {});
-      headers.set("Authorization", `Bearer ${activeSession.access_token}`);
+      const makeRequest = async (token: string) => {
+        const headers = new Headers(options.headers || {});
+        headers.set("Authorization", `Bearer ${token}`);
 
-      const ws = activeWorkspaceRef.current;
-      if (ws?.id) {
-        headers.set("x-workspace-id", ws.id);
+        const ws = activeWorkspaceRef.current;
+        if (ws?.id) {
+          headers.set("x-workspace-id", ws.id);
+        }
+
+        if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
+          headers.set("Content-Type", "application/json");
+        }
+
+        return fetch(`${API_URL}${path}`, {
+          ...options,
+          headers,
+        });
+      };
+
+      let response = await makeRequest(activeSession.access_token);
+
+      if (response.status === 401) {
+        console.warn(
+          "[apiFetch] HTTP 401 Unauthorized when calling",
+          path,
+          "attempting session refresh...",
+        );
+        try {
+          const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+          if (!refreshError && refreshData?.session) {
+            console.log("[apiFetch] Session refreshed successfully");
+            setSession(refreshData.session);
+            setUser(refreshData.session.user);
+            activeSession = refreshData.session;
+            response = await makeRequest(activeSession.access_token);
+          } else {
+            const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+            if (!sessionError && sessionData?.session) {
+              console.log("[apiFetch] Fallback getSession succeeded");
+              setSession(sessionData.session);
+              setUser(sessionData.session.user);
+              activeSession = sessionData.session;
+              response = await makeRequest(activeSession.access_token);
+            }
+          }
+        } catch (refreshErr) {
+          console.error("[apiFetch] Failed to refresh session during retry:", refreshErr);
+        }
       }
 
-      if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
-        headers.set("Content-Type", "application/json");
-      }
-
-      return fetch(`${API_URL}${path}`, {
-        ...options,
-        headers,
-      });
+      return response;
     },
-    [],
+    [setSession],
   );
 
   const refreshWorkspaces = async () => {

@@ -86,6 +86,12 @@ export default function InboxPage() {
   const [isSending, setIsSending] = useState(false);
   const [sendingError, setSendingError] = useState<string | null>(null);
 
+  const [isQualifying, setIsQualifying] = useState(false);
+  const [qualifyMessage, setQualifyMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
   const conversationsRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -382,7 +388,40 @@ export default function InboxPage() {
     setSendingError(null);
     setAssumeConversationError(null);
     setStatusUpdateError(null);
+    setQualifyMessage(null);
   }, [newMessageText]);
+
+  // Qualify conversation
+  const handleQualifyConversation = useCallback(async () => {
+    if (!activeConversationId) return;
+    setIsQualifying(true);
+    setQualifyMessage(null);
+
+    try {
+      const res = await apiFetch(`/v1/conversations/${activeConversationId}/qualify`, {
+        method: "POST",
+      });
+
+      if (!res.ok) {
+        throw new Error("Erro ao qualificar conversa");
+      }
+
+      const data = await res.json();
+
+      if (data.alreadyQualified) {
+        setQualifyMessage({ type: "success", text: "Esta conversa já possui oportunidade aberta" });
+      } else {
+        setQualifyMessage({ type: "success", text: "Oportunidade criada no funil" });
+      }
+
+      // Auto-hide success message after 5 seconds
+      setTimeout(() => setQualifyMessage(null), 5000);
+    } catch {
+      setQualifyMessage({ type: "error", text: "Não foi possível qualificar a oportunidade." });
+    } finally {
+      setIsQualifying(false);
+    }
+  }, [activeConversationId, apiFetch]);
 
   // Initial load
   useEffect(() => {
@@ -421,6 +460,7 @@ export default function InboxPage() {
 
     setAssumeConversationError(null);
     setStatusUpdateError(null);
+    setQualifyMessage(null);
   }, [activeConversationId]);
 
   useEffect(() => {
@@ -768,16 +808,45 @@ export default function InboxPage() {
                   </span>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={handleCloseActiveConversation}
-                className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                title="Fechar conversa"
-              >
-                <span className="mr-1.5 text-sm">✕</span>
-                Fechar conversa
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleQualifyConversation}
+                  disabled={isQualifying}
+                  className="inline-flex items-center justify-center rounded-md border border-indigo-600 bg-indigo-600/20 px-3 py-1.5 text-[11px] font-semibold text-indigo-200 transition hover:bg-indigo-600/40 disabled:cursor-not-allowed disabled:opacity-60"
+                  title="Qualificar oportunidade"
+                >
+                  {isQualifying ? (
+                    <span className="mr-1.5 block h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-transparent" />
+                  ) : (
+                    <span className="mr-1.5 text-sm">✨</span>
+                  )}
+                  Qualificar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCloseActiveConversation}
+                  className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  title="Fechar conversa"
+                >
+                  <span className="mr-1.5 text-sm">✕</span>
+                  Fechar conversa
+                </button>
+              </div>
             </div>
+
+            {qualifyMessage && (
+              <div
+                className={`border-b border-slate-800/70 px-4 py-2 text-xs flex items-center gap-2 ${
+                  qualifyMessage.type === "success"
+                    ? "bg-emerald-500/10 text-emerald-300"
+                    : "bg-red-500/10 text-red-300"
+                }`}
+              >
+                <span>{qualifyMessage.type === "success" ? "✅" : "❌"}</span>
+                {qualifyMessage.text}
+              </div>
+            )}
 
             {assumeConversationError && (
               <div className="border-b border-slate-800/70 bg-red-500/10 px-4 py-2 text-xs text-red-300">

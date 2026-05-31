@@ -1,6 +1,9 @@
 import {
+  type Contact,
   type Conversation,
   ConversationStatus,
+  type Deal,
+  type PipelineStage,
   Prisma,
   type TimelineEvent,
   type WorkspaceMember,
@@ -10,6 +13,10 @@ import {
 import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DealsService } from "../deals/deals.service";
+import { LeadEventsService } from "../lead-events/lead-events.service";
+import { TimelineService } from "../timeline/timeline.service";
+import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 import { ConversationsService } from "./conversations.service";
 
 vi.mock("@linyo/database", async (importOriginal) => {
@@ -27,23 +34,50 @@ vi.mock("@linyo/database", async (importOriginal) => {
       workspaceMember: {
         findUnique: vi.fn(),
       },
+      deal: {
+        findFirst: vi.fn(),
+      },
       timelineEvent: {
         create: vi.fn(),
       },
+      contact: {
+        findUnique: vi.fn(),
+      },
+      pipelineStage: {
+        findFirst: vi.fn(),
+      },
+      $transaction: vi.fn(async (cb) => cb(prisma)),
     },
   };
 });
 
 describe("ConversationsService", () => {
   let service: ConversationsService;
+  let dealsServiceMock: { createOrTouchOpenDeal: ReturnType<typeof vi.fn> };
+  let leadEventsServiceMock: { createEvent: ReturnType<typeof vi.fn> };
+  let timelineServiceMock: { createEvent: ReturnType<typeof vi.fn> };
+  let commWorkspaceMock: { initializeWorkspace: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    dealsServiceMock = { createOrTouchOpenDeal: vi.fn() };
+    leadEventsServiceMock = { createEvent: vi.fn() };
+    timelineServiceMock = { createEvent: vi.fn() };
+    commWorkspaceMock = { initializeWorkspace: vi.fn() };
+
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ConversationsService],
+      providers: [
+        ConversationsService,
+        { provide: DealsService, useValue: dealsServiceMock },
+        { provide: LeadEventsService, useValue: leadEventsServiceMock },
+        { provide: TimelineService, useValue: timelineServiceMock },
+        { provide: CommercialWorkspaceInitializationService, useValue: commWorkspaceMock },
+      ],
     }).compile();
 
     service = module.get<ConversationsService>(ConversationsService);
     vi.resetAllMocks();
+    // biome-ignore lint/suspicious/noExplicitAny: required for mock injection
+    vi.mocked(prisma.$transaction).mockImplementation(async (cb: any) => cb(prisma));
   });
 
   // ---- upsertConversation ----
@@ -517,6 +551,123 @@ describe("ConversationsService", () => {
         ),
       ).rejects.toThrow(BadRequestException);
       expect(vi.mocked(prisma.conversation.update)).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---- qualifyConversation ----
+
+  describe("qualifyConversation", () => {
+    it("qualifica conversa sem deal aberto e cria LeadEvent + Deal", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+        contactId: "cont-1",
+      } as unknown as Conversation);
+
+      vi.mocked(prisma.contact.findUnique).mockResolvedValueOnce({
+        id: "cont-1",
+        name: "User Name",
+      } as unknown as Contact);
+
+      commWorkspaceMock.initializeWorkspace.mockResolvedValueOnce({ id: "pipe-1" });
+
+      vi.mocked(prisma.pipelineStage.findFirst).mockResolvedValueOnce({
+        id: "stage-new",
+      } as unknown as PipelineStage);
+
+      leadEventsServiceMock.createEvent.mockResolvedValueOnce({ id: "leadevent-1" });
+
+      dealsServiceMock.createOrTouchOpenDeal.mockResolvedValueOnce({
+        deal: { id: "deal-1" },
+        touchpoint: { touchpointType: "CREATED_FROM" },
+      });
+
+      const result = await service.qualifyConversation(
+        "conv-1",
+        "ws-1",
+        "user-1",
+        WorkspaceRole.ADMIN,
+      );
+
+      expect(result.deal.id).toBe("deal-1");
+      expect(result.alreadyQualified).toBe(false);
+
+      expect(leadEventsServiceMock.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          workspaceId: "ws-1",
+          contactId: "cont-1",
+          ingestionMethod: "WHATSAPP_MESSAGE",
+          eventType: "whatsapp_inbox_qualified",
+        }),
+        prisma,
+      );
+
+      expect(dealsServiceMock.createOrTouchOpenDeal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          workspaceId: "ws-1",
+          contactId: "cont-1",
+          pipelineId: "pipe-1",
+          pipelineStageId: "stage-new",
+          leadEventId: "leadevent-1",
+          title: "Negócio via WhatsApp (User Name)",
+        }),
+        prisma,
+      );
+
+      expect(timelineServiceMock.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "deal.created",
+          title: "Oportunidade qualificada",
+        }),
+        prisma,
+      );
+    });
+
+    it("se deal aberto já existe, não cria duplicado e retorna deal existente imediatamente sem criar eventos", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce({
+        id: "conv-1",
+        workspaceId: "ws-1",
+        contactId: "cont-1",
+      } as unknown as Conversation);
+
+      vi.mocked(prisma.contact.findUnique).mockResolvedValueOnce({
+        id: "cont-1",
+        name: "User Name",
+      } as unknown as Contact);
+
+      commWorkspaceMock.initializeWorkspace.mockResolvedValueOnce({ id: "pipe-1" });
+
+      vi.mocked(prisma.pipelineStage.findFirst).mockResolvedValueOnce({
+        id: "stage-new",
+      } as unknown as PipelineStage);
+
+      // Mocks the existing open deal
+      vi.mocked(prisma.deal.findFirst).mockResolvedValueOnce({
+        id: "deal-existing",
+      } as unknown as Deal);
+
+      const result = await service.qualifyConversation(
+        "conv-1",
+        "ws-1",
+        "user-1",
+        WorkspaceRole.ADMIN,
+      );
+
+      expect(result.deal.id).toBe("deal-existing");
+      expect(result.alreadyQualified).toBe(true);
+
+      // Verify no events were created
+      expect(leadEventsServiceMock.createEvent).not.toHaveBeenCalled();
+      expect(dealsServiceMock.createOrTouchOpenDeal).not.toHaveBeenCalled();
+      expect(timelineServiceMock.createEvent).not.toHaveBeenCalled();
+    });
+
+    it("conversa inexistente ou de outro workspace retorna 404", async () => {
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+
+      await expect(
+        service.qualifyConversation("conv-1", "ws-2", "user-1", WorkspaceRole.ADMIN),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

@@ -1,10 +1,11 @@
-import { WorkspaceRole } from "@linyo/database";
-import type {
-  Conversation,
+import {
+  type Conversation,
   ConversationStatus,
-  User,
-  Workspace,
-  WorkspaceMember,
+  type Deal,
+  type User,
+  type Workspace,
+  type WorkspaceMember,
+  WorkspaceRole,
 } from "@linyo/database";
 import {
   BadRequestException,
@@ -13,6 +14,7 @@ import {
   Get,
   Param,
   Patch,
+  Post,
   Query,
   Req,
   UseGuards,
@@ -137,6 +139,27 @@ export class ConversationsController {
       user.id,
       req.membership.role,
       status as ConversationStatus,
+    );
+  }
+
+  /**
+   * POST /v1/conversations/:id/qualify
+   *
+   * Qualifies an inbox conversation into a commercial opportunity (Deal).
+   * Generates LeadEvent and Deal.
+   */
+  @Post(":id/qualify")
+  async qualifyConversation(
+    @Param("id") id: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+  ): Promise<{ deal: Deal; alreadyQualified: boolean }> {
+    return this.conversationsService.qualifyConversation(
+      id,
+      workspace.id,
+      user.id,
+      req.membership.role,
     );
   }
 

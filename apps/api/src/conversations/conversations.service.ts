@@ -1,6 +1,7 @@
 import {
   type Conversation,
   ConversationStatus,
+  type Deal,
   Prisma,
   WorkspaceRole,
   prisma,
@@ -11,6 +12,10 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { DealsService } from "../deals/deals.service";
+import { LeadEventsService } from "../lead-events/lead-events.service";
+import { TimelineService } from "../timeline/timeline.service";
+import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 
 export interface UpsertConversationData {
   workspaceId: string;
@@ -41,6 +46,12 @@ export interface ConversationListResult {
 
 @Injectable()
 export class ConversationsService {
+  constructor(
+    private readonly dealsService: DealsService,
+    private readonly leadEventsService: LeadEventsService,
+    private readonly timelineService: TimelineService,
+    private readonly commercialWorkspaceInitializationService: CommercialWorkspaceInitializationService,
+  ) {}
   /**
    * Upserts a Conversation by (whatsappAccountId, contactId) using a safe find-or-create pattern.
    *
@@ -369,5 +380,102 @@ export class ConversationsService {
   private normalizePageSize(pageSize?: number): number {
     if (!pageSize || Number.isNaN(pageSize) || pageSize < 1) return 20;
     return Math.min(Math.floor(pageSize), 100);
+  }
+
+  async qualifyConversation(
+    conversationId: string,
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+  ): Promise<{ deal: Deal; alreadyQualified: boolean }> {
+    const conversation = await this.getConversationById(conversationId, workspaceId, userId, role);
+
+    const contact = await prisma.contact.findUnique({
+      where: { id: conversation.contactId },
+    });
+
+    if (!contact) {
+      throw new NotFoundException("Contato não encontrado");
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const pipeline = await this.commercialWorkspaceInitializationService.initializeWorkspace(
+        workspaceId,
+        tx,
+      );
+
+      const newLeadStage = await tx.pipelineStage.findFirst({
+        where: {
+          workspaceId,
+          pipelineId: pipeline.id,
+          key: "new_lead",
+          deletedAt: null,
+        },
+      });
+
+      if (!newLeadStage) {
+        throw new BadRequestException("Etapa de funil não encontrada.");
+      }
+
+      const existingOpenDeal = await tx.deal.findFirst({
+        where: {
+          workspaceId,
+          contactId: contact.id,
+          pipelineId: pipeline.id,
+          status: "OPEN",
+          deletedAt: null,
+        },
+      });
+
+      if (existingOpenDeal) {
+        return { deal: existingOpenDeal, alreadyQualified: true };
+      }
+
+      const leadEvent = await this.leadEventsService.createEvent(
+        {
+          workspaceId,
+          contactId: contact.id,
+          ingestionMethod: "WHATSAPP_MESSAGE",
+          eventType: "whatsapp_inbox_qualified",
+          sourcePlatform: "WHATSAPP",
+          sourceChannel: "WHATSAPP",
+          occurredAt: new Date(),
+          rawPayload: { conversationId },
+        },
+        tx,
+      );
+
+      const dealResult = await this.dealsService.createOrTouchOpenDeal(
+        {
+          workspaceId,
+          contactId: contact.id,
+          pipelineId: pipeline.id,
+          pipelineStageId: newLeadStage.id,
+          leadEventId: leadEvent.id,
+          sourcePlatform: "WHATSAPP",
+          sourceChannel: "WHATSAPP",
+          title: `Negócio via WhatsApp (${contact.name})`,
+        },
+        tx,
+      );
+
+      const isCreated = dealResult.touchpoint.touchpointType === "CREATED_FROM";
+      await this.timelineService.createEvent(
+        {
+          workspaceId,
+          contactId: contact.id,
+          dealId: dealResult.deal.id,
+          conversationId: conversation.id,
+          actorType: "user",
+          actorUserId: userId,
+          eventType: isCreated ? "deal.created" : "deal.reentry",
+          title: isCreated ? "Oportunidade qualificada" : "Conversa qualificada (Deal existente)",
+          description: "Oportunidade gerada a partir da qualificação manual no Inbox",
+        },
+        tx,
+      );
+
+      return { deal: dealResult.deal, alreadyQualified: false };
+    });
   }
 }

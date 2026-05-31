@@ -4,9 +4,10 @@ interface DealCardProps {
   deal: DealWithContact;
   stages: { id: string; name: string; stageType: "OPEN" | "WON" | "LOST" }[];
   onMoveStage: (dealId: string, newStageId: string, stageType: "OPEN" | "WON" | "LOST") => void;
+  onDiscard: (dealId: string) => void;
 }
 
-export function DealCard({ deal, stages, onMoveStage }: DealCardProps) {
+export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps) {
   const getDisplayName = () => {
     const title = deal.title?.trim() || "";
     if (!title || title.toLowerCase() === "nova oportunidade") {
@@ -120,6 +121,16 @@ export function DealCard({ deal, stages, onMoveStage }: DealCardProps) {
             ))}
           </select>
         </label>
+
+        <button
+          type="button"
+          onClick={() => onDiscard(deal.id)}
+          className="mt-2 w-full flex items-center justify-center gap-1.5 rounded border border-amber-900/50 bg-amber-900/10 px-3 py-1.5 text-[11px] font-medium text-amber-400 transition hover:bg-amber-900/20 hover:border-amber-700"
+          title="Descartar oportunidade (não conta como perdida)"
+        >
+          <span>🗑</span>
+          Descartar oportunidade
+        </button>
       </div>
     </div>
   );

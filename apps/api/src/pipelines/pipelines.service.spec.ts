@@ -1,4 +1,4 @@
-import { Deal, PipelineStage, WorkspaceRole, prisma } from "@linyo/database";
+import { Deal, DealStatus, PipelineStage, WorkspaceRole, prisma } from "@linyo/database";
 import { Test, TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
@@ -12,6 +12,12 @@ vi.mock("@linyo/database", () => ({
     deal: {
       findMany: vi.fn(),
     },
+  },
+  DealStatus: {
+    OPEN: "OPEN",
+    WON: "WON",
+    LOST: "LOST",
+    DISCARDED: "DISCARDED",
   },
   WorkspaceRole: {
     ADMIN: "ADMIN",
@@ -77,6 +83,7 @@ describe("PipelinesService", () => {
       where: {
         workspaceId: "ws-1",
         pipelineId: "pipeline-1",
+        status: DealStatus.OPEN,
         deletedAt: null,
       },
       include: expect.any(Object),
@@ -109,11 +116,36 @@ describe("PipelinesService", () => {
       where: {
         workspaceId: "ws-1",
         pipelineId: "pipeline-1",
+        status: DealStatus.OPEN,
         deletedAt: null,
         ownerId: "user-1",
       },
       include: expect.any(Object),
       orderBy: { updatedAt: "desc" },
     });
+  });
+
+  it("should not show DISCARDED deals on the board", async () => {
+    const mockPipeline = { id: "pipeline-1" };
+    vi.mocked(initService.initializeWorkspace).mockResolvedValue(
+      mockPipeline as unknown as Awaited<
+        ReturnType<CommercialWorkspaceInitializationService["initializeWorkspace"]>
+      >,
+    );
+    vi.mocked(prisma.pipelineStage.findMany).mockResolvedValue([] as unknown as PipelineStage[]);
+
+    // Return only OPEN deals (simulating what DB returns with the OPEN filter)
+    const openDeal = { id: "deal-open", status: DealStatus.OPEN, pipelineStageId: "stage-1" };
+    vi.mocked(prisma.deal.findMany).mockResolvedValue([openDeal] as unknown as Deal[]);
+
+    await service.getDefaultBoard({
+      workspaceId: "ws-1",
+      userId: "user-1",
+      role: WorkspaceRole.ADMIN,
+    });
+
+    // Verify the query explicitly filters for OPEN status (DISCARDED/WON/LOST never reach the board)
+    const callArgs = vi.mocked(prisma.deal.findMany).mock.calls[0]?.[0];
+    expect(callArgs?.where).toMatchObject({ status: DealStatus.OPEN });
   });
 });

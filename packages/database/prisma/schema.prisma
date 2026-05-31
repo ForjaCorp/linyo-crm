@@ -56,6 +56,17 @@ enum DealStatus {
   OPEN
   WON
   LOST
+  DISCARDED
+}
+
+enum DealDiscardReason {
+  NOT_OPPORTUNITY
+  SPAM
+  PERSONAL
+  SUPPLIER
+  DUPLICATE
+  TEST
+  OTHER
 }
 
 enum TouchpointType {
@@ -83,10 +94,11 @@ model User {
   updatedAt      DateTime          @updatedAt @map("updated_at")
   memberships    WorkspaceMember[]
 
-  ownedContacts       Contact[]       @relation("ContactOwner")
-  createdContacts     Contact[]       @relation("ContactCreator")
+  ownedContacts         Contact[]       @relation("ContactOwner")
+  createdContacts       Contact[]       @relation("ContactCreator")
   ownedDeals            Deal[]          @relation("DealOwner")
   createdDeals          Deal[]          @relation("DealCreator")
+  discardedDeals        Deal[]          @relation("DealDiscardedBy")
   actedTimelineEvents   TimelineEvent[] @relation("TimelineActor")
   assignedConversations Conversation[]  @relation("ConversationAssignee")
   sentMessages          Message[]       @relation("MessageSender")
@@ -291,6 +303,9 @@ model Deal {
   lostAt                     DateTime?        @map("lost_at")
   lostReasonId               String?          @map("lost_reason_id") @db.Uuid
   lostReasonNote             String?          @map("lost_reason_note")
+  discardedAt                DateTime?        @map("discarded_at")
+  discardReason              DealDiscardReason? @map("discard_reason")
+  discardedById              String?          @map("discarded_by_id") @db.Uuid
   createdAt                  DateTime         @default(now()) @map("created_at")
   updatedAt                  DateTime         @updatedAt @map("updated_at")
   deletedAt                  DateTime?        @map("deleted_at")
@@ -301,6 +316,7 @@ model Deal {
   stage                      PipelineStage    @relation(fields: [pipelineStageId], references: [id], onDelete: Restrict)
   owner                      User?            @relation("DealOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   createdBy                  User?            @relation("DealCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  discardedBy                User?            @relation("DealDiscardedBy", fields: [discardedById], references: [id], onDelete: SetNull)
   createdFromLeadEvent       LeadEvent?       @relation("DealCreatedFromLeadEvent", fields: [createdFromLeadEventId], references: [id], onDelete: SetNull)
   firstTouchLeadEvent        LeadEvent?       @relation("DealFirstTouchLeadEvent", fields: [firstTouchLeadEventId], references: [id], onDelete: SetNull)
   lastTouchLeadEvent         LeadEvent?       @relation("DealLastTouchLeadEvent", fields: [lastTouchLeadEventId], references: [id], onDelete: SetNull)

@@ -27,9 +27,10 @@ export interface PipelineStage {
 export interface KanbanBoardProps {
   stages: PipelineStage[];
   onMoveStage: (dealId: string, newStageId: string, stageType: "OPEN" | "WON" | "LOST") => void;
+  onDiscard: (dealId: string) => void;
 }
 
-export function KanbanBoard({ stages, onMoveStage }: KanbanBoardProps) {
+export function KanbanBoard({ stages, onMoveStage, onDiscard }: KanbanBoardProps) {
   const stageOptions = stages.map((s) => ({ id: s.id, name: s.name, stageType: s.stageType }));
 
   return (
@@ -58,6 +59,7 @@ export function KanbanBoard({ stages, onMoveStage }: KanbanBoardProps) {
                   deal={deal}
                   stages={stageOptions}
                   onMoveStage={onMoveStage}
+                  onDiscard={onDiscard}
                 />
               ))
             )}

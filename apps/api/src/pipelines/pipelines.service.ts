@@ -1,4 +1,4 @@
-import { Deal, Pipeline, PipelineStage, WorkspaceRole, prisma } from "@linyo/database";
+import { Deal, DealStatus, Pipeline, PipelineStage, WorkspaceRole, prisma } from "@linyo/database";
 import { Injectable } from "@nestjs/common";
 import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 
@@ -51,11 +51,12 @@ export class PipelinesService {
       },
     });
 
-    // 3. Fetch all non-deleted deals for this pipeline
+    // 3. Fetch only OPEN deals for this pipeline (excludes WON, LOST, DISCARDED)
     const deals = await prisma.deal.findMany({
       where: {
         workspaceId,
         pipelineId: pipeline.id,
+        status: DealStatus.OPEN,
         deletedAt: null,
         // SELLER can only see their own deals
         ...(role === WorkspaceRole.SELLER ? { ownerId: userId } : {}),

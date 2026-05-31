@@ -1,5 +1,6 @@
 import {
   Deal,
+  DealDiscardReason,
   DealStatus,
   DealTouchpoint,
   Prisma,
@@ -10,7 +11,12 @@ import {
   WorkspaceRole,
   prisma,
 } from "@linyo/database";
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 
 export interface CreateOrTouchOpenDealData {
   workspaceId: string;
@@ -79,6 +85,14 @@ export interface MoveDealStageData {
   pipelineStageId: string;
   lostReasonId?: string;
   lostReasonNote?: string;
+}
+
+export interface DiscardDealData {
+  workspaceId: string;
+  userId: string;
+  role: WorkspaceRole;
+  dealId: string;
+  reason: DealDiscardReason;
 }
 
 @Injectable()
@@ -266,9 +280,77 @@ export class DealsService {
     });
   }
 
+  async discardDeal(params: DiscardDealData): Promise<Deal> {
+    const { workspaceId, userId, role, dealId, reason } = params;
+
+    if (!workspaceId) throw new BadRequestException("O workspace_id é obrigatório");
+    if (!dealId) throw new BadRequestException("O deal_id é obrigatório");
+    if (!reason) throw new BadRequestException("O motivo de descarte é obrigatório");
+
+    return prisma.$transaction(async (tx) => {
+      const deal = await tx.deal.findFirst({
+        where: {
+          id: dealId,
+          workspaceId,
+          deletedAt: null,
+          ...(role === WorkspaceRole.SELLER ? { ownerId: userId } : {}),
+        },
+      });
+
+      if (!deal) {
+        throw new NotFoundException("Negócio não encontrado");
+      }
+
+      // Idempotente: já descartado → retorna sem erro
+      if (deal.status === DealStatus.DISCARDED) {
+        return deal;
+      }
+
+      // WON e LOST não podem ser descartados no MVP
+      if (deal.status === DealStatus.WON) {
+        throw new ConflictException("Negócios ganhos não podem ser descartados");
+      }
+      if (deal.status === DealStatus.LOST) {
+        throw new ConflictException(
+          "Negócios perdidos não podem ser descartados. Use o descarte apenas para oportunidades em aberto.",
+        );
+      }
+
+      const updatedDeal = await tx.deal.update({
+        where: { id: deal.id },
+        data: {
+          status: DealStatus.DISCARDED,
+          discardedAt: new Date(),
+          discardReason: reason,
+          discardedById: userId,
+          // lostAt e lostReasonId não são alterados
+        },
+      });
+
+      await tx.timelineEvent.create({
+        data: {
+          workspaceId,
+          contactId: deal.contactId,
+          dealId: deal.id,
+          actorType: "user",
+          actorUserId: userId,
+          eventType: "deal.discarded",
+          title: "Oportunidade descartada",
+          metadata: {
+            previousStatus: deal.status,
+            discardReason: reason,
+          },
+        },
+      });
+
+      return updatedDeal;
+    });
+  }
+
   /**
    * Creates a new deal or reuses an existing open deal for a contact in a pipeline.
    *
+
    * Rules:
    * - Requires workspaceId, contactId, pipelineId, pipelineStageId, and leadEventId.
    * - Looks for an existing open deal by workspaceId + contactId + pipelineId + status OPEN + deletedAt null.

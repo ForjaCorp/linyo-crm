@@ -7,7 +7,7 @@ import {
   WorkspaceRole,
   prisma,
 } from "@linyo/database";
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DealsService } from "./deals.service";
@@ -1435,6 +1435,218 @@ describe("DealsService", () => {
           stage: true,
         },
       });
+    });
+  });
+
+  describe("discardDeal", () => {
+    const workspaceId = "ws-123";
+    const userId = "user-123";
+    const dealId = "deal-123";
+    const reason = "NOT_OPPORTUNITY" as const;
+
+    const makeOpenDeal = (overrides = {}) =>
+      ({
+        id: dealId,
+        workspaceId,
+        contactId: "contact-123",
+        status: DealStatus.OPEN,
+        lostAt: null,
+        lostReasonId: null,
+        deletedAt: null,
+        ...overrides,
+      }) as unknown as Deal;
+
+    const makeTxClient = (dealMock: Deal | null) =>
+      ({
+        deal: {
+          findFirst: vi.fn().mockResolvedValueOnce(dealMock),
+          update: vi.fn().mockResolvedValueOnce({
+            ...makeOpenDeal(),
+            status: DealStatus.DISCARDED,
+            discardedAt: new Date(),
+            discardReason: reason,
+            discardedById: userId,
+          }),
+        },
+        timelineEvent: {
+          create: vi.fn().mockResolvedValueOnce({}),
+        },
+      }) as unknown as Prisma.TransactionClient;
+
+    it("should discard an OPEN deal and create timeline event", async () => {
+      const openDeal = makeOpenDeal();
+      const tx = makeTxClient(openDeal);
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (cb) => cb(tx));
+
+      const result = await service.discardDeal({
+        workspaceId,
+        userId,
+        role: WorkspaceRole.MANAGER,
+        dealId,
+        reason,
+      });
+
+      expect(tx.deal.update).toHaveBeenCalledWith({
+        where: { id: dealId },
+        data: {
+          status: DealStatus.DISCARDED,
+          discardedAt: expect.any(Date),
+          discardReason: reason,
+          discardedById: userId,
+        },
+      });
+
+      expect(tx.timelineEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          workspaceId,
+          dealId,
+          eventType: "deal.discarded",
+          actorType: "user",
+          actorUserId: userId,
+          metadata: expect.objectContaining({ discardReason: reason }),
+        }),
+      });
+
+      expect(result.status).toBe(DealStatus.DISCARDED);
+    });
+
+    it("should be idempotent when deal is already DISCARDED", async () => {
+      const discardedDeal = makeOpenDeal({ status: DealStatus.DISCARDED });
+      const tx = makeTxClient(discardedDeal);
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (cb) => cb(tx));
+
+      const result = await service.discardDeal({
+        workspaceId,
+        userId,
+        role: WorkspaceRole.MANAGER,
+        dealId,
+        reason,
+      });
+
+      expect(tx.deal.update).not.toHaveBeenCalled();
+      expect(tx.timelineEvent.create).not.toHaveBeenCalled();
+      expect(result.status).toBe(DealStatus.DISCARDED);
+    });
+
+    it("should throw ConflictException when deal is WON", async () => {
+      const wonDeal = makeOpenDeal({ status: DealStatus.WON });
+      const tx = makeTxClient(wonDeal);
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (cb) => cb(tx));
+
+      await expect(
+        service.discardDeal({
+          workspaceId,
+          userId,
+          role: WorkspaceRole.MANAGER,
+          dealId,
+          reason,
+        }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it("should throw ConflictException when deal is LOST", async () => {
+      const lostDeal = makeOpenDeal({
+        status: DealStatus.LOST,
+        lostAt: new Date(),
+        lostReasonId: "reason-123",
+      });
+      const tx = makeTxClient(lostDeal);
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (cb) => cb(tx));
+
+      await expect(
+        service.discardDeal({
+          workspaceId,
+          userId,
+          role: WorkspaceRole.MANAGER,
+          dealId,
+          reason,
+        }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it("should throw NotFoundException when deal is not in workspace (workspace isolation)", async () => {
+      const tx = makeTxClient(null); // not found for this workspace
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (cb) => cb(tx));
+
+      await expect(
+        service.discardDeal({
+          workspaceId: "ws-other",
+          userId,
+          role: WorkspaceRole.MANAGER,
+          dealId,
+          reason,
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it("should not alter lostAt or lostReasonId when discarding", async () => {
+      const openDeal = makeOpenDeal({ lostAt: null, lostReasonId: null });
+      const tx = makeTxClient(openDeal);
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (cb) => cb(tx));
+
+      await service.discardDeal({
+        workspaceId,
+        userId,
+        role: WorkspaceRole.MANAGER,
+        dealId,
+        reason,
+      });
+
+      const updateCall = vi.mocked(tx.deal.update).mock.calls[0]?.[0];
+      expect(updateCall?.data).not.toHaveProperty("lostAt");
+      expect(updateCall?.data).not.toHaveProperty("lostReasonId");
+    });
+
+    it("should create timeline event with correct eventType and discardReason", async () => {
+      const openDeal = makeOpenDeal();
+      const tx = makeTxClient(openDeal);
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (cb) => cb(tx));
+
+      await service.discardDeal({
+        workspaceId,
+        userId,
+        role: WorkspaceRole.MANAGER,
+        dealId,
+        reason: "SPAM",
+      });
+
+      expect(tx.timelineEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          eventType: "deal.discarded",
+          metadata: expect.objectContaining({ discardReason: "SPAM" }),
+        }),
+      });
+    });
+
+    it("should require workspaceId", async () => {
+      await expect(
+        service.discardDeal({
+          workspaceId: "",
+          userId,
+          role: WorkspaceRole.MANAGER,
+          dealId,
+          reason,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("should require dealId", async () => {
+      await expect(
+        service.discardDeal({
+          workspaceId,
+          userId,
+          role: WorkspaceRole.MANAGER,
+          dealId: "",
+          reason,
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

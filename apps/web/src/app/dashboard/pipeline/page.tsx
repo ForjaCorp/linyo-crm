@@ -1,5 +1,6 @@
 "use client";
 
+import { DiscardDealModal, type DiscardReason } from "@/components/kanban/DiscardDealModal";
 import { KanbanBoard, type PipelineStage } from "@/components/kanban/KanbanBoard";
 import { LostDealModal } from "@/components/kanban/LostDealModal";
 import { useAuth } from "@/context/auth-context";
@@ -26,12 +27,18 @@ export default function PipelinePage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [lostModalState, setLostModalState] = useState<{
     isOpen: boolean;
     dealId: string | null;
     stageId: string | null;
   }>({ isOpen: false, dealId: null, stageId: null });
+
+  const [discardModalState, setDiscardModalState] = useState<{
+    isOpen: boolean;
+    dealId: string | null;
+  }>({ isOpen: false, dealId: null });
 
   const loadBoard = useCallback(async () => {
     setIsLoading(true);
@@ -108,6 +115,34 @@ export default function PipelinePage() {
     setLostModalState({ isOpen: false, dealId: null, stageId: null });
   };
 
+  const handleOpenDiscard = (dealId: string) => {
+    setDiscardModalState({ isOpen: true, dealId });
+  };
+
+  const handleDiscardConfirm = async (reason: DiscardReason) => {
+    const { dealId } = discardModalState;
+    setDiscardModalState({ isOpen: false, dealId: null });
+
+    if (!dealId) return;
+
+    setError(null);
+    try {
+      const response = await apiFetch(`/v1/deals/${dealId}/discard`, {
+        method: "PATCH",
+        body: JSON.stringify({ reason }),
+      });
+      if (!response.ok) {
+        const errData = await response.json().catch(() => null);
+        throw new Error(errData?.message || "Não foi possível descartar a oportunidade.");
+      }
+      setSuccessMessage("Oportunidade descartada com sucesso.");
+      setTimeout(() => setSuccessMessage(null), 4000);
+      await loadBoard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao descartar oportunidade");
+    }
+  };
+
   return (
     <div className="flex h-[calc(100vh-140px)] flex-col space-y-4">
       <div className="flex-none">
@@ -126,6 +161,12 @@ export default function PipelinePage() {
         </div>
       )}
 
+      {successMessage && (
+        <div className="rounded-md border border-emerald-800 bg-emerald-900/30 p-4 text-sm text-emerald-200 shadow-sm flex-none">
+          {successMessage}
+        </div>
+      )}
+
       <div className="flex-1 overflow-hidden">
         {isLoading ? (
           <div className="flex h-full items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50">
@@ -135,7 +176,11 @@ export default function PipelinePage() {
             </div>
           </div>
         ) : board?.stages ? (
-          <KanbanBoard stages={board.stages} onMoveStage={handleMoveStage} />
+          <KanbanBoard
+            stages={board.stages}
+            onMoveStage={handleMoveStage}
+            onDiscard={handleOpenDiscard}
+          />
         ) : (
           <div className="flex h-full items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50 text-slate-400">
             Nenhum funil encontrado.
@@ -148,6 +193,12 @@ export default function PipelinePage() {
         lostReasons={lostReasons}
         onConfirm={handleLostConfirm}
         onCancel={() => setLostModalState({ isOpen: false, dealId: null, stageId: null })}
+      />
+
+      <DiscardDealModal
+        isOpen={discardModalState.isOpen}
+        onConfirm={(reason) => void handleDiscardConfirm(reason)}
+        onCancel={() => setDiscardModalState({ isOpen: false, dealId: null })}
       />
     </div>
   );

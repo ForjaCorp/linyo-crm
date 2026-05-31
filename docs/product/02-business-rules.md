@@ -200,6 +200,8 @@ Regras:
 * A autenticação será feita via Supabase Auth.
 * O backend do Linyo controla workspaces, papéis e permissões.
 * O mesmo usuário pode participar de múltiplos workspaces.
+* **Resiliência de Sessão (Auth Retry)**: Em caso de erros transitórios HTTP 401 de autenticação da API (por exemplo, token Supabase expirado no momento do request), a camada de rede do frontend (`apiFetch`) tenta renovar silenciosamente a sessão Supabase e repetir a chamada original uma única vez antes de redirecionar para login ou exibir falhas de segurança.
+
 
 ### 5.2 Membro de workspace
 
@@ -970,14 +972,27 @@ archived
 
 ### 15.2 Criação
 
+Uma conversa (`Conversation`) só deve ser criada no banco de dados quando houver uma mensagem real (inbound ou outbound).
+
 Criar conversa quando:
 
 ```txt
-lead manda mensagem no WhatsApp
-usuário inicia mensagem para contato
+lead manda mensagem no WhatsApp (inbound)
+usuário envia a primeira mensagem outbound real para o contato
 ```
 
-Não criar conversa automaticamente apenas porque um lead foi criado manualmente ou importado.
+Não criar conversa automaticamente apenas porque um lead foi criado manualmente, importado ou porque o usuário clicou em "Conversar".
+
+#### 15.2.1 Início de Conversa (Start Conversation)
+
+Ao clicar no botão "Conversar" em um Contato ou em um Deal Card:
+- Se já existir uma conversa no banco de dados para esse contato, a UI deve navegar diretamente para o Inbox com o `conversationId` selecionado.
+- Se **não** existir uma conversa prévia, o sistema abre o Inbox no modo de preparação (`/dashboard/inbox?contactId=<id>&mode=start`).
+- Nenhuma conversa vazia ou "fantasma" é criada no banco de dados com esse clique.
+- O registro da conversa e da primeira mensagem outbound no banco de dados só ocorre no momento em que o usuário digita e **envia** a primeira mensagem.
+- Se o contato não possuir um número de telefone válido ou se nenhuma conta de WhatsApp estiver conectada ao workspace, o sistema deve exibir um erro amigável na tela.
+- Este fluxo de iniciar conversa de forma outbound não dispara nenhum evento de qualificação comercial (`LeadEvent` ou `Deal`) de forma automática.
+
 
 ### 15.3 Reabertura
 
@@ -1061,6 +1076,14 @@ Mensagem sugerida:
 ```txt
 Não foi possível enviar. O WhatsApp está desconectado.
 ```
+
+#### 16.5.1 Falha de Destinatário Inexistente (exists:false)
+
+Se o worker de outbound tentar processar a mensagem e a Evolution API retornar que o número não está registrado no WhatsApp (`exists:false`):
+- O worker deve marcar a mensagem imediatamente com o status `FAILED` e definir `failureReason` como `"Número não encontrado no WhatsApp."`.
+- O processamento falha definitivamente na primeira tentativa, **sem realizar novas tentativas** ou retries na fila de mensagens (BullMQ).
+- A interface do Inbox deve recuperar esse status e exibir o erro claro ao usuário na thread correspondente.
+
 
 ---
 

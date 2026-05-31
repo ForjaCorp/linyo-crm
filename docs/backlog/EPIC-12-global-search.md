@@ -1,19 +1,29 @@
 # EPIC-12 — Busca Global e Navegação
 
+Status: `planned`  
+Prioridade: `medium`  
+Fase: `MVP-late`  
+Depende de: `EPIC-01 — Auth, Workspaces e Permissões`, `EPIC-02 — Contatos, Leads e Oportunidades` e `EPIC-05 — Inbox Compartilhado`
+
+> **Nota de Sequenciamento**: Embora a busca global seja um acelerador importante para a velocidade operacional do vendedor (UX) ao integrar-se ao fluxo de Início de Conversa, ela não é um bloqueador funcional direto para a validação de integrações (EPIC-06) ou imports (EPIC-07), sendo classificada como `MVP-late`.
+
+---
+
 ## Objetivo
 Implementar uma ferramenta de busca global e navegação rápida (Command Palette) para permitir que os usuários encontrem registros de forma ágil em todo o CRM, sem precisar navegar até a listagem específica de cada módulo.
 
 ## Motivação
-Com o crescimento da base de contatos e o aumento no volume de conversas no Inbox, a navegação via menus laterais torna-se lenta. Uma barra de busca rápida acessível via atalho (ex: `Cmd+K` ou `Ctrl+K`) melhora consideravelmente a experiência (UX) de usuários avançados e reduz a fricção no atendimento.
+Com o crescimento da base de contatos e o aumento no volume de conversas no Inbox, a navegação via menus laterais torna-se lenta. Além disso, a nova funcionalidade de **Iniciar Conversa (Start Conversation)** aumenta drasticamente a importância da busca global como um atalho de alta velocidade: o vendedor pode pesquisar rapidamente qualquer contato ou deal por `Cmd+K` / `Ctrl+K` e, com um único clique, ser levado diretamente para o Inbox já no modo de iniciar conversa (`mode=start`). Uma barra de busca rápida melhora consideravelmente a experiência (UX) de usuários avançados e reduz a fricção no atendimento.
 
 ## Escopo Inicial (MVP da Busca Global)
-Nesta primeira fase, a busca deve indexar e retornar:
-- Contatos (nome, telefone, e-mail)
-- Oportunidades (título do deal)
-- Conversas (reutilizando a busca pelo nome/telefone do contato associado)
+Nesta primeira fase, a busca deve indexar e retornar de forma integrada:
+- **Contatos** (nome, telefone, e-mail)
+- **Oportunidades / Deals** (título do deal)
+- **Conversas** (reutilizando a busca pelo nome/telefone do contato associado)
+- **Mensagens** (busca de mensagens por nome do contato ou link rápido de atalho para a conversa ativa)
 
 ### Fora de escopo (Fase 1)
-- Busca completa por conteúdo de mensagens do WhatsApp (full-text search em mensagens).
+- Busca completa por conteúdo interno das mensagens de WhatsApp (full-text search no corpo de texto das mensagens).
 - Busca em tarefas e notas.
 
 ## Requisitos Técnicos

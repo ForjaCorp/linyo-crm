@@ -259,6 +259,8 @@ docs/backlog/EPIC-07-imports.md
 docs/backlog/EPIC-08-tasks-notes.md
 docs/backlog/EPIC-09-dashboard-reports.md
 docs/backlog/EPIC-10-mvp-deployment.md
+docs/backlog/EPIC-11-whatsapp-reliability.md
+docs/backlog/EPIC-12-global-search.md
 ```
 
 Planned epics:
@@ -275,6 +277,8 @@ EPIC-07 — Importação de Planilhas
 EPIC-08 — Tarefas, Notas e Timeline
 EPIC-09 — Dashboard e Relatórios Básicos
 EPIC-10 — Deploy do MVP
+EPIC-11 — Confiabilidade WhatsApp
+EPIC-12 — Busca Global e Navegação
 ```
 
 Before implementing a task, always read the relevant epic.

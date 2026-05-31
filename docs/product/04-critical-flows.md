@@ -1140,6 +1140,15 @@ error_message
 provider_message_id
 ```
 
+### Tratamento de Falha Definitiva por Número Inexistente (exists:false)
+
+Se a API da Evolution retornar que o número de destino não está registrado no WhatsApp:
+1. O worker de envio (`whatsapp-outbound`) detecta a resposta de erro `exists:false`.
+2. A mensagem tem seu status atualizado para `FAILED` imediatamente.
+3. O campo `error_message` é preenchido com a justificativa amigável: `"Número não encontrado no WhatsApp."`.
+4. O processamento é encerrado de forma definitiva na primeira tentativa, e o job do BullMQ é marcado como falho sem novas execuções automáticas (sem retries inúteis).
+
+
 ---
 
 ## 7.6 Conversa após envio
@@ -1190,11 +1199,62 @@ conversation.status_changed
 - Mensagem passa por fila.
 - Falha de envio é visível.
 - WhatsApp desconectado não gera falso sucesso.
+- Número não cadastrado no WhatsApp falha imediatamente sem retries.
 - Frontend é atualizado em tempo real.
 
 ---
 
+## 7.9 Fluxo — Iniciar conversa a partir de Contatos ou Oportunidades
+
+### 7.9.1 Objetivo
+Permitir que o vendedor inicie uma conversa outbound com um contato diretamente a partir da tela de detalhes de Contato ou do card de Deal na pipeline, de forma limpa e sem gerar conversas vazias ("fantasma") no banco de dados.
+
+### 7.9.2 Processo interno (Passo a passo)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Vendedor
+    participant UI as Frontend (Contato/Deal)
+    participant API as Backend (Conversations)
+    participant DB as Banco de Dados (Prisma)
+
+    Vendedor->>UI: Clica em "Conversar"
+    UI->>API: GET /v1/conversations?contactId=XYZ
+    API->>DB: Busca Conversation ativa
+    DB-->>API: Retorna conversa ou null
+    
+    alt Conversa já existe no banco
+        API-->>UI: Retorna { conversationId }
+        UI->>UI: Redireciona para /dashboard/inbox?conversationId=ID
+        UI->>Vendedor: Exibe histórico da conversa
+    else Conversa não existe (primeiro contato)
+        API-->>UI: Retorna { conversationId: null }
+        UI->>UI: Redireciona para /dashboard/inbox?contactId=XYZ&mode=start
+        UI->>Vendedor: Abre Inbox em modo de composição (Composer vazio)
+    end
+
+    Note over Vendedor, UI: O vendedor digita e envia a primeira mensagem
+
+    Vendedor->>UI: Digita mensagem e clica em "Enviar"
+    UI->>API: POST /v1/conversations/start { contactId, message }
+    API->>DB: Cria Conversation + Message (PENDING)
+    DB-->>API: Salvo com sucesso
+    API-->>UI: Retorna nova Conversation com a Message
+    UI->>UI: Carrega na lista e abre a thread (/dashboard/inbox?conversationId=ID)
+    API->>UI: Dispara envio para a fila (BullMQ outbound)
+```
+
+### 7.9.3 Regras de validação e restrições
+1. **Sem conversas vazias**: O redirecionamento em `mode=start` é puramente em estado de UI (frontend). Nenhuma linha é inserida na tabela `conversations` ou `messages` no banco de dados até que a primeira mensagem seja realmente enviada.
+2. **Telefone obrigatório**: Se o contato não possuir número de telefone cadastrado, o botão "Conversar" deve estar desabilitado ou a UI deve exibir um alerta impeditivo claro.
+3. **Instância conectada**: O sistema deve validar se há um WhatsApp conectado para o workspace antes de carregar o modo de composição. Se não houver, exibe erro claro ao usuário.
+4. **Isolamento de qualificação comercial**: A ação de iniciar uma conversa de forma manual e outbound não cria um `LeadEvent` ou um `Deal` automaticamente, assegurando que contatos apenas ganhem status comercial quando houver intenção ou qualificação manual explícita.
+
+---
+
 # 8. Fluxo 6 — Lead muda de etapa no funil
+
 
 ## 8.1 Objetivo
 

@@ -4,7 +4,7 @@
 
 O objetivo do produto é centralizar conversas, organizar leads em um funil comercial e permitir integrações simples via webhooks, sem a complexidade e o custo de CRMs tradicionais.
 
-> Status: MVP em planejamento e fundação técnica.
+> Status: MVP em desenvolvimento ativo de funcionalidades.
 
 ---
 
@@ -12,7 +12,7 @@ O objetivo do produto é centralizar conversas, organizar leads em um funil come
 
 O Linyo nasce para negócios que vendem principalmente pelo WhatsApp e precisam de mais organização sem adotar uma ferramenta pesada.
 
-O MVP será focado em:
+O MVP é focado em:
 
 - WhatsApp via QR Code;
 - inbox de conversas;
@@ -27,7 +27,7 @@ O MVP será focado em:
 - tarefas, notas e tags;
 - dashboard básico.
 
-O produto **não** será, no MVP:
+O produto **não** é, no MVP:
 
 - ferramenta de disparo em massa;
 - chatbot avançado;
@@ -38,7 +38,7 @@ O produto **não** será, no MVP:
 
 ---
 
-## Stack planejada
+## Stack utilizada
 
 - Monorepo: `pnpm` + `Turborepo`
 - Frontend: `Next.js`
@@ -59,21 +59,22 @@ O produto **não** será, no MVP:
 
 ---
 
-## Estrutura planejada
+## Estrutura do projeto
 
 ```txt
 linyo-crm/
   apps/
-    web/
     api/
+    web/
     worker/
     docs/
 
   packages/
+    config/
     database/
     shared/
-    config/
     ui/
+    whatsapp-provider/
 
   infra/
     docker/
@@ -108,10 +109,10 @@ docs/INDEX.md
 docs/backlog/EPIC-00-foundation.md
 ```
 
-O backlog inicial está em:
+O backlog está em:
 
 ```txt
-docs/backlog/EPIC-00-foundation.md
+docs/backlog/
 ```
 
 ---
@@ -138,7 +139,7 @@ As regras específicas ficam em:
 
 ## Ambientes
 
-O projeto deve separar ambientes desde o início:
+O projeto separa ambientes desde o início:
 
 ```txt
 local
@@ -175,32 +176,56 @@ A primeira versão comercial estável será `v1.0.0`.
 
 ## Como rodar localmente
 
-Ainda não disponível.
+Certifique-se de ter o Node.js v24+, o `pnpm` e o Docker instalados.
 
-Este projeto está no estágio de fundação técnica. O setup local será criado no Épico 0.
+1. **Instalar dependências**:
+   ```bash
+   pnpm install
+   ```
 
-Futuramente, o fluxo esperado será:
+2. **Executar em desenvolvimento local**:
+   ```bash
+   pnpm dev
+   ```
 
-```bash
-pnpm install
-pnpm dev
-pnpm check
-pnpm test
-pnpm build
-```
+3. **Rodar checagens de formatação e lint (Biome)**:
+   ```bash
+   pnpm check
+   ```
+
+4. **Corrigir automaticamente formatação e lint (Biome)**:
+   ```bash
+   pnpm check:fix
+   ```
+
+5. **Validar tipos do TypeScript**:
+   ```bash
+   pnpm typecheck
+   ```
+
+6. **Executar os testes**:
+   ```bash
+   pnpm test
+   ```
+
+7. **Compilar build de produção**:
+   ```bash
+   pnpm build
+   ```
 
 ---
 
-## Status atual
+## Status atual do MVP
 
-* [x] Repositório criado
-* [x] Backlog inicial criado
-* [ ] Documentação base criada
-* [ ] Estrutura `.agents` criada
-* [ ] Monorepo inicializado
-* [ ] Apps base criados
-* [ ] Docker local configurado
-* [ ] CI configurado
+* [x] Repositório criado e estruturado
+* [x] Backlog inicial e planejamento de epics estruturado
+* [x] Documentação conceitual base criada
+* [x] Estrutura de configuração de agentes `.agents` criada
+* [x] Monorepo inicializado (`pnpm` + `Turborepo`)
+* [x] Aplicações base e pacotes criados (`api`, `web`, `worker`, `docs`)
+* [x] Ambiente de desenvolvimento e serviços Docker locais configurados
+* [x] Pipeline de CI configurado via GitHub Actions
+* [x] Módulos fundamentais implementados (Auth, Workspaces, Contatos, Deals, Pipeline, Inbox)
 
 ---
 

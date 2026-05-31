@@ -9,9 +9,12 @@ Escopo: MVP
 
 ## 1. Objetivo deste documento
 
-Este documento descreve o modelo de dados conceitual do MVP do Linyo.
+Este documento descreve o modelo de dados conceitual do MVP completo do Linyo.
 
-Ele deve orientar:
+> [!NOTE]
+> Como este é um modelo de dados de produto de caráter conceitual para o MVP completo, a modelagem física real em [schema.prisma](file:///home/moralzin/dev/linyo-crm/packages/database/prisma/schema.prisma) é construída de forma incremental. Tabelas, enums e relações que pertencem a módulos de épicos planejados (como Webhooks no Épico 06, Importações no Épico 07, Notas/Tarefas no Épico 08, etc.) são adicionados ao banco físico apenas quando o desenvolvimento do respectivo épico é iniciado. Campos ou tabelas explicitamente assinalados como "planejados" ou "futuros" no corpo deste documento não estão presentes no schema de produção atual.
+
+Este documento deve orientar:
 
 - modelagem no Prisma;
 - criação de migrations;
@@ -21,7 +24,7 @@ Ele deve orientar:
 - regras de multi-workspace;
 - evolução futura do produto.
 
-Este documento não é o `schema.prisma` final, mas deve ser usado como referência antes de qualquer alteração no banco.
+Este documento serve como referência de design de produto e não deve ser confundido com o espelho direto do `schema.prisma` físico atual.
 
 ---
 
@@ -735,9 +738,9 @@ lost_at
 lost_reason_id
 lost_reason_note
 
-discarded_at (planejado)
-discard_reason (planejado)
-discarded_by_id (planejado)
+discarded_at
+discard_reason
+discarded_by_id
 
 created_at
 updated_at
@@ -750,7 +753,7 @@ deleted_at
 open
 won
 lost
-discarded (planejado)
+discarded
 ```
 
 ### `discard_reason`

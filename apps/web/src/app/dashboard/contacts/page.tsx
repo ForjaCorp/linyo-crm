@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/context/auth-context";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 interface ContactListItem {
@@ -29,6 +30,8 @@ const DEFAULT_PAGE_SIZE = 10;
 
 export default function ContactsPage() {
   const { activeWorkspace, apiFetch } = useAuth();
+  const router = useRouter();
+
   const [contacts, setContacts] = useState<ContactListItem[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -37,6 +40,38 @@ export default function ContactsPage() {
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [chatLoadingId, setChatLoadingId] = useState<string | null>(null);
+  const [chatFeedback, setChatFeedback] = useState<{ id: string; text: string } | null>(null);
+
+  const handleStartChat = async (contactId: string, phone: string) => {
+    if (!phone) {
+      setChatFeedback({ id: contactId, text: "Contato sem telefone cadastrado!" });
+      setTimeout(() => setChatFeedback(null), 3000);
+      return;
+    }
+
+    setChatLoadingId(contactId);
+    setChatFeedback(null);
+
+    try {
+      const res = await apiFetch(`/v1/conversations?contactId=${contactId}&pageSize=1`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.items && data.items.length > 0) {
+          router.push(`/dashboard/inbox?conversationId=${data.items[0].id}`);
+        } else {
+          router.push(`/dashboard/inbox?contactId=${contactId}&mode=start`);
+        }
+      } else {
+        router.push(`/dashboard/inbox?contactId=${contactId}&mode=start`);
+      }
+    } catch {
+      router.push(`/dashboard/inbox?contactId=${contactId}&mode=start`);
+    } finally {
+      setChatLoadingId(null);
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -184,13 +219,32 @@ export default function ContactsPage() {
                     <td className="px-4 py-3 text-slate-400">
                       {new Date(contact.createdAt).toLocaleString("pt-BR")}
                     </td>
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/dashboard/contacts/${contact.id}`}
-                        className="text-indigo-300 underline"
-                      >
-                        Abrir detalhe
-                      </Link>
+                    <td className="px-4 py-3 relative">
+                      <div className="flex items-center gap-3">
+                        <Link
+                          href={`/dashboard/contacts/${contact.id}`}
+                          className="text-indigo-300 hover:text-indigo-200 underline"
+                        >
+                          Detalhe
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleStartChat(contact.id, contact.phoneE164)}
+                          disabled={chatLoadingId !== null}
+                          className="text-emerald-400 hover:text-emerald-300 font-semibold transition flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0"
+                        >
+                          {chatLoadingId === contact.id ? (
+                            <span className="h-3 w-3 animate-spin rounded-full border border-emerald-400 border-t-transparent" />
+                          ) : (
+                            <span>💬 Conversar</span>
+                          )}
+                        </button>
+                      </div>
+                      {chatFeedback?.id === contact.id && (
+                        <div className="absolute mt-1 text-[11px] font-medium text-amber-400 bg-slate-950 border border-slate-800 rounded px-2 py-1 z-10 shadow-lg right-4">
+                          {chatFeedback.text}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}

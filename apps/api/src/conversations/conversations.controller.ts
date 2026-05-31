@@ -30,6 +30,9 @@ import { type ConversationListResult, ConversationsService } from "./conversatio
 interface ConversationListQuery {
   page?: string;
   pageSize?: string;
+  contactId?: string;
+  conversationId?: string;
+  id?: string;
 }
 
 interface RequestWithMembership {
@@ -65,6 +68,8 @@ export class ConversationsController {
       role: req.membership.role,
       page: this.parsePositiveInt(query.page),
       pageSize: this.parsePositiveInt(query.pageSize),
+      contactId: query.contactId,
+      conversationId: query.conversationId || query.id,
     });
   }
 
@@ -161,6 +166,42 @@ export class ConversationsController {
       user.id,
       req.membership.role,
     );
+  }
+
+  /**
+   * POST /v1/conversations/start
+   *
+   * Initiates a new conversation by sending the first message.
+   * Creates or reuses a conversation, saves the outbound message and enqueues it.
+   */
+  @Post("start")
+  async startConversation(
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+    @Body() body: { contactId?: string; whatsappAccountId?: string; content?: string },
+  ): Promise<{ conversationId: string; messageId: string }> {
+    const contactId = body?.contactId;
+    const whatsappAccountId = body?.whatsappAccountId;
+    const content = body?.content;
+
+    if (!contactId) {
+      throw new BadRequestException("contactId é obrigatório");
+    }
+    if (!whatsappAccountId) {
+      throw new BadRequestException("whatsappAccountId é obrigatório");
+    }
+    if (!content || !content.trim()) {
+      throw new BadRequestException("content é obrigatório");
+    }
+
+    return this.conversationsService.startConversation({
+      workspaceId: workspace.id,
+      userId: user.id,
+      contactId,
+      whatsappAccountId,
+      content,
+    });
   }
 
   private parsePositiveInt(value?: string): number | undefined {

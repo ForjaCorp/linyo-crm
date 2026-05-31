@@ -1,7 +1,8 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { WhatsAppConnection } from "./whatsapp-connection";
 
 interface Contact {
@@ -38,6 +39,13 @@ interface Message {
   occurredAt: string;
 }
 
+interface WhatsAppAccount {
+  id: string;
+  name: string;
+  status: "CONNECTING" | "CONNECTED" | "DISCONNECTED" | "ERROR" | "PENDING";
+  createdAt: string;
+}
+
 const getConversationStatusLabel = (status: "OPEN" | "ARCHIVED" | "RESOLVED") => {
   const map = {
     OPEN: "Aberta",
@@ -63,16 +71,45 @@ const INBOX_PENDING_MESSAGE_POLL_INTERVAL_MS = 4000;
 const INBOX_LIST_POLL_INTERVAL_MS = 10000;
 
 export default function InboxPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-[calc(100vh-140px)] items-center justify-center bg-slate-950 text-slate-100">
+          <div className="text-center">
+            <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+            <p className="text-slate-400">Carregando Inbox...</p>
+          </div>
+        </div>
+      }
+    >
+      <InboxContent />
+    </Suspense>
+  );
+}
+
+function InboxContent() {
   const { apiFetch, crmUser, isReady } = useAuth();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  const conversationIdParam = searchParams.get("conversationId");
+  const contactIdParam = searchParams.get("contactId");
+  const modeParam = searchParams.get("mode");
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [activeTab, setActiveTab] = useState<"open" | "mine" | "archived">("open");
 
+  const [startModeContact, setStartModeContact] = useState<Contact | null>(null);
+  const [isLoadingStartContact, setIsLoadingStartContact] = useState(false);
+  const [whatsappAccounts, setWhatsappAccounts] = useState<WhatsAppAccount[]>([]);
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
+
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
-  const [conversationsError, setConversationsError] = useState<string | null>(null);
+  const [sidebarError, setSidebarError] = useState<string | null>(null);
+  const [startModeError, setStartModeError] = useState<string | null>(null);
   const [messagesError, setMessagesError] = useState<string | null>(null);
   const [isMarkingRead, setIsMarkingRead] = useState(false);
   const [assumingConversationId, setAssumingConversationId] = useState<string | null>(null);
@@ -134,7 +171,7 @@ export default function InboxPage() {
 
       if (!silent) {
         setIsLoadingConversations(true);
-        setConversationsError(null);
+        setSidebarError(null);
       }
 
       conversationsRefreshInFlightRef.current = true;
@@ -152,14 +189,14 @@ export default function InboxPage() {
           // Option to pre-select first conversation
           const openConversations = items.filter((c) => c.status === "OPEN");
           if (openConversations.length > 0) {
-            setActiveConversationId(openConversations[0].id);
+            router.replace(`/dashboard/inbox?conversationId=${openConversations[0].id}`);
           }
         }
 
         return items;
       } catch (err) {
         if (!silent) {
-          setConversationsError(err instanceof Error ? err.message : "Erro desconhecido");
+          setSidebarError(err instanceof Error ? err.message : "Erro desconhecido");
         }
         return null;
       } finally {
@@ -169,7 +206,7 @@ export default function InboxPage() {
         }
       }
     },
-    [apiFetch, activeConversationId, isReady],
+    [apiFetch, activeConversationId, isReady, router],
   );
 
   // Load messages for active conversation
@@ -378,6 +415,49 @@ export default function InboxPage() {
     }
   };
 
+  const handleSendStartMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const connectedAccount = whatsappAccounts.find((acc) => acc.status === "CONNECTED");
+    if (!startModeContact || !connectedAccount) return;
+
+    const trimmedText = newMessageText.trim();
+    if (!trimmedText) return;
+
+    setIsSending(true);
+    setSendingError(null);
+
+    try {
+      const res = await apiFetch("/v1/conversations/start", {
+        method: "POST",
+        body: JSON.stringify({
+          contactId: startModeContact.id,
+          whatsappAccountId: connectedAccount.id,
+          content: trimmedText,
+        }),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Erro ao iniciar a conversa. Tente novamente.");
+      }
+
+      const data = await res.json();
+      const conversationId = data.conversationId;
+
+      setNewMessageText("");
+
+      // Refetch conversations list
+      await loadConversations();
+
+      // Navigate to the newly created conversation
+      router.push(`/dashboard/inbox?conversationId=${conversationId}`);
+    } catch (err) {
+      setSendingError(err instanceof Error ? err.message : "Falha ao iniciar conversa.");
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   const handleCloseActiveConversation = useCallback(() => {
     if (newMessageText.trim()) {
       const shouldDiscard = window.confirm("Descartar mensagem em rascunho?");
@@ -394,7 +474,10 @@ export default function InboxPage() {
     setAssumeConversationError(null);
     setStatusUpdateError(null);
     setQualifyMessage(null);
-  }, [newMessageText]);
+    setStartModeContact(null);
+
+    router.push("/dashboard/inbox");
+  }, [newMessageText, router]);
 
   // Qualify conversation
   const handleQualifyConversation = useCallback(async () => {
@@ -433,6 +516,111 @@ export default function InboxPage() {
     if (!isReady) return;
     void loadConversations();
   }, [isReady, loadConversations]);
+
+  const loadWhatsappAccounts = useCallback(async () => {
+    if (!isReady) return;
+    setIsLoadingAccounts(true);
+    try {
+      const res = await apiFetch("/v1/whatsapp/accounts");
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : data.items || [];
+        setWhatsappAccounts(list);
+      }
+    } catch (err) {
+      console.error("Erro ao carregar contas de WhatsApp:", err);
+    } finally {
+      setIsLoadingAccounts(false);
+    }
+  }, [apiFetch, isReady]);
+
+  useEffect(() => {
+    void loadWhatsappAccounts();
+  }, [loadWhatsappAccounts]);
+
+  // Synchronize activeConversationId state with URL search param
+  useEffect(() => {
+    setActiveConversationId(conversationIdParam);
+
+    if (conversationIdParam) {
+      setStartModeContact(null);
+      setStartModeError(null);
+    }
+  }, [conversationIdParam]);
+
+  // Deep linking conversationId: fetch details from backend if not in memory
+  useEffect(() => {
+    if (!isReady || !conversationIdParam) return;
+
+    const fetchSingleConversation = async (id: string) => {
+      try {
+        const res = await apiFetch(`/v1/conversations?conversationId=${id}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.items && data.items.length > 0) {
+            const foundConv = data.items[0];
+            setConversations((prev) => {
+              if (prev.some((c) => c.id === foundConv.id)) return prev;
+              return [foundConv, ...prev];
+            });
+          }
+        }
+      } catch (err) {
+        console.error("Erro ao buscar conversa por ID:", err);
+      }
+    };
+
+    const found = conversations.find((c) => c.id === conversationIdParam);
+    if (!found && !isLoadingConversations) {
+      void fetchSingleConversation(conversationIdParam);
+    }
+  }, [conversationIdParam, conversations, isLoadingConversations, isReady, apiFetch]);
+
+  // Handle contactId and modeParam to select or load start contact
+  useEffect(() => {
+    if (!isReady || !contactIdParam || modeParam !== "start") {
+      setStartModeContact(null);
+      setStartModeError(null);
+      return;
+    }
+
+    if (startModeContact && startModeContact.id === contactIdParam) {
+      return;
+    }
+
+    const fetchStartContact = async () => {
+      setIsLoadingStartContact(true);
+      setStartModeError(null);
+      try {
+        const contactRes = await apiFetch(`/v1/contacts/${contactIdParam}`);
+        if (contactRes.ok) {
+          const contactData = await contactRes.json();
+          setStartModeContact(contactData);
+        } else {
+          setStartModeError("Contato não encontrado");
+        }
+      } catch (err) {
+        console.error("Erro ao carregar dados do contato:", err);
+        setStartModeError("Não foi possível carregar os dados do contato.");
+      } finally {
+        setIsLoadingStartContact(false);
+      }
+    };
+
+    void fetchStartContact();
+  }, [contactIdParam, modeParam, isReady, apiFetch, startModeContact]);
+
+  // Redirect to existing conversation if one is found
+  useEffect(() => {
+    if (!isReady || !contactIdParam || modeParam !== "start" || conversations.length === 0) {
+      return;
+    }
+
+    const existing = conversations.find((c) => c.contact?.id === contactIdParam);
+    if (existing) {
+      router.replace(`/dashboard/inbox?conversationId=${existing.id}`);
+    }
+  }, [contactIdParam, modeParam, isReady, conversations, router]);
 
   // Load messages when conversation selection changes
   useEffect(() => {
@@ -732,7 +920,7 @@ export default function InboxPage() {
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent mb-2" />
               <p className="text-xs text-slate-500">Carregando atendimento...</p>
             </div>
-          ) : conversationsError ? (
+          ) : sidebarError ? (
             <div className="p-4 text-center">
               <p className="text-xs text-red-400 font-medium">Erro ao carregar</p>
               <button
@@ -755,7 +943,11 @@ export default function InboxPage() {
               return (
                 <button
                   key={conv.id}
-                  onClick={() => setActiveConversationId(conv.id)}
+                  onClick={() => {
+                    setStartModeContact(null);
+                    setStartModeError(null);
+                    router.push(`/dashboard/inbox?conversationId=${conv.id}`);
+                  }}
                   type="button"
                   className={`w-full flex items-start gap-3 p-3.5 text-left transition select-none ${
                     isActive
@@ -912,6 +1104,13 @@ export default function InboxPage() {
                           )}
                         </div>
 
+                        {msg.status === "FAILED" && (
+                          <div className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-red-300 bg-red-950/40 border border-red-900/30 rounded px-2 py-1 select-none">
+                            <span>⚠️ Falha:</span>
+                            <span>{msg.failureReason || "Erro ao enviar mensagem"}</span>
+                          </div>
+                        )}
+
                         {/* Message footer */}
                         <div className="flex items-center justify-end gap-1.5 mt-1 text-[9px] text-slate-400 select-none">
                           <span>{formatTime(msg.occurredAt)}</span>
@@ -967,6 +1166,121 @@ export default function InboxPage() {
               </form>
             </div>
           </>
+        ) : isLoadingStartContact ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center p-8 select-none">
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent mb-2" />
+            <p className="text-xs text-slate-500">Carregando dados do contato...</p>
+          </div>
+        ) : startModeError ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center p-8 select-none">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-950 border border-red-800 text-red-400 text-2xl mb-4">
+              ⚠️
+            </div>
+            <h3 className="text-sm font-semibold text-white mb-1">Erro ao iniciar conversa</h3>
+            <p className="text-xs text-red-400 max-w-xs mb-4">{startModeError}</p>
+            <button
+              onClick={handleCloseActiveConversation}
+              type="button"
+              className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+            >
+              Voltar
+            </button>
+          </div>
+        ) : startModeContact ? (
+          <>
+            {/* Nova Conversa Header */}
+            <div className="flex items-center justify-between border-b border-slate-800 p-4 flex-none bg-slate-950/20">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-950 border border-indigo-800 text-xs font-bold text-indigo-200 shrink-0">
+                  {getInitials(startModeContact.name)}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-semibold text-white">
+                    {startModeContact.name}
+                  </h3>
+                  <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1">
+                    Nova conversa ({startModeContact.phoneE164 || "Sem telefone"})
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCloseActiveConversation}
+                  className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800"
+                  title="Cancelar nova conversa"
+                >
+                  <span className="mr-1.5 text-sm">✕</span>
+                  Cancelar
+                </button>
+              </div>
+            </div>
+
+            {/* Nova Conversa Content */}
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 select-none overflow-y-auto">
+              <span className="text-3xl mb-3">💬</span>
+              <h4 className="text-sm font-semibold text-white mb-1">Iniciando Conversa</h4>
+              <p className="text-xs text-slate-400 max-w-sm">
+                Envie a primeira mensagem para {startModeContact.name}. A conversa será criada e
+                associada a este contato no envio da primeira mensagem.
+              </p>
+              {!startModeContact.phoneE164 && (
+                <div className="mt-4 rounded-md border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-300 max-w-sm flex items-center gap-2">
+                  <span>⚠️</span> O contato não possui telefone cadastrado. O envio está
+                  desabilitado.
+                </div>
+              )}
+              {startModeContact.phoneE164 &&
+                !whatsappAccounts.some((acc) => acc.status === "CONNECTED") && (
+                  <div className="mt-4 rounded-md border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-300 max-w-sm flex items-center gap-2">
+                    <span>⚠️</span> Nenhuma conta de WhatsApp conectada neste workspace. O envio está
+                    desabilitado.
+                  </div>
+                )}
+            </div>
+
+            {/* Nova Conversa Composer */}
+            <div className="border-t border-slate-800 p-4 bg-slate-950/20 flex-none">
+              <form onSubmit={(e) => void handleSendStartMessage(e)} className="space-y-2">
+                {sendingError && (
+                  <div className="text-[11px] font-semibold text-red-400 flex items-center gap-1.5 px-1">
+                    <span>⚠️</span> {sendingError}
+                  </div>
+                )}
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    ref={composerInputRef}
+                    type="text"
+                    value={newMessageText}
+                    onChange={(e) => setNewMessageText(e.target.value)}
+                    disabled={
+                      isSending ||
+                      !startModeContact.phoneE164 ||
+                      !whatsappAccounts.some((acc) => acc.status === "CONNECTED")
+                    }
+                    placeholder="Digite a primeira mensagem..."
+                    className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900/50 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 transition"
+                  />
+                  <button
+                    type="submit"
+                    disabled={
+                      isSending ||
+                      !newMessageText.trim() ||
+                      !startModeContact.phoneE164 ||
+                      !whatsappAccounts.some((acc) => acc.status === "CONNECTED")
+                    }
+                    className="w-full sm:w-auto flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 active:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 transition h-[38px] shrink-0"
+                  >
+                    {isSending ? (
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    ) : (
+                      <span>Enviar 🚀</span>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center text-center p-8 select-none overflow-y-auto">
             <WhatsAppConnection />
@@ -993,18 +1307,26 @@ export default function InboxPage() {
           </h2>
         </div>
 
-        {activeConversation ? (
+        {activeConversation || startModeContact ? (
           <div className="p-5 space-y-6">
             {/* Identity Group */}
             <div className="text-center pb-4 border-b border-slate-800/40">
               <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-indigo-950/40 border-2 border-indigo-700/30 text-xl font-bold text-indigo-300 mb-3 shadow-md">
-                {getInitials(activeConversation.contact.name)}
+                {getInitials(
+                  activeConversation
+                    ? activeConversation.contact.name
+                    : startModeContact?.name || "",
+                )}
               </div>
               <h3 className="text-base font-bold text-white tracking-tight">
-                {activeConversation.contact.name}
+                {activeConversation
+                  ? activeConversation.contact.name
+                  : startModeContact?.name || ""}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                {activeConversation.contact.phoneE164}
+                {activeConversation
+                  ? activeConversation.contact.phoneE164
+                  : startModeContact?.phoneE164 || ""}
               </p>
             </div>
 
@@ -1015,39 +1337,47 @@ export default function InboxPage() {
                   Responsável
                 </span>
                 <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
-                  {activeConversation.assigneeId === crmUser?.id ? (
-                    <div>
-                      <p className="font-semibold text-emerald-300">Você</p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">
-                        Você está atendendo esta conversa
-                      </p>
-                    </div>
-                  ) : activeConversation.assignee ? (
-                    <div>
-                      <p className="font-semibold text-white">{activeConversation.assignee.name}</p>
-                      <p className="text-[10px] text-slate-400 font-mono mt-0.5">
-                        {activeConversation.assignee.email}
-                      </p>
-                    </div>
+                  {activeConversation ? (
+                    activeConversation.assigneeId === crmUser?.id ? (
+                      <div>
+                        <p className="font-semibold text-emerald-300">Você</p>
+                        <p className="text-[10px] text-slate-400 mt-0.5">
+                          Você está atendendo esta conversa
+                        </p>
+                      </div>
+                    ) : activeConversation.assignee ? (
+                      <div>
+                        <p className="font-semibold text-white">
+                          {activeConversation.assignee.name}
+                        </p>
+                        <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                          {activeConversation.assignee.email}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="italic text-indigo-400 font-medium">
+                          Fila compartilhada
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void assumeConversation(activeConversation.id)}
+                          disabled={assumingConversationId === activeConversation.id}
+                          className="inline-flex items-center justify-center rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {assumingConversationId === activeConversation.id ? (
+                            <span className="flex items-center gap-1.5">
+                              <span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-transparent" />
+                              Assumindo...
+                            </span>
+                          ) : (
+                            "Assumir conversa"
+                          )}
+                        </button>
+                      </div>
+                    )
                   ) : (
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="italic text-indigo-400 font-medium">Fila compartilhada</span>
-                      <button
-                        type="button"
-                        onClick={() => void assumeConversation(activeConversation.id)}
-                        disabled={assumingConversationId === activeConversation.id}
-                        className="inline-flex items-center justify-center rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {assumingConversationId === activeConversation.id ? (
-                          <span className="flex items-center gap-1.5">
-                            <span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-transparent" />
-                            Assumindo...
-                          </span>
-                        ) : (
-                          "Assumir conversa"
-                        )}
-                      </button>
-                    </div>
+                    <span className="italic text-slate-500">Sem responsável (nova conversa)</span>
                   )}
                 </div>
               </div>
@@ -1057,95 +1387,98 @@ export default function InboxPage() {
                   E-mail
                 </span>
                 <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
-                  {activeConversation.contact.email || (
+                  {(activeConversation
+                    ? activeConversation.contact.email
+                    : startModeContact?.email) || (
                     <span className="italic text-slate-500">Sem e-mail cadastrado</span>
                   )}
                 </div>
               </div>
 
-              <div>
-                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
-                  Última Interação
-                </span>
-                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200 font-mono">
-                  {formatDateTime(activeConversation.lastMessageAt) || (
-                    <span className="italic text-slate-500">Sem interações</span>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
-                  Status da conversa
-                </span>
-                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-semibold text-slate-200">
-                      {getConversationStatusLabel(activeConversation.status)}
+              {activeConversation && (
+                <>
+                  <div>
+                    <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                      Última Interação
                     </span>
-                    <span
-                      className={`inline-block h-2 w-2 rounded-full ${
-                        activeConversation.status === "OPEN"
-                          ? "bg-emerald-500"
-                          : activeConversation.status === "RESOLVED"
-                            ? "bg-indigo-500"
-                            : "bg-slate-500"
-                      }`}
-                    />
+                    <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200 font-mono">
+                      {formatDateTime(activeConversation.lastMessageAt) || (
+                        <span className="italic text-slate-500">Sem interações</span>
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-3">
-                    {activeConversation.status === "ARCHIVED" ? (
-                      <button
-                        type="button"
-                        onClick={() => void updateConversationStatus(activeConversation.id, "OPEN")}
-                        disabled={statusUpdatingConversationId === activeConversation.id}
-                        className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {statusUpdatingConversationId === activeConversation.id ? (
-                          <span className="flex items-center gap-1.5">
-                            <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-200 border-t-transparent" />
-                            Reabrindo...
-                          </span>
-                        ) : (
-                          "Reabrir conversa"
-                        )}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void updateConversationStatus(activeConversation.id, "ARCHIVED")
-                        }
-                        disabled={statusUpdatingConversationId === activeConversation.id}
-                        className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {statusUpdatingConversationId === activeConversation.id ? (
-                          <span className="flex items-center gap-1.5">
-                            <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-200 border-t-transparent" />
-                            Arquivando...
-                          </span>
-                        ) : (
-                          "Arquivar conversa"
-                        )}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
 
-              {statusUpdateError && (
-                <div className="rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">
-                  {statusUpdateError}
-                </div>
+                  <div>
+                    <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                      Status da conversa
+                    </span>
+                    <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-semibold text-slate-200">
+                          {getConversationStatusLabel(activeConversation.status)}
+                        </span>
+                        <span
+                          className={`inline-block h-2 w-2 rounded-full ${
+                            activeConversation.status === "OPEN"
+                              ? "bg-emerald-500"
+                              : activeConversation.status === "RESOLVED"
+                                ? "bg-indigo-500"
+                                : "bg-slate-500"
+                          }`}
+                        />
+                      </div>
+                      <div className="mt-3">
+                        {activeConversation.status === "ARCHIVED" ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateConversationStatus(activeConversation.id, "OPEN")
+                            }
+                            disabled={statusUpdatingConversationId === activeConversation.id}
+                            className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {statusUpdatingConversationId === activeConversation.id ? (
+                              <span className="flex items-center gap-1.5">
+                                <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-200 border-t-transparent" />
+                                Reabrindo...
+                              </span>
+                            ) : (
+                              "Reabrir conversa"
+                            )}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateConversationStatus(activeConversation.id, "ARCHIVED")
+                            }
+                            disabled={statusUpdatingConversationId === activeConversation.id}
+                            className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {statusUpdatingConversationId === activeConversation.id ? (
+                              <span className="flex items-center gap-1.5">
+                                <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-200 border-t-transparent" />
+                                Arquivando...
+                              </span>
+                            ) : (
+                              "Arquivar conversa"
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
               )}
             </div>
 
-            {/* Active Workspace Label */}
-            <div className="pt-4 border-t border-slate-800/40 text-center">
-              <span className="inline-block rounded-full bg-slate-850 border border-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-400 tracking-wider">
-                ID ATENDIMENTO: {activeConversation.id.substring(0, 8).toUpperCase()}
-              </span>
-            </div>
+            {activeConversation && (
+              <div className="pt-4 border-t border-slate-800/40 text-center">
+                <span className="inline-block rounded-full bg-slate-850 border border-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-400 tracking-wider">
+                  ID ATENDIMENTO: {activeConversation.id.substring(0, 8).toUpperCase()}
+                </span>
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-500 text-xs select-none">

@@ -15,6 +15,7 @@ describe("ConversationsController", () => {
     markAsRead: ReturnType<typeof vi.fn>;
     assignConversation: ReturnType<typeof vi.fn>;
     updateStatus: ReturnType<typeof vi.fn>;
+    startConversation: ReturnType<typeof vi.fn>;
   };
 
   const mockWorkspace = { id: "ws-1" };
@@ -34,6 +35,7 @@ describe("ConversationsController", () => {
       markAsRead: vi.fn(),
       assignConversation: vi.fn(),
       updateStatus: vi.fn(),
+      startConversation: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -228,6 +230,123 @@ describe("ConversationsController", () => {
         "ARCHIVED",
       );
       expect(result.status).toBe("ARCHIVED");
+    });
+  });
+
+  // ---- listConversations ----
+
+  describe("listConversations", () => {
+    it("should forward filters and pagination to service", async () => {
+      serviceMock.listConversations.mockResolvedValueOnce({
+        items: [mockConversation],
+        total: 1,
+        page: 1,
+        pageSize: 20,
+      });
+
+      const result = await controller.listConversations(
+        mockWorkspace as never,
+        mockUser as never,
+        { membership: mockMembership } as never,
+        { page: "1", pageSize: "20", contactId: "cont-1", conversationId: "conv-1" },
+      );
+
+      expect(serviceMock.listConversations).toHaveBeenCalledWith({
+        workspaceId: "ws-1",
+        userId: "user-1",
+        role: WorkspaceRole.SELLER,
+        page: 1,
+        pageSize: 20,
+        contactId: "cont-1",
+        conversationId: "conv-1",
+      });
+      expect(result.items).toHaveLength(1);
+    });
+
+    it("should support id query param as fallback for conversationId", async () => {
+      serviceMock.listConversations.mockResolvedValueOnce({
+        items: [mockConversation],
+        total: 1,
+        page: 1,
+        pageSize: 20,
+      });
+
+      await controller.listConversations(
+        mockWorkspace as never,
+        mockUser as never,
+        { membership: mockMembership } as never,
+        { id: "conv-1" },
+      );
+
+      expect(serviceMock.listConversations).toHaveBeenCalledWith({
+        workspaceId: "ws-1",
+        userId: "user-1",
+        role: WorkspaceRole.SELLER,
+        page: undefined,
+        pageSize: undefined,
+        contactId: undefined,
+        conversationId: "conv-1",
+      });
+    });
+  });
+
+  // ---- startConversation ----
+
+  describe("startConversation", () => {
+    it("should initiate a conversation and return IDs", async () => {
+      serviceMock.startConversation.mockResolvedValueOnce({
+        conversationId: "conv-1",
+        messageId: "msg-1",
+      });
+
+      const result = await controller.startConversation(
+        mockWorkspace as never,
+        mockUser as never,
+        { membership: mockMembership } as never,
+        { contactId: "cont-1", whatsappAccountId: "acc-1", content: "Hello" },
+      );
+
+      expect(serviceMock.startConversation).toHaveBeenCalledWith({
+        workspaceId: "ws-1",
+        userId: "user-1",
+        contactId: "cont-1",
+        whatsappAccountId: "acc-1",
+        content: "Hello",
+      });
+      expect(result).toEqual({ conversationId: "conv-1", messageId: "msg-1" });
+    });
+
+    it("should throw BadRequestException if contactId is missing", async () => {
+      await expect(
+        controller.startConversation(
+          mockWorkspace as never,
+          mockUser as never,
+          { membership: mockMembership } as never,
+          { whatsappAccountId: "acc-1", content: "Hello" },
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("should throw BadRequestException if whatsappAccountId is missing", async () => {
+      await expect(
+        controller.startConversation(
+          mockWorkspace as never,
+          mockUser as never,
+          { membership: mockMembership } as never,
+          { contactId: "cont-1", content: "Hello" },
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("should throw BadRequestException if content is empty", async () => {
+      await expect(
+        controller.startConversation(
+          mockWorkspace as never,
+          mockUser as never,
+          { membership: mockMembership } as never,
+          { contactId: "cont-1", whatsappAccountId: "acc-1", content: " " },
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

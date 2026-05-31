@@ -1,3 +1,6 @@
+import { useAuth } from "@/context/auth-context";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import type { DealWithContact } from "./KanbanBoard";
 
 interface DealCardProps {
@@ -8,6 +11,45 @@ interface DealCardProps {
 }
 
 export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps) {
+  const { apiFetch } = useAuth();
+  const router = useRouter();
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatFeedback, setChatFeedback] = useState<string | null>(null);
+
+  const handleStartChat = () => {
+    const contactId = deal.contact.id;
+    const phone = deal.contact.phoneE164;
+
+    if (!phone) {
+      setChatFeedback("Contato sem telefone!");
+      setTimeout(() => setChatFeedback(null), 3000);
+      return;
+    }
+
+    setChatLoading(true);
+    setChatFeedback(null);
+
+    apiFetch(`/v1/conversations?contactId=${contactId}&pageSize=1`)
+      .then(async (res) => {
+        if (res.ok) {
+          const data = await res.json();
+          if (data.items && data.items.length > 0) {
+            router.push(`/dashboard/inbox?conversationId=${data.items[0].id}`);
+          } else {
+            router.push(`/dashboard/inbox?contactId=${contactId}&mode=start`);
+          }
+        } else {
+          router.push(`/dashboard/inbox?contactId=${contactId}&mode=start`);
+        }
+      })
+      .catch(() => {
+        router.push(`/dashboard/inbox?contactId=${contactId}&mode=start`);
+      })
+      .finally(() => {
+        setChatLoading(false);
+      });
+  };
+
   const getDisplayName = () => {
     const title = deal.title?.trim() || "";
     if (!title || title.toLowerCase() === "nova oportunidade") {
@@ -74,10 +116,33 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
       </div>
 
       <div className="text-xs text-slate-400 space-y-1">
-        <div className="flex items-center gap-2" title="Telefone">
-          <span>📞</span>
-          <span className="font-mono">{deal.contact.phoneE164}</span>
+        <div className="flex items-center justify-between gap-2" title="Telefone">
+          <div className="flex items-center gap-2">
+            <span>📞</span>
+            <span className="font-mono">
+              {deal.contact.phoneE164 || (
+                <span className="text-slate-600 italic">Sem telefone</span>
+              )}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleStartChat}
+            disabled={chatLoading}
+            className="text-emerald-400 hover:text-emerald-300 font-semibold transition flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0 text-[11px]"
+          >
+            {chatLoading ? (
+              <span className="h-3 w-3 animate-spin rounded-full border border-emerald-400 border-t-transparent" />
+            ) : (
+              <span>💬 Conversar</span>
+            )}
+          </button>
         </div>
+        {chatFeedback && (
+          <div className="text-[10px] text-amber-400 font-medium bg-slate-950 border border-slate-800 rounded px-2 py-1 shadow-md">
+            {chatFeedback}
+          </div>
+        )}
         {deal.contact.email && (
           <div className="flex items-center gap-2 truncate" title="Email">
             <span>✉️</span>

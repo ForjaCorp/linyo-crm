@@ -9,11 +9,16 @@ import {
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
+  forwardRef,
 } from "@nestjs/common";
+import { normalizePhone } from "../common/utils/phone-normalizer";
 import { DealsService } from "../deals/deals.service";
 import { LeadEventsService } from "../lead-events/lead-events.service";
+import { MessagesService } from "../messages/messages.service";
+import { WhatsappOutboundQueueService } from "../messages/whatsapp-outbound.queue";
 import { TimelineService } from "../timeline/timeline.service";
 import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 
@@ -35,6 +40,8 @@ export interface ConversationListParams {
   role: WorkspaceRole;
   page?: number;
   pageSize?: number;
+  contactId?: string;
+  conversationId?: string;
 }
 
 export interface ConversationListResult {
@@ -51,6 +58,10 @@ export class ConversationsService {
     private readonly leadEventsService: LeadEventsService,
     private readonly timelineService: TimelineService,
     private readonly commercialWorkspaceInitializationService: CommercialWorkspaceInitializationService,
+    @Inject(forwardRef(() => MessagesService))
+    private readonly messagesService: MessagesService,
+    @Inject(forwardRef(() => WhatsappOutboundQueueService))
+    private readonly whatsappOutboundQueueService: WhatsappOutboundQueueService,
   ) {}
   /**
    * Upserts a Conversation by (whatsappAccountId, contactId) using a safe find-or-create pattern.
@@ -343,6 +354,14 @@ export class ConversationsService {
   private buildWhereClause(params: ConversationListParams): Prisma.ConversationWhereInput {
     const base: Prisma.ConversationWhereInput = { workspaceId: params.workspaceId };
 
+    if (params.contactId) {
+      base.contactId = params.contactId;
+    }
+
+    if (params.conversationId) {
+      base.id = params.conversationId;
+    }
+
     if (params.role === WorkspaceRole.SELLER) {
       return {
         ...base,
@@ -477,5 +496,109 @@ export class ConversationsService {
 
       return { deal: dealResult.deal, alreadyQualified: false };
     });
+  }
+
+  async startConversation(params: {
+    workspaceId: string;
+    userId: string;
+    contactId: string;
+    whatsappAccountId: string;
+    content: string;
+  }): Promise<{ conversationId: string; messageId: string }> {
+    if (!params.contactId) {
+      throw new BadRequestException("contactId é obrigatório");
+    }
+    if (!params.whatsappAccountId) {
+      throw new BadRequestException("whatsappAccountId é obrigatório");
+    }
+    if (!params.content || !params.content.trim()) {
+      throw new BadRequestException("content é obrigatório");
+    }
+
+    // 1. Validate contact exists and is not deleted
+    const contact = await prisma.contact.findFirst({
+      where: {
+        id: params.contactId,
+        workspaceId: params.workspaceId,
+        deletedAt: null,
+      },
+    });
+
+    if (!contact) {
+      throw new NotFoundException("Contato não encontrado");
+    }
+
+    if (!contact.phoneE164) {
+      throw new BadRequestException("O contato não possui telefone cadastrado");
+    }
+
+    let normalizedPhone: string;
+    try {
+      normalizedPhone = normalizePhone(contact.phoneE164);
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      throw new BadRequestException(`Telefone do contato é inválido: ${errMsg}`);
+    }
+
+    const phoneDigits = normalizedPhone.replace("+", "");
+    const providerChatId = `${phoneDigits}@s.whatsapp.net`;
+
+    // 2. Validate WhatsApp account is associated with the workspace
+    const account = await prisma.whatsAppAccount.findFirst({
+      where: {
+        id: params.whatsappAccountId,
+        workspaceId: params.workspaceId,
+      },
+    });
+
+    if (!account) {
+      throw new NotFoundException("Conta WhatsApp não encontrada");
+    }
+
+    if (account.status !== "CONNECTED") {
+      throw new BadRequestException("A conta de WhatsApp selecionada não está conectada");
+    }
+
+    // 3. Upsert Conversation
+    const conversationResult = await this.upsertConversation({
+      workspaceId: params.workspaceId,
+      whatsappAccountId: params.whatsappAccountId,
+      contactId: params.contactId,
+      providerChatId,
+    });
+
+    // 4. Create outbound message in PENDING state
+    const message = await this.messagesService.createOutboundTextMessage({
+      workspaceId: params.workspaceId,
+      whatsappAccountId: params.whatsappAccountId,
+      conversationId: conversationResult.conversation.id,
+      contactId: params.contactId,
+      senderUserId: params.userId,
+      content: params.content,
+      occurredAt: new Date(),
+    });
+
+    // Update conversation lastMessageAt so it immediately reflects the latest message in list
+    await this.updateLastMessageAt(conversationResult.conversation.id, message.occurredAt);
+
+    // 5. Enqueue sending job
+    try {
+      await this.whatsappOutboundQueueService.enqueueMessage({
+        messageId: message.id,
+        workspaceId: params.workspaceId,
+      });
+    } catch (error) {
+      await this.messagesService.markMessageFailed(
+        params.workspaceId,
+        message.id,
+        "Não foi possível enfileirar a mensagem para envio no WhatsApp",
+      );
+      throw error;
+    }
+
+    return {
+      conversationId: conversationResult.conversation.id,
+      messageId: message.id,
+    };
   }
 }

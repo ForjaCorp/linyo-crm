@@ -3,18 +3,23 @@ import {
   type Conversation,
   ConversationStatus,
   type Deal,
+  type Message,
   type PipelineStage,
   Prisma,
   type TimelineEvent,
+  type WhatsAppAccount,
   type WorkspaceMember,
   WorkspaceRole,
   prisma,
 } from "@linyo/database";
 import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
+import type { Job } from "bullmq";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DealsService } from "../deals/deals.service";
 import { LeadEventsService } from "../lead-events/lead-events.service";
+import { MessagesService } from "../messages/messages.service";
+import { WhatsappOutboundQueueService } from "../messages/whatsapp-outbound.queue";
 import { TimelineService } from "../timeline/timeline.service";
 import { CommercialWorkspaceInitializationService } from "../workspaces/commercial-workspace-initialization.service";
 import { ConversationsService } from "./conversations.service";
@@ -42,6 +47,11 @@ vi.mock("@linyo/database", async (importOriginal) => {
       },
       contact: {
         findUnique: vi.fn(),
+        findFirst: vi.fn(),
+      },
+      whatsAppAccount: {
+        findFirst: vi.fn(),
+        update: vi.fn(),
       },
       pipelineStage: {
         findFirst: vi.fn(),
@@ -57,12 +67,22 @@ describe("ConversationsService", () => {
   let leadEventsServiceMock: { createEvent: ReturnType<typeof vi.fn> };
   let timelineServiceMock: { createEvent: ReturnType<typeof vi.fn> };
   let commWorkspaceMock: { initializeWorkspace: ReturnType<typeof vi.fn> };
+  let messagesServiceMock: {
+    createOutboundTextMessage: ReturnType<typeof vi.fn>;
+    markMessageFailed: ReturnType<typeof vi.fn>;
+  };
+  let queueMock: { enqueueMessage: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     dealsServiceMock = { createOrTouchOpenDeal: vi.fn() };
     leadEventsServiceMock = { createEvent: vi.fn() };
     timelineServiceMock = { createEvent: vi.fn() };
     commWorkspaceMock = { initializeWorkspace: vi.fn() };
+    messagesServiceMock = {
+      createOutboundTextMessage: vi.fn(),
+      markMessageFailed: vi.fn(),
+    };
+    queueMock = { enqueueMessage: vi.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -71,6 +91,8 @@ describe("ConversationsService", () => {
         { provide: LeadEventsService, useValue: leadEventsServiceMock },
         { provide: TimelineService, useValue: timelineServiceMock },
         { provide: CommercialWorkspaceInitializationService, useValue: commWorkspaceMock },
+        { provide: MessagesService, useValue: messagesServiceMock },
+        { provide: WhatsappOutboundQueueService, useValue: queueMock },
       ],
     }).compile();
 
@@ -284,6 +306,48 @@ describe("ConversationsService", () => {
         expect.objectContaining({
           where: expect.objectContaining({
             OR: [{ assigneeId: "seller-1" }, { assigneeId: null }],
+          }),
+        }),
+      );
+    });
+
+    it("should filter by contactId", async () => {
+      vi.mocked(prisma.conversation.findMany).mockResolvedValueOnce([]);
+      vi.mocked(prisma.conversation.count).mockResolvedValueOnce(0);
+
+      await service.listConversations({
+        workspaceId: "ws-1",
+        userId: "user-1",
+        role: WorkspaceRole.ADMIN,
+        contactId: "contact-abc",
+      });
+
+      expect(vi.mocked(prisma.conversation.findMany)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            workspaceId: "ws-1",
+            contactId: "contact-abc",
+          }),
+        }),
+      );
+    });
+
+    it("should filter by conversationId", async () => {
+      vi.mocked(prisma.conversation.findMany).mockResolvedValueOnce([]);
+      vi.mocked(prisma.conversation.count).mockResolvedValueOnce(0);
+
+      await service.listConversations({
+        workspaceId: "ws-1",
+        userId: "user-1",
+        role: WorkspaceRole.ADMIN,
+        conversationId: "conv-xyz",
+      });
+
+      expect(vi.mocked(prisma.conversation.findMany)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            workspaceId: "ws-1",
+            id: "conv-xyz",
           }),
         }),
       );
@@ -668,6 +732,117 @@ describe("ConversationsService", () => {
       await expect(
         service.qualifyConversation("conv-1", "ws-2", "user-1", WorkspaceRole.ADMIN),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ---- startConversation ----
+
+  describe("startConversation", () => {
+    const startParams = {
+      workspaceId: "ws-1",
+      userId: "user-1",
+      contactId: "cont-1",
+      whatsappAccountId: "acc-1",
+      content: "Hello",
+    };
+
+    it("should start conversation, create outbound message and enqueue it", async () => {
+      // 1. Mock Contact validation
+      vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce({
+        id: "cont-1",
+        phoneE164: "+5511999999999",
+      } as unknown as Contact);
+
+      // 2. Mock WhatsAppAccount validation
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+        id: "acc-1",
+        status: "CONNECTED",
+      } as unknown as WhatsAppAccount);
+
+      // 3. Mock Upsert Conversation findFirst
+      vi.mocked(prisma.conversation.findFirst).mockResolvedValueOnce(null);
+      vi.mocked(prisma.conversation.create).mockResolvedValueOnce({
+        id: "conv-1",
+        providerChatId: "5511999999999@s.whatsapp.net",
+      } as unknown as Conversation);
+
+      // 4. Mock Outbound Message creation
+      messagesServiceMock.createOutboundTextMessage.mockResolvedValueOnce({
+        id: "msg-1",
+        occurredAt: new Date(),
+      } as unknown as Message);
+
+      // 5. Mock updateLastMessageAt
+      vi.mocked(prisma.conversation.update).mockResolvedValueOnce({} as unknown as Conversation);
+
+      // 6. Mock Queue
+      queueMock.enqueueMessage.mockResolvedValueOnce({ id: "job-1" } as unknown as Job);
+
+      const result = await service.startConversation(startParams);
+
+      expect(result).toEqual({ conversationId: "conv-1", messageId: "msg-1" });
+      expect(vi.mocked(prisma.contact.findFirst)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "cont-1", workspaceId: "ws-1", deletedAt: null },
+        }),
+      );
+      expect(vi.mocked(prisma.whatsAppAccount.findFirst)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "acc-1", workspaceId: "ws-1" },
+        }),
+      );
+      expect(messagesServiceMock.createOutboundTextMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          workspaceId: "ws-1",
+          whatsappAccountId: "acc-1",
+          conversationId: "conv-1",
+          contactId: "cont-1",
+          senderUserId: "user-1",
+          content: "Hello",
+        }),
+      );
+      expect(queueMock.enqueueMessage).toHaveBeenCalledWith({
+        messageId: "msg-1",
+        workspaceId: "ws-1",
+      });
+    });
+
+    it("should throw NotFoundException if contact does not exist", async () => {
+      vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce(null);
+
+      await expect(service.startConversation(startParams)).rejects.toThrow(NotFoundException);
+    });
+
+    it("should throw BadRequestException if contact has no phone", async () => {
+      vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce({
+        id: "cont-1",
+        phoneE164: "",
+      } as unknown as Contact);
+
+      await expect(service.startConversation(startParams)).rejects.toThrow(BadRequestException);
+    });
+
+    it("should throw NotFoundException if whatsapp account does not exist", async () => {
+      vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce({
+        id: "cont-1",
+        phoneE164: "+5511999999999",
+      } as unknown as Contact);
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce(null);
+
+      await expect(service.startConversation(startParams)).rejects.toThrow(NotFoundException);
+    });
+
+    it("should throw BadRequestException if whatsapp account is not connected", async () => {
+      vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce({
+        id: "cont-1",
+        phoneE164: "+5511999999999",
+      } as unknown as Contact);
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+        id: "acc-1",
+        status: "DISCONNECTED",
+      } as unknown as WhatsAppAccount);
+
+      await expect(service.startConversation(startParams)).rejects.toThrow(BadRequestException);
     });
   });
 });

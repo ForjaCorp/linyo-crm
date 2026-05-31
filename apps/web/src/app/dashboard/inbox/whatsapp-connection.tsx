@@ -18,7 +18,7 @@ function shouldFetchQrForStatus(status: WhatsAppAccount["status"]) {
 }
 
 export function WhatsAppConnection() {
-  const { apiFetch } = useAuth();
+  const { apiFetch, isReady } = useAuth();
   const [account, setAccount] = useState<WhatsAppAccount | null>(null);
   const [qrCodeBase64, setQrCodeBase64] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,8 +60,9 @@ export function WhatsAppConnection() {
   }, [account?.status]);
 
   useEffect(() => {
+    if (!isReady) return;
     void loadAccount();
-  }, [loadAccount]);
+  }, [isReady, loadAccount]);
 
   const invalidateQrCode = useCallback(() => {
     setQrCodeBase64(null);
@@ -210,7 +211,7 @@ export function WhatsAppConnection() {
   useEffect(() => {
     stopQrRefreshPolling();
 
-    if (!accountId || !shouldFetchQrForStatus(accountStatus ?? "PENDING")) {
+    if (!isReady || !accountId || !shouldFetchQrForStatus(accountStatus ?? "PENDING")) {
       return;
     }
 
@@ -239,12 +240,12 @@ export function WhatsAppConnection() {
       cancelled = true;
       stopQrRefreshPolling();
     };
-  }, [accountId, accountStatus, fetchQRCode, stopQrRefreshPolling]);
+  }, [accountId, accountStatus, fetchQRCode, stopQrRefreshPolling, isReady]);
 
   useEffect(() => {
     stopStatusPolling();
 
-    if (!accountId || accountStatus === "CONNECTED") {
+    if (!isReady || !accountId || accountStatus === "CONNECTED") {
       return;
     }
 
@@ -273,7 +274,7 @@ export function WhatsAppConnection() {
       cancelled = true;
       stopStatusPolling();
     };
-  }, [accountId, accountStatus, refreshAccountStatus, stopStatusPolling]);
+  }, [accountId, accountStatus, refreshAccountStatus, stopStatusPolling, isReady]);
 
   const handleCreateAccount = async () => {
     setIsCreating(true);

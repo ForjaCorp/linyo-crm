@@ -29,6 +29,8 @@ interface AuthContextType {
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
   isLoading: boolean;
+  /** true only after auth has fully initialized (session resolved + crmUser loaded) */
+  isReady: boolean;
   selectWorkspace: (workspaceId: string) => void;
   createWorkspace: (name: string, slug: string) => Promise<Workspace>;
   refreshWorkspaces: () => Promise<void>;
@@ -75,6 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // isReady: true only after the first full initialization cycle completes.
+  // Stays false while isLoading is true OR while session exists but crmUser hasn't loaded yet.
+  const [isReady, setIsReady] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -231,6 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } finally {
         if (mounted) {
           setIsLoading(false);
+          setIsReady(true);
         }
       }
     }
@@ -241,7 +247,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
       if (!mounted) return;
-      setIsLoading(true);
+
+      // INITIAL_SESSION fires during hydration; initializeSession() already handles it.
+      // Skipping setIsLoading(true) here avoids the flicker on first load.
+      if (event !== "INITIAL_SESSION") {
+        setIsLoading(true);
+        setIsReady(false);
+      }
 
       if (currentSession) {
         setSession(currentSession);
@@ -260,7 +272,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem("linyo_active_workspace_id");
       }
 
-      setIsLoading(false);
+      if (mounted && event !== "INITIAL_SESSION") {
+        setIsLoading(false);
+        setIsReady(true);
+      }
     });
 
     return () => {
@@ -291,6 +306,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         workspaces,
         activeWorkspace,
         isLoading,
+        isReady,
         selectWorkspace,
         createWorkspace,
         refreshWorkspaces,

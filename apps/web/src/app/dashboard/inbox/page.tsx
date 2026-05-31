@@ -63,7 +63,7 @@ const INBOX_PENDING_MESSAGE_POLL_INTERVAL_MS = 4000;
 const INBOX_LIST_POLL_INTERVAL_MS = 10000;
 
 export default function InboxPage() {
-  const { apiFetch, crmUser } = useAuth();
+  const { apiFetch, crmUser, isReady } = useAuth();
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
@@ -120,6 +120,11 @@ export default function InboxPage() {
   // Load conversations
   const loadConversations = useCallback(
     async (options?: { silent?: boolean; selectFirst?: boolean }) => {
+      // Do not fetch if auth/workspace is not ready yet
+      if (!isReady) {
+        return null;
+      }
+
       if (conversationsRefreshInFlightRef.current) {
         return null;
       }
@@ -164,7 +169,7 @@ export default function InboxPage() {
         }
       }
     },
-    [apiFetch, activeConversationId],
+    [apiFetch, activeConversationId, isReady],
   );
 
   // Load messages for active conversation
@@ -423,10 +428,11 @@ export default function InboxPage() {
     }
   }, [activeConversationId, apiFetch]);
 
-  // Initial load
+  // Initial load — only after auth is ready
   useEffect(() => {
+    if (!isReady) return;
     void loadConversations();
-  }, [loadConversations]);
+  }, [isReady, loadConversations]);
 
   // Load messages when conversation selection changes
   useEffect(() => {
@@ -475,6 +481,11 @@ export default function InboxPage() {
     if (conversationsRefreshTimeoutRef.current) {
       clearTimeout(conversationsRefreshTimeoutRef.current);
       conversationsRefreshTimeoutRef.current = null;
+    }
+
+    // Do not start polling until auth is fully ready
+    if (!isReady) {
+      return;
     }
 
     let cancelled = false;
@@ -551,7 +562,7 @@ export default function InboxPage() {
         conversationsRefreshTimeoutRef.current = null;
       }
     };
-  }, []);
+  }, [isReady]);
 
   // Scroll to bottom of message thread
   useEffect(() => {

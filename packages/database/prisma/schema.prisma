@@ -83,6 +83,25 @@ enum StageType {
   LOST
 }
 
+enum IncomingWebhookStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum IncomingWebhookParserType {
+  JSON_MAPPING
+}
+
+enum IncomingWebhookEventStatus {
+  RECEIVED
+  QUEUED
+  PROCESSING
+  PROCESSED
+  IGNORED
+  FAILED
+  DUPLICATE
+}
+
 model User {
   id             String            @id @default(uuid()) @db.Uuid
   supabaseUserId String            @unique @map("supabase_user_id")
@@ -102,6 +121,8 @@ model User {
   actedTimelineEvents   TimelineEvent[] @relation("TimelineActor")
   assignedConversations Conversation[]  @relation("ConversationAssignee")
   sentMessages          Message[]       @relation("MessageSender")
+  createdIncomingWebhooks IncomingWebhook[] @relation("IncomingWebhookCreator")
+  updatedIncomingWebhooks IncomingWebhook[] @relation("IncomingWebhookUpdater")
 
   @@map("users")
 }
@@ -129,6 +150,8 @@ model Workspace {
   whatsappAccounts WhatsAppAccount[]
   conversations    Conversation[]
   messages         Message[]
+  incomingWebhooks IncomingWebhook[]
+  incomingWebhookEvents IncomingWebhookEvent[]
 
   @@map("workspaces")
 }
@@ -185,6 +208,7 @@ model Contact {
   timelineEvents         TimelineEvent[]
   conversations          Conversation[]
   messages               Message[]
+  incomingWebhookEvents  IncomingWebhookEvent[]
 
   @@index([workspaceId, phoneE164])
   @@index([workspaceId, email])
@@ -254,6 +278,7 @@ model LeadEvent {
   firstTouchDeals            Deal[]           @relation("DealFirstTouchLeadEvent")
   lastTouchDeals             Deal[]           @relation("DealLastTouchLeadEvent")
   dealTouchpoints            DealTouchpoint[]
+  incomingWebhookEvents      IncomingWebhookEvent[]
 
   @@index([workspaceId, contactId, occurredAt])
   @@index([workspaceId, dealId, occurredAt])
@@ -262,6 +287,61 @@ model LeadEvent {
   @@index([workspaceId, campaignName])
   @@index([workspaceId, externalLeadId])
   @@map("lead_events")
+}
+
+model IncomingWebhook {
+  id              String                  @id @default(uuid()) @db.Uuid
+  workspaceId     String                  @map("workspace_id") @db.Uuid
+  name            String
+  status          IncomingWebhookStatus   @default(ACTIVE)
+  tokenHash       String                  @unique @map("token_hash")
+  tokenLast4      String                  @map("token_last4") @db.VarChar(4)
+  parserType      IncomingWebhookParserType @default(JSON_MAPPING) @map("parser_type")
+  fieldMappingJson Json                   @map("field_mapping_json")
+  createdById     String                  @map("created_by_id") @db.Uuid
+  updatedById     String?                 @map("updated_by_id") @db.Uuid
+  createdAt       DateTime                @default(now()) @map("created_at")
+  updatedAt       DateTime                @updatedAt @map("updated_at")
+  deletedAt       DateTime?               @map("deleted_at")
+
+  workspace       Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy       User                    @relation("IncomingWebhookCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy       User?                   @relation("IncomingWebhookUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  events          IncomingWebhookEvent[]
+
+  @@index([workspaceId, status])
+  @@index([workspaceId, createdAt])
+  @@map("incoming_webhooks")
+}
+
+model IncomingWebhookEvent {
+  id                   String                    @id @default(uuid()) @db.Uuid
+  workspaceId          String                    @map("workspace_id") @db.Uuid
+  incomingWebhookId    String                    @map("incoming_webhook_id") @db.Uuid
+  externalEventId      String?                   @map("external_event_id")
+  dedupeKey            String                    @map("dedupe_key")
+  status               IncomingWebhookEventStatus @default(RECEIVED)
+  receivedAt           DateTime                  @map("received_at")
+  processedAt          DateTime?                 @map("processed_at")
+  payloadJson          Json                      @map("payload_json")
+  headersJson          Json?                     @map("headers_json")
+  normalizedPayloadJson Json?                    @map("normalized_payload_json")
+  errorCode            String?                   @map("error_code")
+  errorMessage         String?                   @map("error_message") @db.Text
+  attemptCount         Int                       @default(0) @map("attempt_count")
+  contactId            String?                   @map("contact_id") @db.Uuid
+  leadEventId          String?                   @map("lead_event_id") @db.Uuid
+  createdAt            DateTime                  @default(now()) @map("created_at")
+
+  workspace            Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  incomingWebhook      IncomingWebhook           @relation(fields: [incomingWebhookId], references: [id], onDelete: Restrict)
+  contact              Contact?                  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  leadEvent            LeadEvent?                @relation(fields: [leadEventId], references: [id], onDelete: SetNull)
+
+  @@unique([incomingWebhookId, dedupeKey])
+  @@index([workspaceId, status, receivedAt])
+  @@index([workspaceId, externalEventId])
+  @@map("incoming_webhook_events")
 }
 
 model Deal {

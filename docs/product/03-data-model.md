@@ -173,8 +173,8 @@ custom_field_values
 
 message_templates
 
-incoming_webhook_keys
-incoming_webhook_logs
+incoming_webhooks
+incoming_webhook_events
 outgoing_webhooks
 outgoing_webhook_deliveries
 
@@ -1539,9 +1539,9 @@ official_whatsapp_template
 
 # 11. Webhooks
 
-## 11.1 `incoming_webhook_keys`
+## 11.1 `incoming_webhooks`
 
-Chaves para receber leads via webhook.
+Configurações de webhook de entrada por workspace.
 
 ### Campos
 
@@ -1550,23 +1550,50 @@ id
 workspace_id
 
 name
-secret_token_hash
-is_active
+status
+token_hash
+token_last4
+parser_type
+field_mapping_json
+created_by_id
+updated_by_id
 
 created_at
 updated_at
-last_used_at
+deleted_at
 ```
 
 ### Regras
 
-- Cada workspace pode ter uma ou mais chaves.
+- Cada workspace pode ter um ou mais webhooks de entrada.
 - Token real deve ser exibido uma vez e salvo como hash.
-- Usado para autenticar chamadas externas.
+- `updated_by_id` é opcional.
+- `deleted_at` representa soft delete apenas do webhook.
+
+### `status`
+
+```txt
+active
+inactive
+```
+
+### `parser_type`
+
+```txt
+json_mapping
+```
+
+### Índices recomendados
+
+```txt
+unique(token_hash)
+index(workspace_id, status)
+index(workspace_id, created_at)
+```
 
 ---
 
-## 11.2 `incoming_webhook_logs`
+## 11.2 `incoming_webhook_events`
 
 Logs de chamadas recebidas.
 
@@ -1576,44 +1603,52 @@ Logs de chamadas recebidas.
 id
 workspace_id
 
-webhook_key_id
+incoming_webhook_id
+external_event_id
+dedupe_key
 
 status
-
-request_payload
-response_payload
-error_message
-
-contact_id
-deal_id
-lead_event_id
-
 received_at
 processed_at
+
+payload_json
+headers_json
+normalized_payload_json
+error_code
+error_message
+
+attempt_count
+contact_id
+lead_event_id
+created_at
 ```
 
 ### `status`
 
 ```txt
 received
+queued
+processing
 processed
 failed
 ignored
+duplicate
 ```
 
 ### Regras
 
 - Toda chamada deve gerar log.
 - Logs ajudam suporte e debug.
-- Se criar contato, salvar `contact_id`.
-- Se criar oportunidade, salvar `deal_id`.
-- Se criar lead_event, salvar `lead_event_id`.
+- Eventos são imutáveis.
+- Se houver contato, salvar `contact_id`.
+- Se houver `lead_event`, salvar `lead_event_id`.
 
 ### Índices recomendados
 
 ```txt
+unique(incoming_webhook_id, dedupe_key)
 index(workspace_id, status, received_at)
-index(workspace_id, webhook_key_id, received_at)
+index(workspace_id, external_event_id)
 ```
 
 ---
@@ -1905,8 +1940,8 @@ users
               │     ├── contact_tags
               │     └── deal_tags
               │
-              ├── incoming_webhook_keys
-              │     └── incoming_webhook_logs
+              ├── incoming_webhooks
+              │     └── incoming_webhook_events
               │
               ├── outgoing_webhooks
               │     └── outgoing_webhook_deliveries

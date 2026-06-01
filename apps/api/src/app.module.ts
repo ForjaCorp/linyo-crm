@@ -5,6 +5,7 @@ import { AuthModule } from "./auth/auth.module";
 import { ContactsModule } from "./contacts/contacts.module";
 import { ConversationsModule } from "./conversations/conversations.module";
 import { DealsModule } from "./deals/deals.module";
+import { IntegrationsModule } from "./integrations/integrations.module";
 import { LeadEventsModule } from "./lead-events/lead-events.module";
 import { LeadsModule } from "./leads/leads.module";
 import { LostReasonsModule } from "./lost-reasons/lost-reasons.module";
@@ -27,6 +28,7 @@ import { WorkspacesModule } from "./workspaces/workspaces.module";
     LostReasonsModule,
     ConversationsModule,
     MessagesModule,
+    IntegrationsModule,
     WhatsappModule,
   ],
   controllers: [AppController],

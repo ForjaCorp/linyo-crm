@@ -1,10 +1,14 @@
 "use client";
 
 import { DiscardDealModal, type DiscardReason } from "@/components/kanban/DiscardDealModal";
-import { KanbanBoard, type PipelineStage } from "@/components/kanban/KanbanBoard";
+import {
+  type DealWithContact,
+  KanbanBoard,
+  type PipelineStage,
+} from "@/components/kanban/KanbanBoard";
 import { LostDealModal } from "@/components/kanban/LostDealModal";
 import { useAuth } from "@/context/auth-context";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface BoardResult {
   pipeline: {
@@ -20,14 +24,21 @@ interface LostReason {
 }
 
 export default function PipelinePage() {
-  const { apiFetch, activeWorkspace } = useAuth();
+  const { apiFetch } = useAuth();
 
   const [board, setBoard] = useState<BoardResult | null>(null);
   const [lostReasons, setLostReasons] = useState<LostReason[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [boardError, setBoardError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const boardRef = useRef<BoardResult | null>(null);
+
+  useEffect(() => {
+    boardRef.current = board;
+  }, [board]);
 
   const [lostModalState, setLostModalState] = useState<{
     isOpen: boolean;
@@ -40,22 +51,36 @@ export default function PipelinePage() {
     dealId: string | null;
   }>({ isOpen: false, dealId: null });
 
-  const loadBoard = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await apiFetch("/v1/pipelines/default/board");
-      if (!response.ok) {
-        throw new Error("Não foi possível carregar o funil.");
+  const loadBoard = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = options?.silent ?? false;
+
+      if (!silent) {
+        setIsLoading(true);
+        setBoardError(null);
       }
-      const data = await response.json();
-      setBoard(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro desconhecido");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apiFetch]);
+      try {
+        const response = await apiFetch("/v1/pipelines/default/board");
+        if (!response.ok) {
+          throw new Error("Não foi possível carregar o funil.");
+        }
+        const data = await response.json();
+        setBoard(data);
+        setBoardError(null); // Clear board error on successful fetch
+      } catch (err) {
+        // Only set boardError if not silent or if we do not have a board rendered yet
+        if (!silent || !boardRef.current) {
+          setBoardError(err instanceof Error ? err.message : "Erro desconhecido");
+        }
+        console.error("Failed to load pipeline board:", err);
+      } finally {
+        if (!silent) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [apiFetch],
+  );
 
   const loadLostReasons = useCallback(async () => {
     try {
@@ -80,7 +105,47 @@ export default function PipelinePage() {
     lostReasonId?: string,
     lostReasonNote?: string,
   ) => {
-    setError(null);
+    setActionError(null);
+
+    // Optimistically move the deal in local board state
+    setBoard((prev) => {
+      if (!prev) return null;
+
+      let movedDeal: DealWithContact | null = null;
+
+      // Find and remove deal from its current stage
+      const updatedStages = prev.stages.map((stage) => {
+        const dealIndex = stage.deals.findIndex((d) => d.id === dealId);
+        if (dealIndex !== -1) {
+          movedDeal = { ...stage.deals[dealIndex], pipelineStageId };
+          return {
+            ...stage,
+            deals: stage.deals.filter((d) => d.id !== dealId),
+          };
+        }
+        return stage;
+      });
+
+      // Insert deal into the new stage
+      if (movedDeal) {
+        const dealToInsert: DealWithContact = movedDeal;
+        return {
+          ...prev,
+          stages: updatedStages.map((stage) => {
+            if (stage.id === pipelineStageId) {
+              return {
+                ...stage,
+                deals: [...stage.deals, dealToInsert],
+              };
+            }
+            return stage;
+          }),
+        };
+      }
+
+      return prev;
+    });
+
     try {
       const response = await apiFetch(`/v1/deals/${dealId}/stage`, {
         method: "PATCH",
@@ -90,9 +155,11 @@ export default function PipelinePage() {
         const errData = await response.json().catch(() => null);
         throw new Error(errData?.message || "Não foi possível mover a oportunidade.");
       }
-      await loadBoard();
+      await loadBoard({ silent: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao mover oportunidade");
+      setActionError(err instanceof Error ? err.message : "Erro ao mover oportunidade");
+      // Revert optimistic update on failure by pulling fresh state
+      await loadBoard({ silent: true });
     }
   };
 
@@ -125,7 +192,20 @@ export default function PipelinePage() {
 
     if (!dealId) return;
 
-    setError(null);
+    setActionError(null);
+
+    // Optimistically remove the deal from local board state
+    setBoard((prev) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        stages: prev.stages.map((stage) => ({
+          ...stage,
+          deals: stage.deals.filter((deal) => deal.id !== dealId),
+        })),
+      };
+    });
+
     try {
       const response = await apiFetch(`/v1/deals/${dealId}/discard`, {
         method: "PATCH",
@@ -137,9 +217,11 @@ export default function PipelinePage() {
       }
       setSuccessMessage("Oportunidade descartada com sucesso.");
       setTimeout(() => setSuccessMessage(null), 4000);
-      await loadBoard();
+      await loadBoard({ silent: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao descartar oportunidade");
+      setActionError(err instanceof Error ? err.message : "Erro ao descartar oportunidade");
+      // Revert optimistic update on failure by pulling fresh state
+      await loadBoard({ silent: true });
     }
   };
 
@@ -155,9 +237,22 @@ export default function PipelinePage() {
         </p>
       </div>
 
-      {error && (
+      {boardError && !board && (
         <div className="rounded-md border border-red-800 bg-red-900/40 p-4 text-sm text-red-200 shadow-sm flex-none">
-          {error}
+          {boardError}
+        </div>
+      )}
+
+      {actionError && (
+        <div className="rounded-md border border-red-800 bg-red-900/40 p-4 text-sm text-red-200 shadow-sm flex-none flex items-center justify-between">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-xs underline text-red-300 hover:text-red-200"
+          >
+            Fechar
+          </button>
         </div>
       )}
 

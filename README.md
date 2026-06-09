@@ -183,35 +183,54 @@ Certifique-se de ter o Node.js v24+, o `pnpm` e o Docker instalados.
    pnpm install
    ```
 
-2. **Executar em desenvolvimento local**:
+2. **Configurar variáveis de ambiente**:
+   Crie o arquivo `.env` na raiz baseado no exemplo:
+   ```bash
+   cp .env.example .env
+   ```
+   *(Ajuste chaves específicas de serviços externos como Supabase e R2 caso necessário, embora os valores padrão funcionem com a infraestrutura local em Docker).*
+
+3. **Subir os serviços locais (Postgres, Redis e Evolution API)**:
+   ```bash
+   docker compose -f infra/docker/docker-compose.local.yml up -d
+   ```
+
+4. **Rodar as migrações do banco de dados (Prisma)**:
+   ```bash
+   pnpm --filter @linyo/database prisma:migrate
+   ```
+
+5. **Compilar os pacotes internos**:
+   ```bash
+   pnpm build
+   ```
+   Este passo garante que pacotes compartilhados (como `@linyo/whatsapp-provider` e `@linyo/database`) usados pela API, worker e web estejam compilados antes do modo desenvolvimento.
+
+6. **Executar em desenvolvimento local**:
    ```bash
    pnpm dev
    ```
 
-3. **Rodar checagens de formatação e lint (Biome)**:
+7. **Rodar checagens de formatação e lint (Biome)**:
    ```bash
    pnpm check
    ```
 
-4. **Corrigir automaticamente formatação e lint (Biome)**:
+8. **Corrigir automaticamente formatação e lint (Biome)**:
    ```bash
    pnpm check:fix
    ```
 
-5. **Validar tipos do TypeScript**:
+9. **Validar tipos do TypeScript**:
    ```bash
    pnpm typecheck
    ```
 
-6. **Executar os testes**:
-   ```bash
-   pnpm test
-   ```
+10. **Executar os testes**:
+    ```bash
+    pnpm test
+    ```
 
-7. **Compilar build de produção**:
-   ```bash
-   pnpm build
-   ```
 
 ---
 

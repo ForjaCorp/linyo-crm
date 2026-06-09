@@ -1,18 +1,20 @@
 import * as crypto from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
 import {
-  IncomingWebhook,
-  IncomingWebhookEvent,
+  type IncomingWebhook,
+  type IncomingWebhookEvent,
   IncomingWebhookEventStatus,
   IncomingWebhookStatus,
   Prisma,
   prisma,
 } from "@linyo/database";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { CreateIncomingWebhookDto } from "./dto/create-incoming-webhook.dto";
-import { UpdateIncomingWebhookDto } from "./dto/update-incoming-webhook.dto";
+import type { CreateIncomingWebhookDto } from "./dto/create-incoming-webhook.dto";
+import type { UpdateIncomingWebhookDto } from "./dto/update-incoming-webhook.dto";
 import { getCanonicalHash } from "./utils/canonical-json";
 import { sanitizeHeaders } from "./utils/header-sanitizer";
+import { validateFieldMapping } from "./utils/mapping-validator";
+import { maskSensitiveJson } from "./utils/mask-sensitive-json";
 
 import { IncomingWebhookEventsQueueService } from "./incoming-webhook-events.queue";
 
@@ -48,6 +50,8 @@ export class IncomingWebhooksService {
     userId: string,
     dto: CreateIncomingWebhookDto,
   ): Promise<{ webhook: SafeIncomingWebhook; token: string }> {
+    validateFieldMapping(dto.fieldMappingJson);
+
     const token = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const tokenLast4 = token.slice(-4);
@@ -58,9 +62,7 @@ export class IncomingWebhooksService {
         name: dto.name,
         status: dto.status || IncomingWebhookStatus.ACTIVE,
         parserType: dto.parserType || "JSON_MAPPING",
-        fieldMappingJson: dto.fieldMappingJson
-          ? (dto.fieldMappingJson as Prisma.InputJsonObject)
-          : {},
+        fieldMappingJson: dto.fieldMappingJson as Prisma.InputJsonObject,
         tokenHash,
         tokenLast4,
         createdById: userId,
@@ -115,6 +117,10 @@ export class IncomingWebhooksService {
       throw new NotFoundException("Webhook não encontrado");
     }
 
+    if (dto.fieldMappingJson !== undefined) {
+      validateFieldMapping(dto.fieldMappingJson);
+    }
+
     const webhook = await prisma.incomingWebhook.update({
       where: {
         id,
@@ -130,6 +136,122 @@ export class IncomingWebhooksService {
     });
 
     return this.toSafeWebhook(webhook);
+  }
+
+  async delete(workspaceId: string, id: string, userId: string): Promise<SafeIncomingWebhook> {
+    const existing = await prisma.incomingWebhook.findFirst({
+      where: {
+        id,
+        workspaceId,
+        deletedAt: null,
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundException("Webhook não encontrado");
+    }
+
+    const webhook = await prisma.incomingWebhook.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+        status: IncomingWebhookStatus.INACTIVE,
+        updatedById: userId,
+      },
+    });
+
+    return this.toSafeWebhook(webhook);
+  }
+
+  async listEvents(
+    workspaceId: string,
+    webhookId: string,
+    page = 1,
+    pageSize = 10,
+  ): Promise<{
+    items: Omit<IncomingWebhookEvent, "payloadJson" | "headersJson">[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }> {
+    const webhook = await prisma.incomingWebhook.findFirst({
+      where: {
+        id: webhookId,
+        workspaceId,
+        deletedAt: null,
+      },
+    });
+
+    if (!webhook) {
+      throw new NotFoundException("Webhook não encontrado");
+    }
+
+    const p = Math.max(1, page);
+    const take = Math.max(1, Math.min(100, pageSize));
+    const skip = (p - 1) * take;
+
+    const [items, total] = await Promise.all([
+      prisma.incomingWebhookEvent.findMany({
+        where: {
+          workspaceId,
+          incomingWebhookId: webhookId,
+        },
+        select: {
+          id: true,
+          workspaceId: true,
+          incomingWebhookId: true,
+          externalEventId: true,
+          dedupeKey: true,
+          status: true,
+          receivedAt: true,
+          processedAt: true,
+          attemptCount: true,
+          errorCode: true,
+          errorMessage: true,
+          contactId: true,
+          leadEventId: true,
+          normalizedPayloadJson: true,
+          createdAt: true,
+        },
+        orderBy: {
+          receivedAt: "desc",
+        },
+        skip,
+        take,
+      }),
+      prisma.incomingWebhookEvent.count({
+        where: {
+          workspaceId,
+          incomingWebhookId: webhookId,
+        },
+      }),
+    ]);
+
+    return {
+      items,
+      total,
+      page: p,
+      pageSize: take,
+    };
+  }
+
+  async getEventDetail(workspaceId: string, eventId: string): Promise<IncomingWebhookEvent> {
+    const event = await prisma.incomingWebhookEvent.findFirst({
+      where: {
+        id: eventId,
+        workspaceId,
+      },
+    });
+
+    if (!event) {
+      throw new NotFoundException("Evento não encontrado");
+    }
+
+    return {
+      ...event,
+      payloadJson: maskSensitiveJson(event.payloadJson),
+      headersJson: maskSensitiveJson(event.headersJson),
+    } as IncomingWebhookEvent;
   }
 
   async receiveWebhook(

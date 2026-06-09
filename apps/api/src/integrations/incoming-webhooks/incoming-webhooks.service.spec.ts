@@ -1,9 +1,9 @@
 import type { IncomingHttpHeaders } from "node:http";
-import { IncomingWebhook, IncomingWebhookEvent, Prisma, prisma } from "@linyo/database";
+import { type IncomingWebhook, type IncomingWebhookEvent, Prisma, prisma } from "@linyo/database";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
-import { Test, TestingModule } from "@nestjs/testing";
+import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { UpdateIncomingWebhookDto } from "./dto/update-incoming-webhook.dto";
+import type { UpdateIncomingWebhookDto } from "./dto/update-incoming-webhook.dto";
 import { IncomingWebhookEventsQueueService } from "./incoming-webhook-events.queue";
 import { IncomingWebhooksService } from "./incoming-webhooks.service";
 
@@ -36,6 +36,9 @@ vi.mock("@linyo/database", () => {
       },
       incomingWebhookEvent: {
         findUnique: vi.fn(),
+        findMany: vi.fn(),
+        findFirst: vi.fn(),
+        count: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
       },
@@ -95,7 +98,10 @@ describe("IncomingWebhooksService", () => {
 
   describe("create", () => {
     it("should generate token, save tokenHash and tokenLast4, and return full token only on creation", async () => {
-      const dto = { name: "Test Webhook" };
+      const dto = {
+        name: "Test Webhook",
+        fieldMappingJson: { contact: { phone: "lead.phone" } },
+      };
       const createdWebhook = {
         id: "webhook-1",
         workspaceId: "ws-1",
@@ -103,6 +109,7 @@ describe("IncomingWebhooksService", () => {
         tokenHash: "hashed",
         tokenLast4: "1234",
         status: "ACTIVE",
+        fieldMappingJson: { contact: { phone: "lead.phone" } },
       };
 
       vi.mocked(prisma.incomingWebhook.create).mockResolvedValue(
@@ -118,6 +125,7 @@ describe("IncomingWebhooksService", () => {
           tokenHash: expect.any(String),
           tokenLast4: expect.any(String),
           createdById: "user-1",
+          fieldMappingJson: { contact: { phone: "lead.phone" } },
         }),
       });
 
@@ -125,6 +133,15 @@ describe("IncomingWebhooksService", () => {
       expect(result.token.length).toBeGreaterThan(0);
       expect(result.webhook.tokenHash).toBeUndefined(); // tokenHash shouldn't be exposed
       expect(result.webhook.id).toBe("webhook-1");
+    });
+
+    it("should fail creation if mapping is invalid", async () => {
+      const dto = {
+        name: "Test Webhook",
+        fieldMappingJson: {}, // missing contact.phone
+      };
+
+      await expect(service.create("ws-1", "user-1", dto)).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -530,6 +547,143 @@ describe("IncomingWebhooksService", () => {
       });
       expect(result.accepted).toBe(true);
       expect(result.status).toBe("QUEUED");
+    });
+  });
+
+  describe("delete", () => {
+    it("should soft delete a webhook and set status INACTIVE", async () => {
+      const existing = {
+        id: "webhook-1",
+        workspaceId: "ws-1",
+        name: "Webhook 1",
+        status: "ACTIVE",
+      };
+
+      vi.mocked(prisma.incomingWebhook.findFirst).mockResolvedValueOnce(
+        existing as unknown as IncomingWebhook,
+      );
+      vi.mocked(prisma.incomingWebhook.update).mockResolvedValueOnce({
+        ...existing,
+        status: "INACTIVE",
+        deletedAt: new Date(),
+      } as unknown as IncomingWebhook);
+
+      const result = await service.delete("ws-1", "webhook-1", "user-1");
+
+      expect(prisma.incomingWebhook.findFirst).toHaveBeenCalledWith({
+        where: { id: "webhook-1", workspaceId: "ws-1", deletedAt: null },
+      });
+      expect(prisma.incomingWebhook.update).toHaveBeenCalledWith({
+        where: { id: "webhook-1" },
+        data: {
+          deletedAt: expect.any(Date),
+          status: "INACTIVE",
+          updatedById: "user-1",
+        },
+      });
+      expect(result.status).toBe("INACTIVE");
+    });
+
+    it("should throw NotFoundException if webhook to delete does not exist", async () => {
+      vi.mocked(prisma.incomingWebhook.findFirst).mockResolvedValueOnce(null);
+      await expect(service.delete("ws-1", "non-existent", "user-1")).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe("listEvents", () => {
+    it("should return paginated events excluding payload and headers", async () => {
+      const mockEvents = [
+        { id: "event-1", status: "PROCESSED", receivedAt: new Date() },
+        { id: "event-2", status: "FAILED", receivedAt: new Date() },
+      ];
+
+      vi.mocked(prisma.incomingWebhook.findFirst).mockResolvedValueOnce({
+        id: "webhook-1",
+      } as unknown as IncomingWebhook);
+
+      vi.mocked(prisma.incomingWebhookEvent.findMany).mockResolvedValueOnce(
+        mockEvents as unknown as IncomingWebhookEvent[],
+      );
+      vi.mocked(prisma.incomingWebhookEvent.count).mockResolvedValueOnce(2);
+
+      const result = await service.listEvents("ws-1", "webhook-1", 1, 10);
+
+      expect(prisma.incomingWebhook.findFirst).toHaveBeenCalledWith({
+        where: { id: "webhook-1", workspaceId: "ws-1", deletedAt: null },
+      });
+
+      expect(prisma.incomingWebhookEvent.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { workspaceId: "ws-1", incomingWebhookId: "webhook-1" },
+          select: expect.objectContaining({
+            id: true,
+          }),
+        }),
+      );
+
+      const callArgs = vi.mocked(prisma.incomingWebhookEvent.findMany).mock.calls[0][0];
+      expect(callArgs?.select).not.toHaveProperty("payloadJson");
+      expect(callArgs?.select).not.toHaveProperty("headersJson");
+
+      expect(result.items).toHaveLength(2);
+      expect(result.total).toBe(2);
+      expect(result.page).toBe(1);
+      expect(result.pageSize).toBe(10);
+    });
+
+    it("should throw NotFoundException if webhook does not exist for workspace", async () => {
+      vi.mocked(prisma.incomingWebhook.findFirst).mockResolvedValueOnce(null);
+      await expect(service.listEvents("ws-1", "non-existent", 1, 10)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe("getEventDetail", () => {
+    it("should return masked event detail for correct workspace", async () => {
+      const mockEvent = {
+        id: "event-1",
+        workspaceId: "ws-1",
+        status: "PROCESSED",
+        payloadJson: {
+          name: "John Doe",
+          password: "my-password",
+          key: "this-is-not-sensitive",
+        },
+        headersJson: {
+          authorization: "Bearer token",
+          host: "localhost",
+        },
+      };
+
+      vi.mocked(prisma.incomingWebhookEvent.findFirst).mockResolvedValueOnce(
+        mockEvent as unknown as IncomingWebhookEvent,
+      );
+
+      const result = await service.getEventDetail("ws-1", "event-1");
+
+      expect(prisma.incomingWebhookEvent.findFirst).toHaveBeenCalledWith({
+        where: { id: "event-1", workspaceId: "ws-1" },
+      });
+
+      expect(result.payloadJson).toEqual({
+        name: "John Doe",
+        password: "********",
+        key: "this-is-not-sensitive",
+      });
+      expect(result.headersJson).toEqual({
+        authorization: "********",
+        host: "localhost",
+      });
+    });
+
+    it("should throw NotFoundException if event does not exist for workspace", async () => {
+      vi.mocked(prisma.incomingWebhookEvent.findFirst).mockResolvedValueOnce(null);
+      await expect(service.getEventDetail("ws-1", "non-existent")).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

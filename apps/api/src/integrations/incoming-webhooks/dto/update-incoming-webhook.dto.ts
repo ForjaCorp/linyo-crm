@@ -1,4 +1,4 @@
-import { IncomingWebhookStatus } from "@linyo/database";
+import type { IncomingWebhookStatus } from "@linyo/database";
 
 export class UpdateIncomingWebhookDto {
   name?: string;

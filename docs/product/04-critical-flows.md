@@ -652,6 +652,19 @@ Fase 2: Worker (Processamento)
    c. Atualizar o Contact vinculando a first/lastLeadEvent.
    d. Atualizar o status do evento para PROCESSED, salvando o processedAt, contactId e leadEventId.
 7. Em caso de erro técnico durante o processamento, capturar a exceção e atualizar o evento para FAILED (errorCode = "PROCESSING_FAILED" com o erro simplificado).
+
+Fase 3: Monitoramento e Auditoria (Admin API)
+1. Listar Webhooks:
+   a. Consulta de webhooks pertencentes ao workspace onde deletedAt é nulo.
+2. Criar/Atualizar Webhook:
+   a. Validar obrigatoriedade de `fieldMappingJson` na criação.
+   b. Executar validação do mapping: `contact.phone` é obrigatório como dot-path, e outros campos de contato devem ser dot-paths válidos. Campos de `leadEvent` devem ser strings literais simples. Mapeamentos inválidos retornam 400 Bad Request.
+3. Soft Delete:
+   a. Marcar `deletedAt` com data atual e alterar status para `INACTIVE`.
+4. Listar Eventos:
+   a. Retornar histórico de eventos paginado, ocultando `payloadJson` e `headersJson` das respostas de listagem.
+5. Detalhes de Evento:
+   a. Retornar payloads e cabeçalhos com mascaramento server-side case-insensitive para chaves contendo termos sensíveis (ex: passwords, tokens, cookies, cvv).
 ```
 
 ---

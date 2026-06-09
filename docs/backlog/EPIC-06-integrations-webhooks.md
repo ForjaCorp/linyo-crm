@@ -194,7 +194,10 @@ O primeiro ciclo implementável deste épico cobre apenas a entrada de webhooks 
 - limite de payload `1mb`;
 - dedupe por `incomingWebhookId + externalEventId` ou fallback para hash canônico do payload;
 - duplicata responde `200 OK` com `duplicate=true`;
-- mapping simples por dot notation;
+- mapping simples por dot notation (`fieldMappingJson` é obrigatório na criação, exigindo `contact.phone` como dot-path válido);
+- exclusão de webhook por soft delete (`DELETE /v1/integrations/incoming-webhooks/:id` marcando status `INACTIVE` e populando `deletedAt`);
+- listagem de eventos sem retornar `payloadJson` e `headersJson` para otimizar desempenho;
+- detalhe de evento com mascaramento server-side case-insensitive para chaves contendo termos confidenciais (ex: `password`, `token`, `authorization`, `cvv`);
 - webhook configurável por workspace;
 - workspace nunca vem no body.
 

@@ -1,8 +1,8 @@
-import { User, Workspace } from "@linyo/database";
-import { Test, TestingModule } from "@nestjs/testing";
+import type { IncomingWebhookEvent, User, Workspace } from "@linyo/database";
+import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IncomingWebhooksController } from "./incoming-webhooks.controller";
-import { IncomingWebhooksService, SafeIncomingWebhook } from "./incoming-webhooks.service";
+import { IncomingWebhooksService, type SafeIncomingWebhook } from "./incoming-webhooks.service";
 
 describe("IncomingWebhooksController", () => {
   let controller: IncomingWebhooksController;
@@ -19,6 +19,9 @@ describe("IncomingWebhooksController", () => {
             create: vi.fn(),
             getById: vi.fn(),
             update: vi.fn(),
+            delete: vi.fn(),
+            listEvents: vi.fn(),
+            getEventDetail: vi.fn(),
           },
         },
       ],
@@ -39,7 +42,10 @@ describe("IncomingWebhooksController", () => {
   });
 
   it("should call service.create with workspace, user and dto", async () => {
-    const dto = { name: "Hook" };
+    const dto = {
+      name: "Hook",
+      fieldMappingJson: { contact: { phone: "phone" } },
+    };
     vi.mocked(service.create).mockResolvedValue({
       webhook: {} as unknown as SafeIncomingWebhook,
       token: "tok",
@@ -60,5 +66,28 @@ describe("IncomingWebhooksController", () => {
     vi.mocked(service.update).mockResolvedValue({} as unknown as SafeIncomingWebhook);
     await controller.update(mockWorkspace, mockUser, "hook-1", dto);
     expect(service.update).toHaveBeenCalledWith("ws-1", "hook-1", "user-1", dto);
+  });
+
+  it("should call service.delete with workspace, user, and id", async () => {
+    vi.mocked(service.delete).mockResolvedValue({} as unknown as SafeIncomingWebhook);
+    await controller.delete(mockWorkspace, mockUser, "hook-1");
+    expect(service.delete).toHaveBeenCalledWith("ws-1", "hook-1", "user-1");
+  });
+
+  it("should call service.listEvents with workspace, id, and parsed pagination parameters", async () => {
+    vi.mocked(service.listEvents).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 10,
+    });
+    await controller.listEvents(mockWorkspace, "hook-1", "2", "20");
+    expect(service.listEvents).toHaveBeenCalledWith("ws-1", "hook-1", 2, 20);
+  });
+
+  it("should call service.getEventDetail with workspace and eventId", async () => {
+    vi.mocked(service.getEventDetail).mockResolvedValue({} as unknown as IncomingWebhookEvent);
+    await controller.getEventDetail(mockWorkspace, "event-1");
+    expect(service.getEventDetail).toHaveBeenCalledWith("ws-1", "event-1");
   });
 });

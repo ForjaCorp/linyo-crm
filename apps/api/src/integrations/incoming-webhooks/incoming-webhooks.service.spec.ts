@@ -4,6 +4,7 @@ import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UpdateIncomingWebhookDto } from "./dto/update-incoming-webhook.dto";
+import { IncomingWebhookEventsQueueService } from "./incoming-webhook-events.queue";
 import { IncomingWebhooksService } from "./incoming-webhooks.service";
 
 class MockPrismaClientKnownRequestError extends Error {
@@ -36,6 +37,7 @@ vi.mock("@linyo/database", () => {
       incomingWebhookEvent: {
         findUnique: vi.fn(),
         create: vi.fn(),
+        update: vi.fn(),
       },
     },
     IncomingWebhookStatus: {
@@ -62,14 +64,33 @@ vi.mock("@linyo/database", () => {
 
 describe("IncomingWebhooksService", () => {
   let service: IncomingWebhooksService;
+  let queueServiceMock: { enqueueEvent: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    queueServiceMock = {
+      enqueueEvent: vi.fn().mockResolvedValue({} as unknown),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
-      providers: [IncomingWebhooksService],
+      providers: [
+        IncomingWebhooksService,
+        {
+          provide: IncomingWebhookEventsQueueService,
+          useValue: queueServiceMock,
+        },
+      ],
     }).compile();
 
     service = module.get<IncomingWebhooksService>(IncomingWebhooksService);
     vi.clearAllMocks();
+
+    // Default mock implementation for update to prevent TypeError in older tests
+    vi.mocked(prisma.incomingWebhookEvent.update).mockImplementation((async (args: {
+      where: { id: string };
+      data: Partial<IncomingWebhookEvent>;
+    }) => {
+      return { id: args.where.id, ...args.data } as unknown as IncomingWebhookEvent;
+    }) as unknown as never);
   });
 
   describe("create", () => {
@@ -301,7 +322,7 @@ describe("IncomingWebhooksService", () => {
       );
       vi.mocked(prisma.incomingWebhookEvent.findUnique).mockResolvedValueOnce({
         id: "existing-event-id",
-        status: "RECEIVED",
+        status: "QUEUED",
       } as unknown as IncomingWebhookEvent);
 
       const result = await service.receiveWebhook("token", { eventId: "dup" }, {});
@@ -328,7 +349,7 @@ describe("IncomingWebhooksService", () => {
       // Mock second findUnique to return the successfully created concurrent event
       vi.mocked(prisma.incomingWebhookEvent.findUnique).mockResolvedValueOnce({
         id: "concurrent-id",
-        status: "RECEIVED",
+        status: "QUEUED",
       } as unknown as IncomingWebhookEvent);
 
       const result = await service.receiveWebhook("token", { eventId: "concurrent" }, {});
@@ -386,6 +407,129 @@ describe("IncomingWebhooksService", () => {
           }),
         }),
       );
+    });
+
+    it("should transition new event to QUEUED after successful enqueue", async () => {
+      vi.mocked(prisma.incomingWebhook.findFirst).mockResolvedValueOnce(
+        mockWebhook as unknown as IncomingWebhook,
+      );
+      vi.mocked(prisma.incomingWebhookEvent.findUnique).mockResolvedValueOnce(null);
+      vi.mocked(prisma.incomingWebhookEvent.create).mockResolvedValueOnce({
+        id: "event-1",
+      } as unknown as IncomingWebhookEvent);
+      vi.mocked(prisma.incomingWebhookEvent.update).mockResolvedValueOnce({
+        id: "event-1",
+        status: "QUEUED",
+      } as unknown as IncomingWebhookEvent);
+      queueServiceMock.enqueueEvent.mockResolvedValueOnce({} as unknown);
+
+      const result = await service.receiveWebhook("token", { foo: "bar" }, {});
+      expect(queueServiceMock.enqueueEvent).toHaveBeenCalledWith({
+        eventId: "event-1",
+        workspaceId: "ws-1",
+      });
+      expect(prisma.incomingWebhookEvent.update).toHaveBeenCalledWith({
+        where: { id: "event-1" },
+        data: { status: "QUEUED" },
+      });
+      expect(result.status).toBe("QUEUED");
+      expect(result.accepted).toBe(true);
+    });
+
+    it("should mark event as FAILED and rethrow if enqueue fails", async () => {
+      vi.mocked(prisma.incomingWebhook.findFirst).mockResolvedValueOnce(
+        mockWebhook as unknown as IncomingWebhook,
+      );
+      vi.mocked(prisma.incomingWebhookEvent.findUnique).mockResolvedValueOnce(null);
+      vi.mocked(prisma.incomingWebhookEvent.create).mockResolvedValueOnce({
+        id: "event-1",
+      } as unknown as IncomingWebhookEvent);
+      vi.mocked(prisma.incomingWebhookEvent.update).mockResolvedValueOnce({
+        id: "event-1",
+        status: "FAILED",
+      } as unknown as IncomingWebhookEvent);
+      queueServiceMock.enqueueEvent.mockRejectedValueOnce(new Error("Queue error"));
+
+      await expect(service.receiveWebhook("token", { foo: "bar" }, {})).rejects.toThrow(
+        "Queue error",
+      );
+      expect(prisma.incomingWebhookEvent.update).toHaveBeenCalledWith({
+        where: { id: "event-1" },
+        data: { status: "FAILED", errorCode: "ENQUEUE_FAILED", errorMessage: "Queue error" },
+      });
+    });
+
+    it("should return DUPLICATE without enqueuing if existing event is already queued/processed", async () => {
+      vi.mocked(prisma.incomingWebhook.findFirst).mockResolvedValueOnce(
+        mockWebhook as unknown as IncomingWebhook,
+      );
+      vi.mocked(prisma.incomingWebhookEvent.findUnique).mockResolvedValueOnce({
+        id: "existing-1",
+        status: "QUEUED",
+      } as unknown as IncomingWebhookEvent);
+
+      const result = await service.receiveWebhook("token", { eventId: "dup" }, {});
+      expect(queueServiceMock.enqueueEvent).not.toHaveBeenCalled();
+      expect(result.duplicate).toBe(true);
+      expect(result.status).toBe("DUPLICATE");
+    });
+
+    it("should retry enqueuing if existing event is FAILED with ENQUEUE_FAILED", async () => {
+      vi.mocked(prisma.incomingWebhook.findFirst).mockResolvedValueOnce(
+        mockWebhook as unknown as IncomingWebhook,
+      );
+      vi.mocked(prisma.incomingWebhookEvent.findUnique).mockResolvedValueOnce({
+        id: "existing-failed",
+        status: "FAILED",
+        errorCode: "ENQUEUE_FAILED",
+      } as unknown as IncomingWebhookEvent);
+      queueServiceMock.enqueueEvent.mockResolvedValueOnce({} as unknown);
+      vi.mocked(prisma.incomingWebhookEvent.update).mockResolvedValueOnce(
+        {} as unknown as IncomingWebhookEvent,
+      );
+
+      const result = await service.receiveWebhook("token", { eventId: "retry" }, {});
+      expect(queueServiceMock.enqueueEvent).toHaveBeenCalledWith({
+        eventId: "existing-failed",
+        workspaceId: "ws-1",
+      });
+      expect(prisma.incomingWebhookEvent.update).toHaveBeenCalledWith({
+        where: { id: "existing-failed" },
+        data: { status: "QUEUED", errorCode: null, errorMessage: null },
+      });
+      expect(result.accepted).toBe(true);
+      expect(result.status).toBe("QUEUED");
+    });
+
+    it("should retry enqueuing on P2002 if existing event has ENQUEUE_FAILED", async () => {
+      vi.mocked(prisma.incomingWebhook.findFirst).mockResolvedValueOnce(
+        mockWebhook as unknown as IncomingWebhook,
+      );
+      vi.mocked(prisma.incomingWebhookEvent.findUnique).mockResolvedValueOnce(null);
+      const p2002Error = new Prisma.PrismaClientKnownRequestError("Unique fail", {
+        code: "P2002",
+        clientVersion: "5.0",
+      });
+      vi.mocked(prisma.incomingWebhookEvent.create).mockRejectedValueOnce(p2002Error);
+
+      // Fetch the existing event (second findUnique call)
+      vi.mocked(prisma.incomingWebhookEvent.findUnique).mockResolvedValueOnce({
+        id: "existing-failed-2",
+        status: "FAILED",
+        errorCode: "ENQUEUE_FAILED",
+      } as unknown as IncomingWebhookEvent);
+      queueServiceMock.enqueueEvent.mockResolvedValueOnce({} as unknown);
+      vi.mocked(prisma.incomingWebhookEvent.update).mockResolvedValueOnce(
+        {} as unknown as IncomingWebhookEvent,
+      );
+
+      const result = await service.receiveWebhook("token", { eventId: "retry-p2002" }, {});
+      expect(queueServiceMock.enqueueEvent).toHaveBeenCalledWith({
+        eventId: "existing-failed-2",
+        workspaceId: "ws-1",
+      });
+      expect(result.accepted).toBe(true);
+      expect(result.status).toBe("QUEUED");
     });
   });
 });

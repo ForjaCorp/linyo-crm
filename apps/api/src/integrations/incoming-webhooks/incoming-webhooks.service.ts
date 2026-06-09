@@ -2,6 +2,7 @@ import * as crypto from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
 import {
   IncomingWebhook,
+  IncomingWebhookEvent,
   IncomingWebhookEventStatus,
   IncomingWebhookStatus,
   Prisma,
@@ -13,12 +14,16 @@ import { UpdateIncomingWebhookDto } from "./dto/update-incoming-webhook.dto";
 import { getCanonicalHash } from "./utils/canonical-json";
 import { sanitizeHeaders } from "./utils/header-sanitizer";
 
+import { IncomingWebhookEventsQueueService } from "./incoming-webhook-events.queue";
+
 export interface SafeIncomingWebhook extends Omit<IncomingWebhook, "tokenHash"> {
   tokenHash?: undefined;
 }
 
 @Injectable()
 export class IncomingWebhooksService {
+  constructor(private readonly queueService: IncomingWebhookEventsQueueService) {}
+
   private toSafeWebhook(webhook: IncomingWebhook): SafeIncomingWebhook {
     const { tokenHash, ...safe } = webhook;
     return safe as SafeIncomingWebhook;
@@ -173,15 +178,63 @@ export class IncomingWebhooksService {
     });
 
     if (existingEvent) {
-      return {
-        duplicate: true,
-        eventId: existingEvent.id,
-        status: IncomingWebhookEventStatus.DUPLICATE,
-      };
+      const status = existingEvent.status;
+      if (
+        status === IncomingWebhookEventStatus.QUEUED ||
+        status === IncomingWebhookEventStatus.PROCESSING ||
+        status === IncomingWebhookEventStatus.PROCESSED ||
+        status === IncomingWebhookEventStatus.IGNORED ||
+        status === IncomingWebhookEventStatus.DUPLICATE
+      ) {
+        return {
+          duplicate: true,
+          eventId: existingEvent.id,
+          status: IncomingWebhookEventStatus.DUPLICATE,
+        };
+      }
+
+      if (
+        status === IncomingWebhookEventStatus.FAILED &&
+        existingEvent.errorCode === "ENQUEUE_FAILED"
+      ) {
+        try {
+          await this.queueService.enqueueEvent({
+            eventId: existingEvent.id,
+            workspaceId: webhook.workspaceId,
+          });
+
+          await prisma.incomingWebhookEvent.update({
+            where: { id: existingEvent.id },
+            data: {
+              status: IncomingWebhookEventStatus.QUEUED,
+              errorCode: null,
+              errorMessage: null,
+            },
+          });
+
+          return {
+            accepted: true,
+            eventId: existingEvent.id,
+            status: IncomingWebhookEventStatus.QUEUED,
+          };
+        } catch (error) {
+          const errMsg = error instanceof Error ? error.message : "Re-enqueuing failed";
+          await prisma.incomingWebhookEvent.update({
+            where: { id: existingEvent.id },
+            data: {
+              status: IncomingWebhookEventStatus.FAILED,
+              errorCode: "ENQUEUE_FAILED",
+              errorMessage: errMsg,
+            },
+          });
+          throw error;
+        }
+      }
     }
 
+    let event: IncomingWebhookEvent;
     try {
-      const event = await prisma.incomingWebhookEvent.create({
+      event = await prisma.incomingWebhookEvent.create({
         data: {
           workspaceId: webhook.workspaceId,
           incomingWebhookId: webhook.id,
@@ -194,12 +247,6 @@ export class IncomingWebhooksService {
           attemptCount: 0,
         },
       });
-
-      return {
-        accepted: true,
-        eventId: event.id,
-        status: IncomingWebhookEventStatus.RECEIVED,
-      };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const existing = await prisma.incomingWebhookEvent.findUnique({
@@ -210,15 +257,95 @@ export class IncomingWebhooksService {
             },
           },
         });
+
         if (existing) {
-          return {
-            duplicate: true,
-            eventId: existing.id,
-            status: IncomingWebhookEventStatus.DUPLICATE,
-          };
+          const status = existing.status;
+          if (
+            status === IncomingWebhookEventStatus.QUEUED ||
+            status === IncomingWebhookEventStatus.PROCESSING ||
+            status === IncomingWebhookEventStatus.PROCESSED ||
+            status === IncomingWebhookEventStatus.IGNORED ||
+            status === IncomingWebhookEventStatus.DUPLICATE
+          ) {
+            return {
+              duplicate: true,
+              eventId: existing.id,
+              status: IncomingWebhookEventStatus.DUPLICATE,
+            };
+          }
+
+          if (
+            status === IncomingWebhookEventStatus.FAILED &&
+            existing.errorCode === "ENQUEUE_FAILED"
+          ) {
+            try {
+              await this.queueService.enqueueEvent({
+                eventId: existing.id,
+                workspaceId: webhook.workspaceId,
+              });
+
+              await prisma.incomingWebhookEvent.update({
+                where: { id: existing.id },
+                data: {
+                  status: IncomingWebhookEventStatus.QUEUED,
+                  errorCode: null,
+                  errorMessage: null,
+                },
+              });
+
+              return {
+                accepted: true,
+                eventId: existing.id,
+                status: IncomingWebhookEventStatus.QUEUED,
+              };
+            } catch (retryError) {
+              const errMsg =
+                retryError instanceof Error ? retryError.message : "Re-enqueuing failed";
+              await prisma.incomingWebhookEvent.update({
+                where: { id: existing.id },
+                data: {
+                  status: IncomingWebhookEventStatus.FAILED,
+                  errorCode: "ENQUEUE_FAILED",
+                  errorMessage: errMsg,
+                },
+              });
+              throw retryError;
+            }
+          }
         }
       }
       throw error;
+    }
+
+    try {
+      await this.queueService.enqueueEvent({
+        eventId: event.id,
+        workspaceId: webhook.workspaceId,
+      });
+
+      const updated = await prisma.incomingWebhookEvent.update({
+        where: { id: event.id },
+        data: {
+          status: IncomingWebhookEventStatus.QUEUED,
+        },
+      });
+
+      return {
+        accepted: true,
+        eventId: updated.id,
+        status: IncomingWebhookEventStatus.QUEUED,
+      };
+    } catch (enqueueError) {
+      const errMsg = enqueueError instanceof Error ? enqueueError.message : "Enqueuing failed";
+      await prisma.incomingWebhookEvent.update({
+        where: { id: event.id },
+        data: {
+          status: IncomingWebhookEventStatus.FAILED,
+          errorCode: "ENQUEUE_FAILED",
+          errorMessage: errMsg,
+        },
+      });
+      throw enqueueError;
     }
   }
 }

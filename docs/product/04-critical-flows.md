@@ -626,25 +626,32 @@ Payload completo opcional:
 
 ---
 
-## 5.3 Processo interno
+## 5.3 Processo interno (Assíncrono)
 
 ```txt
-1. Autenticar chamada pelo token do workspace.
-2. Criar incoming_webhook_log com status = received.
-3. Validar payload.
-4. Normalizar telefone.
-5. Buscar contato por workspace_id + phone_e164.
-6. Criar ou atualizar contato.
-7. Criar lead_event com ingestion_method = webhook.
-8. Verificar oportunidade aberta.
-9. Criar oportunidade ou registrar touchpoint.
-10. Aplicar tags.
-11. Salvar campos personalizados.
-12. Criar nota, se enviada.
-13. Criar timeline_events.
-14. Disparar outgoing webhooks, se configurados.
-15. Atualizar incoming_webhook_log como processed ou failed.
-16. Retornar resposta clara.
+Fase 1: API (Receiver Público)
+1. Autenticar chamada pelo hash do token do webhook.
+2. Gerar dedupeKey e verificar duplicidades no banco de dados.
+3. Se o evento já existir com status QUEUED, PROCESSING, PROCESSED, IGNORED ou DUPLICATE, retornar DUPLICATE sem reenfileirar.
+4. Se o evento for novo:
+   a. Criar IncomingWebhookEvent com status = RECEIVED.
+   b. Enfileirar no BullMQ com jobId determinístico (eventId) e attempts = 1.
+   c. Em caso de sucesso no enfileiramento, atualizar status do evento para QUEUED e retornar 202 Accepted.
+   d. Em caso de falha no enfileiramento, atualizar status do evento para FAILED (errorCode = "ENQUEUE_FAILED") e relançar erro (retorna 500).
+5. Se o evento existir e possuir status FAILED (errorCode = "ENQUEUE_FAILED"), tentar enfileirar novamente (reconciliar para QUEUED em caso de sucesso).
+
+Fase 2: Worker (Processamento)
+1. Consumir mensagem da fila "incoming-webhook-events".
+2. Tentar claim atômico do evento alterando o status de RECEIVED/QUEUED para PROCESSING (incrementando attemptCount). Se a quantidade de linhas afetadas for 0, interromper (outro worker já processou).
+3. Verificar se o webhook está ativo e não deletado. Caso contrário, atualizar para IGNORED (errorCode = "WEBHOOK_INACTIVE").
+4. Aplicar o JSON_MAPPING configurado no webhook.
+5. Validar telefone do contato mapeado. Caso não exista ou seja inválido, atualizar o evento para IGNORED (errorCode = "INSUFFICIENT_CONTACT_DATA").
+6. Executar transação do banco (prisma.$transaction):
+   a. Buscar ou criar o Contact (deduplicando por E.164 ou variantes brasileiras).
+   b. Criar o LeadEvent correspondente com ingestionMethod = WEBHOOK.
+   c. Atualizar o Contact vinculando a first/lastLeadEvent.
+   d. Atualizar o status do evento para PROCESSED, salvando o processedAt, contactId e leadEventId.
+7. Em caso de erro técnico durante o processamento, capturar a exceção e atualizar o evento para FAILED (errorCode = "PROCESSING_FAILED" com o erro simplificado).
 ```
 
 ---

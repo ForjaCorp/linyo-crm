@@ -42,9 +42,9 @@ export default function NewIncomingWebhookPage() {
   const [form, setForm] = useState<FormState>({
     name: "",
     status: "ACTIVE",
-    contactPhone: "contact.phone",
-    contactName: "contact.name",
-    contactEmail: "contact.email",
+    contactPhone: "data.phone",
+    contactName: "data.name",
+    contactEmail: "data.email",
     leadEventType: "",
     leadEventSourcePlatform: "",
     leadEventSourceChannel: "",

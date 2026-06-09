@@ -23,6 +23,10 @@ export default function DashboardLayout({
     { href: "/dashboard/leads/new", label: "Novo Lead", icon: "➕" },
   ];
 
+  if (activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER") {
+    navigationItems.push({ href: "/dashboard/integrations", label: "Integrações", icon: "🔌" });
+  }
+
   // Enforce auth & active workspace isolation on the frontend
   useEffect(() => {
     if (isInitialized) {

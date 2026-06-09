@@ -177,9 +177,14 @@ export default function NewIncomingWebhookPage() {
   };
 
   const handleCloseModal = () => {
+    const targetId = createdWebhook?.id;
     setCreatedWebhook(null);
     setGeneratedToken(null);
-    router.push("/dashboard/integrations/incoming-webhooks");
+    if (targetId) {
+      router.push(`/dashboard/integrations/incoming-webhooks/${targetId}`);
+    } else {
+      router.push("/dashboard/integrations/incoming-webhooks");
+    }
   };
 
   const { relativePath, absoluteUrl } = generatedToken

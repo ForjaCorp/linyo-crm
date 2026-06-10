@@ -322,21 +322,24 @@ Configure the following environment variables in the Coolify settings panel for 
 
 ---
 
-### 9.4 Evolution API Decision Path
+### 9.4 Evolution API Integration Decision
 
-Prior to running the first beta deployment, the team must decide on the WhatsApp provider integration path:
+The team has decided to proceed with **Path A: Evolution/WhatsApp Included in First Beta Slice**. Integrating the live WhatsApp inbox is essential for validating the core CRM value proposition.
 
-*   **Path A: Evolution/WhatsApp Included in First Beta Slice**
-    - [ ] Provision and configure the Evolution API service instance.
-    - [ ] Determine whether Evolution will route traffic publicly or run entirely within the internal network.
-    - [ ] Set `EVOLUTION_WEBHOOK_URL=https://api.<domain>/v1/webhooks/evolution` on the API and in Evolution.
-    - [ ] Configure `EVOLUTION_WEBHOOK_SECRET` for secure hook signature verification.
-    - [ ] Validate inbound webhook ingestion and outbound message dispatch under the live configuration.
-*   **Path B: Evolution/WhatsApp Postponed**
-    - [ ] Proceed with deploying the Web, API, and Worker applications.
-    - [ ] Keep the conditional Evolution environment variables unset/empty.
-    - [ ] Ensure that the omission of WhatsApp features does not block the deployment or general operations.
-    - [ ] Exclude the WhatsApp inbox sync tests from the post-deployment smoke test.
+#### Integration Checklist & Guidelines:
+- [ ] **Mandatory Setup**: Evolution API must be provisioned and configured prior to or alongside the first live beta deployment.
+- [ ] **Mandatory Environment Variables**: `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_WEBHOOK_URL`, and `EVOLUTION_WEBHOOK_SECRET` are strictly required environment variables for the initial beta deployment.
+- [ ] **Webhook Target**: Configure `EVOLUTION_WEBHOOK_URL` to point to:
+    ```txt
+    https://api.<domain>/v1/webhooks/evolution
+    ```
+- [ ] **Public Exposure Isolation**: Review the network isolation model of the Evolution instance carefully. Evolution should only be exposed publicly as much as required to process webhooks and must not be unnecessarily accessible to the public internet.
+- [ ] **Required Smoke Test Scope**: Ensure the post-deployment smoke test validates:
+  - Connection and setup status of the Evolution provider instance.
+  - Inbound webhook intake from Evolution to the API backend.
+  - Real-time WhatsApp message sync to the inbox (if possible).
+  - Outbound message dispatch from the inbox (if possible).
+  - Web and API logs to ensure no webhook routing or authentication errors occur.
 
 ---
 

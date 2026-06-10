@@ -932,4 +932,10 @@ What exists today:
 
 What is still missing before real beta deploy:
 
-- Operational decision on whether to include the Evolution API in the first beta deploy slice.
+- Resolved: Evolution API will be included in the first beta deploy slice.
+
+Residual risk:
+- Evolution service configuration still needs to be applied and validated in Coolify.
+- Evolution webhook security and public/internal exposure model must be validated during the first live beta deploy.
+- WhatsApp inbox/outbound flows must be included in the beta smoke test.
+

@@ -250,6 +250,22 @@ Use this when changing:
 * webhook payload versions;
 * deploy tracking.
 
+### 2.6 EPIC-10 Beta Deploy Inventory
+
+```txt
+docs/engineering/epic-10-beta-deploy-inventory.md
+```
+
+Working inventory for the EPIC-10 beta production deploy effort.
+
+Use this when mapping:
+
+* current runtime services;
+* deploy gaps;
+* env requirements;
+* public vs internal service boundaries;
+* migration and Coolify preparation steps.
+
 ---
 
 ## 3. Backlog

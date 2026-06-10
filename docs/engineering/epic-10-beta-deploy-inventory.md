@@ -887,11 +887,12 @@ Residual risk:
 
 Scope:
 
-- service creation checklist;
-- domain mapping checklist;
-- env mapping checklist;
-- internal networking checklist;
-- webhook/public URL checklist.
+- Resolved in PR 5 at the documentation level: Coolify service creation, domain placeholder mapping, database options, environment variable lists, and the Evolution API decision path defined.
+
+Residual risk:
+- Coolify settings still need to be applied and validated during the first live beta deploy.
+- Service networking and no-port worker behavior must be verified in the real Coolify environment.
+
 
 ### PR 6 — Beta deploy validation
 

@@ -216,3 +216,140 @@ Run these verification checks immediately after deployment to validate the envir
   4. Confirm that the test Contact and corresponding `LeadEvent` were created in the database.
 - **Browser CORS Verification**: Verify that queries from the Web client domain (e.g. `app.example.com`) to the API domain (e.g. `api.example.com`) do not raise CORS errors in the browser console.
 - **Logs Inspection**: Check the Coolify logs panel for both API and Worker to ensure no recurring runtime errors are being thrown.
+
+---
+
+## 9. Coolify Service Configuration Checklist
+
+This checklist provides standard procedures for configuring Linyo CRM within a Coolify environment for the beta production release. 
+
+> [!NOTE]
+> All domain names listed below (e.g., `app.<domain>`, `api.<domain>`) are placeholders. The final domain mapping will be decided and configured during live deployment.
+
+---
+
+### 9.1 Coolify Application Resources Setup
+
+The monorepo contains a single Dockerfile in the root. The operator must create three separate Application resources in Coolify, all pointing to the same repository:
+
+#### 1. Web App
+- [ ] **Resource Type**: Application
+- [ ] **Build Context**: `.`
+- [ ] **Dockerfile Path**: `./Dockerfile`
+- [ ] **Docker Build Target**: `web`
+- [ ] **Public Route**: Yes
+- [ ] **Suggested Domain**: `https://app.<domain>` (or `https://app.example.com`)
+- [ ] **Port**: `3000`
+
+#### 2. API App
+- [ ] **Resource Type**: Application
+- [ ] **Build Context**: `.`
+- [ ] **Dockerfile Path**: `./Dockerfile`
+- [ ] **Docker Build Target**: `api`
+- [ ] **Public Route**: Yes
+- [ ] **Suggested Domain**: `https://api.<domain>` (or `https://api.example.com`)
+- [ ] **Port**: `4000`
+
+#### 3. Worker App
+- [ ] **Resource Type**: Application configured as a private/background runtime
+- [ ] **Build Context**: `.`
+- [ ] **Dockerfile Path**: `./Dockerfile`
+- [ ] **Docker Build Target**: `worker`
+- [ ] **Public Route**: No (Private service)
+- [ ] **Port**: None (No port should be exposed)
+- [ ] **Validation Note**: Coolify's handling of services without an exposed port must be validated during the initial deployment to ensure the container starts and runs continuously without healthy/ready port-check failures.
+
+---
+
+### 9.2 Database and Redis Topology Options
+
+Before deploying the applications, the backing databases must be provisioned. Choose one of the following two options:
+
+*   **Option A: Coolify Managed/Private Postgres & Redis**
+    *   Create Postgres and Redis services directly in the Coolify dashboard.
+    *   Ensure they are bound to the same private network as the Web, API, and Worker applications.
+*   **Option B: External Managed Postgres & Redis**
+    *   Use external database providers (e.g., Supabase PostgreSQL, AWS RDS, Upstash Redis).
+
+#### Security and Integrity Guardrails:
+- [ ] **Private Networking**: Ensure PostgreSQL does not expose its port publicly.
+- [ ] **Private Networking**: Ensure Redis does not expose its port publicly.
+- [ ] **Connectivity**: Confirm that both the API App and Worker App can reach `DATABASE_URL` and `REDIS_URL`.
+- [ ] **Backups**: Define a backup strategy and schedule before real users start writing production data.
+
+---
+
+### 9.3 Environment Variables by Service
+
+Configure the following environment variables in the Coolify settings panel for each respective service:
+
+#### 1. Web App (`web`)
+- [ ] `NODE_ENV=production`
+- [ ] `PORT=3000`
+- [ ] `NEXT_PUBLIC_API_URL=https://api.<domain>`
+- [ ] `NEXT_PUBLIC_SUPABASE_URL=<supabase_project_url>`
+- [ ] `NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase_anon_key>`
+
+#### 2. API App (`api`)
+- [ ] `NODE_ENV=production`
+- [ ] `PORT=4000`
+- [ ] `DATABASE_URL=<postgres_connection_url>`
+- [ ] `REDIS_URL=<redis_connection_url>`
+- [ ] `SUPABASE_JWKS_URL=<supabase_jwks_url>`
+- [ ] `SUPABASE_JWT_SECRET=<supabase_jwt_secret>`
+- [ ] `JWT_SECRET=<internal_jwt_secret>`
+- [ ] `API_PUBLIC_URL=https://api.<domain>`
+- [ ] `API_CORS_ORIGINS=https://app.<domain>`
+- [ ] `WEBHOOK_SIGNING_SECRET=<webhook_signing_secret>`
+- [ ] **Conditional (Evolution API)**:
+    *   `EVOLUTION_API_URL=<evolution_api_url>`
+    *   `EVOLUTION_API_KEY=<evolution_api_key>`
+    *   `EVOLUTION_WEBHOOK_URL=https://api.<domain>/v1/webhooks/evolution`
+    *   `EVOLUTION_WEBHOOK_SECRET=<evolution_webhook_secret>`
+- [ ] **Conditional (Storage/R2)**:
+    *   `R2_ENDPOINT=<r2_endpoint_url>`
+    *   `R2_ACCESS_KEY_ID=<r2_access_key>`
+    *   `R2_SECRET_ACCESS_KEY=<r2_secret_key>`
+    *   `R2_BUCKET_NAME=<r2_bucket_name>`
+
+#### 3. Worker App (`worker`)
+- [ ] `NODE_ENV=production`
+- [ ] `DATABASE_URL=<postgres_connection_url>`
+- [ ] `REDIS_URL=<redis_connection_url>`
+- [ ] **Conditional (Evolution API)**:
+    *   `EVOLUTION_API_URL=<evolution_api_url>`
+    *   `EVOLUTION_API_KEY=<evolution_api_key>`
+
+---
+
+### 9.4 Evolution API Decision Path
+
+Prior to running the first beta deployment, the team must decide on the WhatsApp provider integration path:
+
+*   **Path A: Evolution/WhatsApp Included in First Beta Slice**
+    - [ ] Provision and configure the Evolution API service instance.
+    - [ ] Determine whether Evolution will route traffic publicly or run entirely within the internal network.
+    - [ ] Set `EVOLUTION_WEBHOOK_URL=https://api.<domain>/v1/webhooks/evolution` on the API and in Evolution.
+    - [ ] Configure `EVOLUTION_WEBHOOK_SECRET` for secure hook signature verification.
+    - [ ] Validate inbound webhook ingestion and outbound message dispatch under the live configuration.
+*   **Path B: Evolution/WhatsApp Postponed**
+    - [ ] Proceed with deploying the Web, API, and Worker applications.
+    - [ ] Keep the conditional Evolution environment variables unset/empty.
+    - [ ] Ensure that the omission of WhatsApp features does not block the deployment or general operations.
+    - [ ] Exclude the WhatsApp inbox sync tests from the post-deployment smoke test.
+
+---
+
+### 9.5 Migration and Smoke Test Checklist
+
+Use this checklist to run operational tasks during deployments. For details, refer to the respective contract sections:
+
+- [ ] **Manual Database Backup**: Perform a database backup (Option A or Option B) prior to running migrations. Refer to the backup protocols in [Section 5.3](#53-pre-migration-backup-protocol).
+- [ ] **Execute Migrations**: Run the production deployment migration command:
+    ```bash
+    pnpm --filter @linyo/database prisma:migrate:deploy
+    ```
+    Refer to [Section 5.1](#51-migration-execution-command).
+- [ ] **Sequence Container Deploys**: Deploy Worker and API after migrations, then deploy Web. If the release changes job payloads or queue behavior, validate the correct API/Worker order before deploying. Refer to the release sequence in [Section 8.1](#81-operator-release-checklist).
+- [ ] **Post-Deploy Smoke Test**: Validate health, auth, contacts creation, and CORS. Refer to the smoke test checks in [Section 8.2](#82-post-deployment-smoke-test-checklist).
+

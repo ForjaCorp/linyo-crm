@@ -106,10 +106,31 @@ This script runs `prisma migrate deploy` to apply already committed migrations i
 
 ---
 
-## 6. Gaps and Out-of-Scope Gaps
+## 6. Containerization and Deploy Artifacts
+
+### 6.1 Deployment Strategy
+Linyo CRM uses **Option A: 1 App per Service** as the deployment strategy in Coolify.
+- **Web App (`web`)** and **API Backend (`api`)** are deployed as separate public applications, each with auto-generated SSL certificates mapped by Coolify/Traefik.
+- **Worker (`worker`)** is deployed as an isolated background service with no listener ports or public routing.
+- **PostgreSQL** and **Redis** are kept as private services on the internal network.
+
+### 6.2 Monorepo Multi-stage Dockerfile
+A single multi-stage `./Dockerfile` is located at the root of the repository, accepting the monorepo root as its build context. It exposes three distinct target stages to build and run the services:
+- **`web`**: Next.js client, running `pnpm --filter @linyo/web start` (Port 3000).
+- **`api`**: NestJS API server, running `pnpm --filter @linyo/api start:prod` (Port 4000).
+- **`worker`**: Background queue worker, running `pnpm --filter @linyo/worker start:prod`.
+
+### 6.3 Prisma Client Generation
+The Prisma client is generated during the Docker image build phase (`pnpm --filter @linyo/database prisma:generate`). Database migrations are **not** executed inside the Docker build phase; they must be run as a separate runtime/deploy operation using:
+```bash
+pnpm --filter @linyo/database prisma:migrate:deploy
+```
+
+---
+
+## 7. Gaps and Out-of-Scope Gaps
 
 The following capabilities are excluded from the current scope of the runtime contract:
-- Production Dockerfiles for `web`, `api`, or `worker`.
 - Production Docker Compose files.
 - Actual Coolify deployment configuration.
 - Real production database backup configuration.

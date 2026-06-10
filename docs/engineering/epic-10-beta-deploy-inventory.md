@@ -751,13 +751,12 @@ Care needed:
 
 Current state:
 
-- no production Dockerfile found;
-- no production Compose file found;
-- only local Compose exists.
+- Resolvido no PR 3: Dockerfile multi-stage (`Dockerfile`) e `.dockerignore` adicionados no root do monorepo.
+- Estratégia de "1 App por serviço no Coolify" escolhida, com targets explícitos `web`, `api` e `worker`.
 
-Risk:
+Residual risk:
 
-- Coolify setup will require explicit container/runtime preparation.
+- a primeira versão do Dockerfile prioriza um build funcional e reprodutivo com as dependências do monorepo pnpm. Ajustes de otimização de tamanho de imagem e standalone Next.js podem ser feitos no futuro.
 
 ### 10.2 No production-safe migration command yet
 
@@ -871,8 +870,8 @@ Scope:
 
 Scope:
 
-- add Dockerfile(s) and/or deployable runtime definitions for `web`, `api` and `worker`;
-- decide whether Coolify will use separate apps or a single Compose project.
+- Resolvido: Dockerfile multi-stage (`Dockerfile`) e `.dockerignore` adicionados no root do monorepo.
+- Estratégia de "1 App por serviço no Coolify" definida, com targets explícitos `web`, `api` e `worker`.
 
 ### PR 4 — Define migration and operational workflow
 
@@ -930,8 +929,5 @@ What exists today:
 
 What is still missing before real beta deploy:
 
-- deploy artifacts;
-- production-safe migration workflow;
-- finalized env inventory;
-- explicit CORS/public URL conventions;
-- operational decision on whether Evolution is in the first beta slice.
+- fluxo operacional para execução de migrations em produção/beta (backup/rollback);
+- decisão operacional sobre a inclusão da Evolution API no primeiro slice de teste beta.

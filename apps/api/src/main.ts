@@ -18,7 +18,41 @@ async function bootstrap() {
   app.use("/v1/webhooks/evolution", urlencoded({ extended: true, limit: "2mb" }));
   app.use(json({ limit: "1mb" }));
   app.use(urlencoded({ extended: true, limit: "1mb" }));
-  app.enableCors();
+  const corsOriginsEnv = process.env.API_CORS_ORIGINS;
+  const isProduction = process.env.NODE_ENV === "production";
+
+  if (corsOriginsEnv) {
+    const origins = corsOriginsEnv
+      .split(",")
+      .map((o) => o.trim())
+      .filter((o) => o.length > 0);
+
+    if (origins.length > 0) {
+      app.enableCors({
+        origin: origins,
+        credentials: true,
+      });
+    } else if (isProduction) {
+      console.warn(
+        "WARNING: API_CORS_ORIGINS is defined but empty in production. CORS requests will be blocked.",
+      );
+      app.enableCors({
+        origin: false,
+      });
+    } else {
+      app.enableCors();
+    }
+  } else if (isProduction) {
+    console.warn(
+      "WARNING: API_CORS_ORIGINS is not set in production. CORS requests will be blocked.",
+    );
+    app.enableCors({
+      origin: false,
+    });
+  } else {
+    app.enableCors();
+  }
+
   await app.listen(process.env.PORT ?? 4000);
 }
 bootstrap();

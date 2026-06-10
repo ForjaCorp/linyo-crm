@@ -266,6 +266,21 @@ Use this when mapping:
 * public vs internal service boundaries;
 * migration and Coolify preparation steps.
 
+### 2.7 EPIC-10 Runtime Contract
+
+```txt
+docs/engineering/epic-10-runtime-contract.md
+```
+
+Production runtime contract definition for the EPIC-10 beta deploy effort.
+
+Use this when validating:
+
+* environment variable requirements;
+* public domain and routing URLs;
+* API CORS origin setup;
+* production database migration execution.
+
 ---
 
 ## 3. Backlog

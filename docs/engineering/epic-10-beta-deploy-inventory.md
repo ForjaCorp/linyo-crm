@@ -713,8 +713,8 @@ prisma:migrate  -> prisma migrate dev
 
 Important deploy note:
 
-- there is **no** dedicated `prisma migrate deploy` script yet;
-- the current migration command is explicitly development-oriented.
+- Resolvido no PR 2: script `"prisma:migrate:deploy": "prisma migrate deploy"` adicionado em `packages/database/package.json` para rodar migrations em produção/beta sem o fluxo interativo.
+- O comando de desenvolvimento `prisma:migrate` (`prisma migrate dev`) continua restrito ao ambiente de dev.
 
 ---
 
@@ -763,33 +763,34 @@ Risk:
 
 Current state:
 
-- only `prisma migrate dev` is scripted.
+- Resolvido parcialmente no PR 2: script `"prisma:migrate:deploy": "prisma migrate deploy"` adicionado em `packages/database/package.json`.
 
-Risk:
+Residual risk:
 
-- migration execution for beta is not yet operationally defined.
+- o comando production-safe existe, mas o fluxo operacional de quando rodar migrations, backup antes de migration e rollback ainda precisa ser definido no EPIC-10 antes do deploy real.
 
 ### 10.3 CORS policy is still too open/implicit
 
 Current state:
 
-- API bootstrap calls `app.enableCors()` with no explicit allowlist.
+- Resolvido parcialmente no PR 2: CORS configurado no NestJS API usando a env `API_CORS_ORIGINS`.
+- Em produção, se `API_CORS_ORIGINS` estiver ausente ou vazia, browser CORS será bloqueado.
 
-Risk:
+Residual risk:
 
-- real-domain browser usage may require more deliberate CORS configuration.
+- uma configuração incorreta de `API_CORS_ORIGINS` pode bloquear o frontend beta ou permitir uma origin indevida.
+- validar domains reais durante o smoke test do beta.
 
 ### 10.4 Some env surface is incomplete
 
 Current state:
 
-- `.env.example` does not include `EVOLUTION_WEBHOOK_SECRET`;
-- no explicit env variable for production CORS origin list was found;
-- no explicit public URL variables beyond `NEXT_PUBLIC_API_URL` and `EVOLUTION_WEBHOOK_URL`.
+- Resolvido parcialmente no PR 2: `.env.example` atualizado com `EVOLUTION_WEBHOOK_SECRET`, `API_CORS_ORIGINS`, `API_PUBLIC_URL`, `APP_PUBLIC_URL` e contrato técnico de runtime documentado.
 
-Risk:
+Residual risk:
 
-- beta deploy setup may become guess-based if env requirements are not formalized.
+- o contrato foi documentado, mas as variáveis reais ainda precisam ser configuradas corretamente no Coolify.
+- secrets reais continuam fora do repositório.
 
 ### 10.5 Web build is not optimized yet for standalone container output
 

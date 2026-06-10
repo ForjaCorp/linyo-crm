@@ -173,7 +173,55 @@ Commit messages should be in EN-US.
 
 ---
 
-## 8. Releases
+## 8. Diff display
+
+When the user explicitly asks to run, show, review or analyze:
+
+```txt
+git diff
+git diff --cached
+git diff <file>
+git diff --cached <file>
+or equivalent diff variations
+```
+
+The agent must paste the textual diff output in the chat inside a code block.
+
+It is not enough to say the diff was reviewed, summarize it, or only describe the changes.
+
+Rules:
+
+- If the user specifically asks only for `git diff --stat`, showing only the stat is acceptable.
+- If the user asks to analyze a diff, the agent should first present the diff or the most relevant diff excerpts in the chat, then provide the analysis.
+- If the diff is too large to paste in full, the agent should show:
+
+```txt
+1. git diff --stat
+2. git diff --name-only or git diff --cached --name-only
+3. the most relevant diff excerpts
+4. a clear note that the full diff was too large to paste completely
+```
+
+- Before a commit, when files are staged and the user asks for a diff or review, the agent should show:
+
+```bash
+git diff --cached --stat
+git diff --cached
+```
+
+- If the staged diff is too large, the agent should show:
+
+```bash
+git diff --cached --stat
+git diff --cached --name-only
+git diff --cached <main-files>
+```
+
+- Do not mark a diff as reviewed if it was not shown in the chat, unless the user explicitly asked only for a summary.
+
+---
+
+## 9. Releases
 
 Use Release Please.
 
@@ -197,7 +245,7 @@ External APIs and webhooks must remain versioned even during MVP.
 
 ---
 
-## 9. Dependencies
+## 10. Dependencies
 
 Before adding a dependency, check:
 
@@ -216,7 +264,7 @@ Major dependency decisions should update engineering docs.
 
 ---
 
-## 10. Generated files
+## 11. Generated files
 
 Do not commit generated or build artifacts unless intentionally required.
 
@@ -236,7 +284,7 @@ real generated secrets
 
 ---
 
-## 11. Task completion report
+## 12. Task completion report
 
 When finishing a task, agents should report:
 

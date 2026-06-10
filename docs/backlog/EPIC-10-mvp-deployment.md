@@ -1,130 +1,209 @@
-# EPIC-10 — Deploy do MVP
+# EPIC-10 — Deploy Beta de Produção
 
 Status: `planned`  
 Prioridade: `high`  
 Fase: MVP  
-Depende de: Todos os épicos anteriores
+Dependência original: após EPIC-07, EPIC-08 e EPIC-09  
+Status de roadmap: antecipado após conclusão do EPIC-06
 
 ---
 
 ## 1. Objetivo
 
-Configurar a infraestrutura de produção, o pipeline de CD (Continuous Delivery) e realizar o deploy do Linyo CRM em uma VPS utilizando Docker Compose.
+Colocar o Linyo CRM em um ambiente de **produção beta** com poucos usuários e dados reais, usando a VPS já existente com Coolify.
+
+Este épico não representa lançamento público nem infraestrutura final de produção.
+
+O objetivo é validar o CRM em ambiente real controlado antes de expandir o produto com os épicos seguintes.
+
+Coolify é uma escolha operacional para este beta, não uma dependência arquitetural permanente do Linyo CRM.
 
 ---
 
-## 2. Escopo entra
+## 2. Contexto da antecipação
+
+O backlog original previa a seguinte sequência:
+
+- EPIC-07 — Imports;
+- EPIC-08 — Tasks/Notes;
+- EPIC-09 — Dashboard/Reports;
+- EPIC-10 — MVP Deployment.
+
+Após a conclusão do EPIC-06, foi decidido antecipar o EPIC-10 para permitir uso real controlado do sistema em beta production.
+
+Essa antecipação existe para validar:
+
+- autenticação e workspaces em domínio real;
+- frontend e API expostos publicamente;
+- worker e filas em ambiente persistente;
+- webhooks externos;
+- migrations, variáveis de ambiente, logs e operação básica.
+
+---
+
+## 3. Escopo entra
 
 Entra neste épico:
 
-- provisionamento e segurança da VPS de produção;
-- configuração do Nginx como proxy reverso com SSL automático (Let's Encrypt / Certbot);
-- configuração do Docker e Docker Compose na VPS;
-- configuração do banco de dados PostgreSQL de produção na VPS (ou DB gerenciado);
-- configuração do Redis de produção na VPS (ou gerenciado);
-- configuração do cluster de Evolution API em produção;
-- setup do Cloudflare R2 para produção;
-- setup do Supabase Auth para produção;
-- criação de scripts de backup automatizados para o banco de dados;
-- pipeline de Continuous Deployment (CD) via GitHub Actions;
-- monitoramento básico de logs e status da VPS.
+- preparar o deploy beta do `web`, `api` e `worker` na VPS existente;
+- usar Coolify como camada principal de deploy e operação neste beta;
+- configurar domínio, HTTPS e variáveis de ambiente do beta;
+- configurar conexão com Supabase Auth, banco, Redis, Evolution API e R2 para uso real controlado;
+- garantir execução de migrations no processo de publicação;
+- estabelecer backup mínimo e procedimentos básicos de recuperação;
+- garantir logs e observabilidade operacional mínima para suporte do beta;
+- documentar o fluxo operacional mínimo para subir, atualizar e verificar o ambiente.
 
 ---
 
-## 3. Escopo não entra
+## 4. Escopo não entra
 
 Não entra neste épico:
 
-- auto-scaling avançado ou Kubernetes;
-- CDN global personalizada de mídia (além do padrão do R2);
-- multiregião de banco de dados;
-- disaster recovery automatizado multi-nuvem;
-- monitoramento premium corporativo (ex: Datadog com planos caros, usar alternativas leves ou open-source/self-hosted se necessário).
+- staging separado;
+- GitHub Actions como requisito obrigatório para deploy;
+- publicação de imagens em GHCR como requisito obrigatório do MVP;
+- configuração manual de Nginx fora do fluxo provido pelo Coolify;
+- Kubernetes, alta disponibilidade ou auto-scaling;
+- observabilidade enterprise;
+- refactors grandes de arquitetura;
+- novas features de produto;
+- expansão de escopo operacional além do necessário para colocar o beta online com segurança mínima.
 
 ---
 
-## 4. Arquitetura de Produção
+## 5. Arquitetura alvo do beta
 
-A arquitetura recomendada para a VPS inicial:
+A arquitetura alvo para esta fase é:
 
 ```txt
-[ Usuário Final ]
+[ Usuário Beta ]
        │ (HTTPS)
        ▼
-  [ Nginx Proxy ]
+ [ Domínio público ]
        │
-       ├─► [ Next.js Web App (Port 3000) ]
-       ├─► [ NestJS API App (Port 4000) ]
-       └─► [ Evolution API (Port 8080) ]
+       ▼
+    [ Coolify ]
+       │
+       ├─► [ Next.js Web ]
+       ├─► [ NestJS API / Incoming Webhooks ]
+       ├─► [ Worker em background ]
+       └─► [ Serviços de suporte e integrações ]
 ```
 
-Serviços auxiliares:
-- **Worker Process**: Roda em background consumindo filas Redis.
-- **Postgres e Redis**: Rodam em containers Docker separados ou serviços gerenciados, com volumes persistentes seguros.
+Observações:
+
+- o deploy será feito na VPS já existente;
+- Coolify será o orquestrador principal desta fase para reduzir complexidade operacional no beta;
+- a operação deve ser simples, rastreável e compatível com um beta de poucos usuários;
+- o ambiente é produção beta, não staging.
+- o Web App terá rota pública via HTTPS;
+- a API terá rota pública via HTTPS, inclusive para incoming webhooks;
+- o worker rodará em background e não terá rota pública;
+- Postgres e Redis/BullMQ não devem ficar expostos publicamente;
+- Supabase Auth e R2 podem permanecer como serviços externos;
+- Evolution API só entra neste beta se for necessária para validar inbox e fluxos reais de WhatsApp;
+- o produto não deve ficar acoplado ao Coolify;
+- os artefatos de deploy devem permanecer portáveis via Dockerfile e Docker Compose sempre que possível;
+- futuramente, o deploy pode migrar para outra estratégia sem mudança funcional no produto.
 
 ---
 
-## 5. Regras de Segurança de Infraestrutura
+## 6. Guardrails de implementação
 
-- SSH na VPS deve usar chaves SSH e a porta padrão deve ser alterada ou protegida.
-- Firewall (UFW) ativo permitindo apenas portas: `22` (restrito se possível), `80` (redirecionamento) e `443` (HTTPS).
-- Banco de dados PostgreSQL de produção NÃO deve ter porta exposta publicamente.
-- Evolution API deve ter autenticação por token forte em produção.
-- Segredos de produção devem ser gerenciados nos segredos do GitHub Actions (GitHub Secrets) e nunca commitados no repositório.
+Este épico deve permanecer enxuto.
+
+Guardrails:
+
+- foco em colocar o MVP utilizável online;
+- priorizar decisões simples e reversíveis;
+- evitar infraestrutura enterprise antes da hora;
+- não usar este épico para introduzir funcionalidades novas;
+- não transformar o deploy beta em iniciativa ampla de plataforma.
+- tratar Coolify como decisão operacional do beta, não como requisito permanente do produto.
+
+Explicitamente fora do alvo:
+
+- Kubernetes;
+- múltiplas réplicas com HA;
+- observabilidade corporativa avançada;
+- pipelines complexos de release;
+- automações de plataforma que não sejam bloqueadoras do beta.
 
 ---
 
-## 6. Pipeline de Continuous Deployment (CD)
+## 7. Segurança mínima obrigatória
 
-O pipeline no GitHub Actions deve:
-1. Rodar testes e validações (CI).
-2. Construir imagens Docker dos apps (`apps/web`, `apps/api`, `apps/worker`).
-3. Fazer push das imagens para um registro de containers privado (GitHub Packages / GHCR).
-4. Conectar na VPS via SSH e rodar `docker compose pull` e `docker compose up -d` de forma controlada (rolling update básico).
-5. Rodar Prisma Migrations pendentes antes de iniciar os novos containers da API.
+- segredos não podem ser commitados no repositório;
+- produção beta deve usar variáveis de ambiente reais fora do código;
+- acesso administrativo à VPS e ao Coolify deve ser restrito;
+- banco e Redis não devem ficar expostos publicamente sem necessidade;
+- Evolution API deve ficar protegida com autenticação forte;
+- backups precisam existir antes de uso continuado com dados reais;
+- logs devem evitar exposição indevida de dados sensíveis.
 
 ---
 
-## 7. Dependências
+## 8. Dependências
 
 Depende de:
 
-- todos os códigos de aplicação concluídos e validados;
-- conta Cloudflare ativa (R2);
-- conta Supabase ativa;
-- VPS ativa com IP público e domínio apontado no DNS.
+- VPS existente disponível para uso do projeto;
+- Coolify operacional nessa VPS;
+- domínio configurável para o ambiente beta;
+- credenciais válidas dos serviços necessários;
+- base atual do produto pronta para uso controlado após EPIC-06.
+
+Não depende de:
+
+- conclusão prévia dos EPIC-07, EPIC-08 e EPIC-09;
+- pipeline completo de CI/CD com registry externo;
+- arquitetura final de produção pública.
 
 ---
 
-## 8. Critérios macro de conclusão
+## 9. Critérios macro de aceite
 
-Este épico estará concluído quando:
+Este épico estará aceito quando:
 
-- o CRM está acessível publicamente via HTTPS (ex: `https://app.linyo.crm`);
-- o painel de documentação está público (ex: `https://docs.linyo.crm`);
-- Evolution API está acessível com segurança e conectando WhatsApp em produção;
-- novas alterações na branch `main` que passam no CI são deployadas automaticamente em até 10 minutos;
-- backups diários do banco de dados estão configurados e enviando para R2;
-- logs de produção estão acessíveis de forma simplificada;
-- testes E2E básicos rodam contra o ambiente de staging/produção pós-deploy para verificar sanidade.
-
----
-
-## 9. Riscos e cuidados
-
-- Downtime durante prisma migrations complexas (rodar migrações compatíveis com versões anteriores).
-- Vazamento de secrets de produção por má configuração do CI/CD ou logs.
-- Perda de dados por falta de backup testado (sempre simular uma restauração de backup para validação).
-- Exposição acidental de portas de infraestrutura (Postgres/Redis) para a internet pública.
+- o CRM estiver acessível por HTTPS em domínio real de beta;
+- login e acesso por workspace funcionarem em ambiente público controlado;
+- `web`, `api` e `worker` estiverem operando de forma estável no beta;
+- webhooks de entrada e processamento assíncrono funcionarem no ambiente publicado;
+- migrations e variáveis de ambiente estiverem aplicadas com segurança mínima;
+- houver backup mínimo definido para dados reais do beta;
+- logs permitirem diagnosticar falhas operacionais básicas;
+- pelo menos o usuário principal e um usuário convidado puderem testar o sistema.
 
 ---
 
-## 10. Notas para detalhamento futuro
+## 10. Riscos e cuidados
 
-Antes de iniciar este épico, detalhar tarefas como:
+- o deploy beta pode gerar demandas operacionais antes do produto estar completo;
+- dados reais elevam a necessidade de backup, controle de acesso e gestão de secrets;
+- problemas de infraestrutura podem consumir tempo que iria para evolução de produto;
+- escopo pode crescer indevidamente se o épico tentar resolver produção final em vez de beta controlado;
+- falhas em domínio real, auth, filas, webhooks ou migrations podem bloquear o uso prático do sistema.
 
-- scripts de deploy (`deploy.sh`);
-- configuração do `docker-compose.prod.yml`;
-- script de backup do banco para R2;
-- provisionamento de chaves SSH e configuração de segredos no GitHub;
-- guia passo a passo de setup inicial de VPS de produção.
+---
+
+## 11. Critério para encerrar e voltar ao roadmap
+
+Após o beta estar funcional e validado:
+
+- retomar a execução dos EPIC-07, EPIC-08 e EPIC-09;
+- priorizar a sequência com base no feedback real de uso;
+- abrir melhorias adicionais de deploy apenas se forem bloqueadoras para continuar usando o CRM.
+
+---
+
+## 12. Notas para detalhamento futuro
+
+Antes da execução detalhada, quebrar este épico em tarefas menores como:
+
+- configuração do projeto no Coolify;
+- definição das variáveis de ambiente do beta;
+- estratégia de migrations no deploy;
+- rotina mínima de backup;
+- checklist de smoke test após publicação;
+- guia operacional curto para atualização e rollback simples.

@@ -22,6 +22,7 @@ docs/product/02-business-rules.md
 docs/product/03-data-model.md
 docs/product/04-critical-flows.md
 docs/product/05-roadmap-post-mvp.md
+docs/product/06-roadmap-decisions.md
 ```
 
 ### 1.1 Commercial summary
@@ -118,6 +119,21 @@ Use this when discussing:
 * advanced automations;
 * mobile app;
 * enterprise permissions.
+
+### 1.6 Roadmap decisions
+
+```txt
+docs/product/06-roadmap-decisions.md
+```
+
+Formal product and roadmap decisions that affect backlog order or delivery strategy.
+
+Use this when documenting:
+
+* roadmap reprioritization;
+* epic sequencing changes;
+* beta vs production rollout decisions;
+* scope guardrails tied to delivery timing.
 
 ---
 

@@ -713,8 +713,8 @@ prisma:migrate  -> prisma migrate dev
 
 Important deploy note:
 
-- Resolvido no PR 2: script `"prisma:migrate:deploy": "prisma migrate deploy"` adicionado em `packages/database/package.json` para rodar migrations em produção/beta sem o fluxo interativo.
-- O comando de desenvolvimento `prisma:migrate` (`prisma migrate dev`) continua restrito ao ambiente de dev.
+- Resolved in PR 2: script `"prisma:migrate:deploy": "prisma migrate deploy"` added in `packages/database/package.json` to run migrations in production/beta without the interactive flow.
+- The development-oriented `prisma:migrate` (`prisma migrate dev`) command remains restricted to the development environment.
 
 ---
 
@@ -751,45 +751,45 @@ Care needed:
 
 Current state:
 
-- Resolvido no PR 3: Dockerfile multi-stage (`Dockerfile`) e `.dockerignore` adicionados no root do monorepo.
-- Estratégia de "1 App por serviço no Coolify" escolhida, com targets explícitos `web`, `api` e `worker`.
+- Resolved in PR 3: Multi-stage Dockerfile (`Dockerfile`) and `.dockerignore` added at the monorepo root.
+- "1 App per Service in Coolify" strategy chosen, with explicit targets `web`, `api`, and `worker`.
 
 Residual risk:
 
-- a primeira versão do Dockerfile prioriza um build funcional e reprodutivo com as dependências do monorepo pnpm. Ajustes de otimização de tamanho de imagem e standalone Next.js podem ser feitos no futuro.
+- The initial Dockerfile version prioritizes a functional and reproducible build containing the pnpm monorepo dependencies. Image size optimizations and Next.js standalone configurations can be introduced in the future.
 
 ### 10.2 No production-safe migration command yet
 
 Current state:
 
-- Resolvido parcialmente no PR 2: script `"prisma:migrate:deploy": "prisma migrate deploy"` adicionado em `packages/database/package.json`.
+- Partially resolved in PR 2: script `"prisma:migrate:deploy": "prisma migrate deploy"` added in `packages/database/package.json`.
 
 Residual risk:
 
-- o comando production-safe existe, mas o fluxo operacional de quando rodar migrations, backup antes de migration e rollback ainda precisa ser definido no EPIC-10 antes do deploy real.
+- The production-safe command exists, but the operational workflow of when to execute migrations, backups before migration, and rollback procedures must still be validated in practice during the live deploy.
 
 ### 10.3 CORS policy is still too open/implicit
 
 Current state:
 
-- Resolvido parcialmente no PR 2: CORS configurado no NestJS API usando a env `API_CORS_ORIGINS`.
-- Em produção, se `API_CORS_ORIGINS` estiver ausente ou vazia, browser CORS será bloqueado.
+- Partially resolved in PR 2: CORS configured in NestJS API using the `API_CORS_ORIGINS` environment variable.
+- In production, if `API_CORS_ORIGINS` is absent or empty, browser CORS requests will be blocked.
 
 Residual risk:
 
-- uma configuração incorreta de `API_CORS_ORIGINS` pode bloquear o frontend beta ou permitir uma origin indevida.
-- validar domains reais durante o smoke test do beta.
+- An incorrect configuration of `API_CORS_ORIGINS` could block the beta frontend or allow an unintended origin.
+- Real domains must be validated during the beta smoke test.
 
 ### 10.4 Some env surface is incomplete
 
 Current state:
 
-- Resolvido parcialmente no PR 2: `.env.example` atualizado com `EVOLUTION_WEBHOOK_SECRET`, `API_CORS_ORIGINS`, `API_PUBLIC_URL`, `APP_PUBLIC_URL` e contrato técnico de runtime documentado.
+- Partially resolved in PR 2: `.env.example` updated with `EVOLUTION_WEBHOOK_SECRET`, `API_CORS_ORIGINS`, `API_PUBLIC_URL`, `APP_PUBLIC_URL`, and the technical runtime contract documented.
 
 Residual risk:
 
-- o contrato foi documentado, mas as variáveis reais ainda precisam ser configuradas corretamente no Coolify.
-- secrets reais continuam fora do repositório.
+- The contract is documented, but the actual variables still need to be configured correctly in Coolify.
+- Real secrets remain outside the repository.
 
 ### 10.5 Web build is not optimized yet for standalone container output
 
@@ -870,16 +870,18 @@ Scope:
 
 Scope:
 
-- Resolvido: Dockerfile multi-stage (`Dockerfile`) e `.dockerignore` adicionados no root do monorepo.
-- Estratégia de "1 App por serviço no Coolify" definida, com targets explícitos `web`, `api` e `worker`.
+- Resolved: Multi-stage Dockerfile (`Dockerfile`) and `.dockerignore` added at the monorepo root.
+- "1 App per Service in Coolify" strategy defined, with explicit targets `web`, `api`, and `worker`.
 
 ### PR 4 — Define migration and operational workflow
 
 Scope:
 
-- add production-safe Prisma migration command path;
-- define how migrations run in beta;
-- document rollback and backup minimums.
+- Resolved in PR 4 at the documentation level: backup, migration, rollback/forward-fix, and smoke test workflows defined.
+
+Residual risk:
+- The workflow still needs to be validated during the first live beta deployment in Coolify.
+- Backups must be performed and database restorability tested prior to continued usage with real data.
 
 ### PR 5 — Prepare Coolify checklist
 
@@ -929,5 +931,4 @@ What exists today:
 
 What is still missing before real beta deploy:
 
-- fluxo operacional para execução de migrations em produção/beta (backup/rollback);
-- decisão operacional sobre a inclusão da Evolution API no primeiro slice de teste beta.
+- Operational decision on whether to include the Evolution API in the first beta deploy slice.

@@ -101,8 +101,60 @@ This script runs `prisma migrate deploy` to apply already committed migrations i
 
 ### 5.2 Safety Guardrails
 - **Use `prisma migrate deploy` in beta production to apply committed migrations.**
-- **Do not use `prisma migrate dev` in beta production.** Running `prisma migrate dev` on a production/beta database will fail in non-interactive environments, prompts for database reset, and risks data loss.
-- Always apply migrations prior to updating/restarting the backend API and worker services to ensure database compatibility with the newer application bundle.
+- **Do not use `prisma migrate dev` in beta production.** Running `prisma migrate dev` on a production/beta database will fail in non-interactive environments, prompts for database reset, and risks database table resets or data loss.
+
+### 5.3 Pre-Migration Backup Protocol
+A database backup must be taken prior to executing any migrations in the production beta environment. Depending on where the database is hosted, use one of the following approaches:
+
+#### Option A: PostgreSQL running as a container or Coolify service on the VPS
+Create a backup directory on the host and run `pg_dump` via the Docker container. Use placeholders for container name, database user, and database name:
+```bash
+mkdir -p ./backups
+
+docker exec <postgres_container> pg_dump \
+  -U <db_user> \
+  -d <db_name> \
+  -Fc > ./backups/linyo-beta-$(date +%Y%m%d-%H%M%S).dump
+```
+
+#### Option B: Managed external PostgreSQL
+Use standard client backup tools or pg_dump pointing to the database URI:
+```bash
+pg_dump <DATABASE_URL> -Fc > ./backups/linyo-beta-$(date +%Y%m%d-%H%M%S).dump
+```
+
+### 5.4 Deployment Timing
+- The desired operational flow is: database migrations must be executed **prior** to the actual swapping of the API and Worker container versions.
+- If the migration fails, the operator must abort the deployment process and keep the current running version active.
+- The exact behavior of pre-deploy hooks or commands within Coolify must be validated during the first live beta deployment.
+
+### 5.5 Database Rollback & Forward-Fix Protocol
+Database schema updates are not automatically rolled back by Prisma. If a migration failure or application incompatibility requires recovery, apply one of these strategies:
+
+#### Strategy A: Database Restore (Destructive Rollback)
+- **Only consider restoring the database if the deployment failed BEFORE any new production data was written to the database.**
+- Database restoration is a highly destructive operation. It requires establishing a maintenance window or temporarily locking writes.
+- To restore a custom format dump file:
+```bash
+cat ./backups/<backup_file>.dump | docker exec -i <postgres_container> pg_restore \
+  -U <db_user> \
+  -d <db_name> \
+  --clean \
+  --if-exists
+```
+> [!CAUTION]
+> Using the `--clean --if-exists` flags drops database objects before recreating them. This will delete existing tables and data. Use with extreme caution.
+
+#### Strategy B: Forward-Fix (Preferred for Active Environments)
+- If users have already written new or modified records on the updated schema, a database restore is not viable.
+- Roll forward by creating and committing a new Prisma migration that explicitly reverts the broken schema changes or fixes the incompatibility.
+
+### 5.6 Backward-Compatibility Guardrails
+To prevent downtime when migrations run prior to the container upgrades, migrations should remain backward-compatible:
+- Add new columns as **nullable** first, then backfill them, and only make them required in a subsequent release.
+- Avoid renaming columns or tables destructively. Use a transition phase (add new column, copy data, read/write to both, then drop old column).
+- Avoid dropping columns or tables without a verified backup and confirmation that no running container is accessing them.
+- Ensure the existing running API and Worker containers do not break immediately when the database schema changes before the deployment completes.
 
 ---
 
@@ -135,3 +187,32 @@ The following capabilities are excluded from the current scope of the runtime co
 - Actual Coolify deployment configuration.
 - Real production database backup configuration.
 - Actual provisioning of beta VPS hosts or DNS domains.
+
+---
+
+## 8. Post-Deployment Smoke Test & Operator Checklist
+
+### 8.1 Operator Release Checklist
+Perform these steps for each production beta release:
+1. Announce the maintenance window or warning message to beta users.
+2. Execute a manual database backup (per Section 5.3).
+3. Run migrations using `pnpm --filter @linyo/database prisma:migrate:deploy`.
+4. Deploy the Worker background container.
+5. Deploy the API and Web App containers in Coolify.
+6. Perform the smoke test checklist.
+7. Monitor application and database logs for errors.
+
+### 8.2 Post-Deployment Smoke Test Checklist
+Run these verification checks immediately after deployment to validate the environment:
+- **API Status**: Verify the backend responds through a known existing endpoint, or add a dedicated health endpoint in a future PR before relying on `/v1/health`.
+- **Worker Status**: Check Worker container logs to verify successful database and Redis/BullMQ connections with no repeating connection error loops.
+- **Client Access**: Load the login page, sign in successfully, and verify active workspace loading.
+- **Data Persistence**: Create a new contact, view the contact details, and verify that the contact creation event is recorded in the timeline.
+- **Pipeline Activity**: Create a basic opportunity/deal and move it through the funnel (if pipeline logic is enabled).
+- **Incoming Webhook Ingestion**:
+  1. Post a test payload to `/v1/webhooks/incoming/<token>` using curl.
+  2. Verify that the webhook log records the incoming event.
+  3. Verify that the background worker picked up the event.
+  4. Confirm that the test Contact and corresponding `LeadEvent` were created in the database.
+- **Browser CORS Verification**: Verify that queries from the Web client domain (e.g. `app.example.com`) to the API domain (e.g. `api.example.com`) do not raise CORS errors in the browser console.
+- **Logs Inspection**: Check the Coolify logs panel for both API and Worker to ensure no recurring runtime errors are being thrown.

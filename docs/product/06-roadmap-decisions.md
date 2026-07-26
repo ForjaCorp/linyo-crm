@@ -22,7 +22,7 @@ O backlog original do MVP seguia esta ordem:
 - EPIC-09 — Dashboard/Reports;
 - EPIC-10 — MVP Deployment.
 
-Após a conclusão do EPIC-06, o Linyo já passou a ter fluxo suficiente para uso real controlado.
+Após a conclusão do Ciclo 1 do EPIC-06 — Incoming Webhooks MVP — o Linyo já passou a ter fluxo suficiente para uso real controlado.
 
 Na prática, o CRM já conta com base útil para operação beta:
 

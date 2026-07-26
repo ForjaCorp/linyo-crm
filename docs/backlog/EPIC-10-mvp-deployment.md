@@ -4,7 +4,7 @@ Status: `planned`
 Prioridade: `high`  
 Fase: MVP  
 Dependência original: após EPIC-07, EPIC-08 e EPIC-09  
-Status de roadmap: antecipado após conclusão do EPIC-06
+Status de roadmap: antecipado após conclusão do Ciclo 1 do EPIC-06 — Incoming Webhooks MVP
 
 ---
 
@@ -29,7 +29,7 @@ O backlog original previa a seguinte sequência:
 - EPIC-09 — Dashboard/Reports;
 - EPIC-10 — MVP Deployment.
 
-Após a conclusão do EPIC-06, foi decidido antecipar o EPIC-10 para permitir uso real controlado do sistema em beta production.
+Após a conclusão do Ciclo 1 do EPIC-06 — Incoming Webhooks MVP — foi decidido antecipar o EPIC-10 para permitir uso real controlado do sistema em beta production.
 
 Essa antecipação existe para validar:
 

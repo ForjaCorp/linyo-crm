@@ -6,6 +6,7 @@ dist
 build
 .next
 .turbo
+.codex/
 coverage
 .DS_Store
 *.tsbuildinfo

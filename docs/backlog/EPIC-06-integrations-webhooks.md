@@ -1,6 +1,6 @@
 # EPIC-06 — Integrações e Webhooks
 
-Status: `planned`  
+Status: `in_progress`
 Prioridade: `high`  
 Fase: `MVP`  
 Depende de: `EPIC-01 — Auth, Workspaces e Permissões`, `EPIC-02 — Contatos, Leads e Oportunidades` e `EPIC-03 — Funil Comercial`
@@ -157,6 +157,11 @@ O menor MVP útil do EPIC-06 é:
 ---
 
 ## 6. Ciclo 1 — Incoming Webhooks MVP
+
+Status: `done`
+
+O Ciclo 1 está concluído. Ele entrega o menor fluxo útil de webhooks de entrada
+para validação em beta. Os ciclos posteriores deste épico permanecem planejados.
 
 O primeiro ciclo implementável deste épico cobre apenas a entrada de webhooks genéricos com persistência, dedupe e processamento mínimo para CRM.
 
@@ -360,6 +365,8 @@ Status codes:
 ## 7. Próximos ciclos do EPIC-06
 
 O EPIC-06 continua cobrindo outgoing webhooks, assinatura HMAC, deliveries, retries, logs de entrega e UI completa, mas tudo isso entra em ciclos posteriores depois da validação do Incoming Webhooks MVP.
+
+Status dos próximos ciclos: `planned`.
 
 Observação:
 

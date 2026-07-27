@@ -108,6 +108,11 @@ Tests
 
 Prefer small, reviewable steps.
 
+For each behavior change, choose the test level before implementation and write
+the focused failing test first. Follow the TDD loop described in
+`.agents/rules/03-quality.md`; documentation-only and mechanical changes are
+validated by their affected checks instead.
+
 ---
 
 ## 5. MCP Checkpoint
@@ -158,7 +163,19 @@ Backlog progress -> docs/backlog/*
 
 ## 8. Add or update tests
 
-Add/update tests when practical.
+Use the test written before implementation as the acceptance guard. Add/update
+supporting tests when practical.
+
+Choose each level explicitly:
+
+```txt
+unit        -> deterministic rule, validation, mapping, permission or error mapping
+integration -> API, database, queue, worker or transaction boundary
+E2E         -> essential user flow spanning UI and API
+```
+
+Add a negative test for every relevant failure mode. A critical flow normally
+needs more than one level; state a brief reason when one is not applicable.
 
 Prioritize:
 

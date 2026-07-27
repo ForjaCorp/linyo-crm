@@ -14,6 +14,29 @@ jobs:
   validate:
     name: Build & Test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: linyo_crm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d linyo_crm"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -45,8 +68,28 @@ jobs:
           DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/linyo_crm?schema=public"
         run: pnpm --filter @linyo/database prisma:validate
 
+      - name: Apply Prisma Migrations
+        env:
+          DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/linyo_crm?schema=public"
+        run: pnpm --filter @linyo/database prisma:migrate:deploy
+
+      - name: Run Database Integration Suite
+        env:
+          DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/linyo_crm?schema=public"
+          REDIS_URL: "redis://localhost:6379"
+        run: pnpm --filter @linyo/database test:integration
+
       - name: Run Vitest Suite
         run: pnpm test
+
+      - name: Collect Vitest Coverage
+        run: pnpm test:coverage
+
+      - name: Publish Vitest Coverage Summary
+        if: always()
+        run: |
+          echo "## Vitest coverage" >> "$GITHUB_STEP_SUMMARY"
+          node -e 'const fs = require("node:fs"); const paths = [["API", "apps/api/coverage/coverage-summary.json"], ["Worker", "apps/worker/coverage/coverage-summary.json"]]; console.log("| Package | Lines | Branches | Functions | Statements |\\n| --- | ---: | ---: | ---: | ---: |"); for (const [name, path] of paths) { const total = JSON.parse(fs.readFileSync(path)).total; console.log(`| ${name} | ${total.lines.pct}% | ${total.branches.pct}% | ${total.functions.pct}% | ${total.statements.pct}% |`); }' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium

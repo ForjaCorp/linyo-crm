@@ -121,6 +121,33 @@ Do not test real WhatsApp in automated E2E during MVP foundation.
 
 Use mocks/fakes for Evolution.
 
+### Test-driven development
+
+For behavior changes, use TDD by default:
+
+```txt
+1. identify the relevant acceptance rule and test level;
+2. add a focused failing test;
+3. implement the smallest change that makes it pass;
+4. refactor while the suite remains green.
+```
+
+TDD is not required for documentation-only changes, generated files, formatting,
+or mechanical configuration changes with no behavior. In those cases, validate
+the affected command or artifact instead.
+
+### Choosing the test level
+
+Create a unit test when changing a deterministic domain rule, validation,
+mapping, permission decision or error mapping. Create an integration test when
+the behavior crosses API, Prisma/Postgres, Redis/BullMQ, worker or transaction
+boundaries. Create an E2E test when a user-facing critical flow changes across
+screens or API calls.
+
+For a critical flow, use the relevant combination of all three levels. Every
+new testable failure mode must have a negative test at the lowest level that
+proves the behavior.
+
 ---
 
 ## 5. CI
@@ -134,7 +161,9 @@ pnpm install
 pnpm check
 pnpm typecheck
 pnpm test
+pnpm test:coverage
 pnpm test:e2e
+pnpm --filter @linyo/database test:integration
 pnpm build
 prisma validate
 ```

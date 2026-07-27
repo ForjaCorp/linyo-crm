@@ -44,6 +44,9 @@ When creating a Linear issue from the repository:
 4. Link the issue to the appropriate Linear project, cycle or milestone.
 5. Preserve the repository's workspace, provider, security and documentation
    constraints in the issue when they apply.
+6. Define the required test evidence: unit test for domain behavior,
+   integration test for API/worker/database behavior, E2E for essential user
+   actions, and a negative scenario for relevant failures.
 
 Use one Linear issue per independently executable backlog task. An epic-level
 issue is acceptable only while its remaining work is not yet decomposed in the
@@ -113,4 +116,5 @@ Does the relevant backlog task still match the implementation?
 Does the Linear issue point to the correct source file/task?
 Were status and scope changes synchronized?
 Did the change introduce any new work that needs a backlog task first?
+Does the issue contain the test evidence appropriate to its risk?
 ```

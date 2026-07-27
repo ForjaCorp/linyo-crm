@@ -5,6 +5,11 @@ export default defineConfig({
   test: {
     globals: true,
     root: "./",
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json-summary"],
+      thresholds: { lines: 78, functions: 45, branches: 75, statements: 78 },
+    },
   },
   plugins: [
     swc.vite({

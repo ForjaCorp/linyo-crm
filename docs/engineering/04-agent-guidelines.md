@@ -52,6 +52,7 @@ Changing architecture -> docs/engineering/01-architecture.md
 Changing environments -> docs/engineering/02-environments.md
 Changing MCP setup -> docs/engineering/03-mcp-setup.md
 Changing releases -> docs/engineering/05-versioning-and-releases.md
+Changing test infrastructure -> docs/engineering/02-environments.md
 ```
 
 ---
@@ -473,13 +474,23 @@ Agent files should reference docs instead.
 
 When behavior changes, add or update tests when practical.
 
+Agents should use test-driven development by default for behavior changes:
+write a focused failing test from the acceptance rule, implement the smallest
+change that passes it, then refactor with the suite green. This does not apply
+to documentation-only, generated, formatting-only or purely mechanical
+configuration changes; validate those through their affected checks.
+
 Preferred test levels:
 
-```txt
-unit tests for pure functions
-integration tests for backend flows
-E2E tests for critical user flows
-```
+| Level | Create it when | Evidence expected |
+| --- | --- | --- |
+| Unit | A deterministic rule, validation, mapping, permission or error mapping changes. | Success and relevant failure branch. |
+| Integration | The flow crosses API, Prisma/Postgres, Redis/BullMQ, worker or transaction boundaries. | Real local dependencies where mocks would hide a persistence or queue defect. |
+| E2E | An essential user action spans UI and API, or a regression depends on browser state. | Success path and a user-visible failure when relevant. |
+
+Critical flows usually require a combination of levels. A skipped level must be
+explained in the ticket or pull request; it is not skipped merely because a
+higher-level test exists.
 
 Initial important test targets:
 
@@ -501,6 +512,28 @@ Use Playwright MCP to inspect local browser flows and help author or debug
 repository-owned Playwright tests. Add a repeatable E2E test for critical user
 flows, and run `pnpm test:e2e` when that suite is relevant.
 
+The E2E suite starts the CRM and documentation apps locally. It must use fake
+Supabase, API and WhatsApp responses, never real credentials or tenant data.
+
+Coverage is a delivery criterion, not a percentage-only target. For each
+implementation ticket, define the smallest relevant combination:
+
+```txt
+domain rule                 -> unit test
+API, worker, queue or DB flow -> integration test
+essential user action       -> E2E test
+relevant failure mode       -> negative scenario
+```
+
+Vitest enforces package-level coverage floors for the API and worker. Raise
+them only after coverage improves through meaningful risk-focused tests.
+
+Coverage floors are a non-regression gate, not a substitute for the matrix
+above. The API floor is 85% for lines/statements and 80% for branches/functions;
+the worker floor is 78% for lines/statements, 75% for branches and 45% for
+functions. New behavior should be covered above these floors where practical;
+do not exclude business logic solely to improve a percentage.
+
 ---
 
 ## 17. Quality commands
@@ -511,7 +544,9 @@ Expected commands after setup:
 pnpm check
 pnpm typecheck
 pnpm test
+pnpm --filter @linyo/database test:integration
 pnpm test:e2e
+pnpm test:coverage
 pnpm build
 ```
 

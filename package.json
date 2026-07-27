@@ -10,11 +10,13 @@
     "check:fix": "biome check --write .",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
+    "test:coverage": "pnpm --filter @linyo/api exec vitest run --coverage && pnpm --filter @linyo/worker exec vitest run --coverage && pnpm --filter @linyo/whatsapp-provider exec vitest run --coverage",
     "test:e2e": "playwright test",
     "prepare": "husky"
   },
   "devDependencies": {
     "@playwright/test": "1.62.0",
+    "@vitest/coverage-v8": "^2.1.8",
     "@biomejs/biome": "1.9.4",
     "@commitlint/cli": "^21.0.1",
     "@commitlint/config-conventional": "^21.0.1",

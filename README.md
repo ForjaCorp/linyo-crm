@@ -227,14 +227,27 @@ Certifique-se de ter o Node.js v24+, o `pnpm` e o Docker instalados.
    ```
 
 10. **Executar os testes**:
-    ```bash
-    pnpm test
-    ```
+   ```bash
+   pnpm test
+   ```
 
-11. **Executar os testes E2E do portal de documentação**:
+11. **Executar a suíte de integração do banco**:
+    ```bash
+    pnpm --filter @linyo/database test:integration
+    ```
+    Ela usa o Postgres local e valida regras que exigem o banco, como a
+    unicidade de telefones ativos dentro do workspace.
+
+12. **Executar os testes E2E do CRM e do portal de documentação**:
     ```bash
     pnpm exec playwright install chromium # apenas na primeira execução
     pnpm test:e2e
+    ```
+    A suíte usa serviços falsos locais para autenticação, API e WhatsApp; ela não acessa dados ou serviços reais.
+
+13. **Gerar o relatório de cobertura dos testes Vitest**:
+    ```bash
+    pnpm test:coverage
     ```
 
 

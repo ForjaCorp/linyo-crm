@@ -6,6 +6,10 @@ description:
 
 Use this workflow when adding or changing an outgoing webhook event, incoming webhook behavior, webhook payload, webhook version, signature behavior or retry behavior.
 
+Before changing a webhook capability, identify its owning backlog epic and
+confirm its status there. Do not describe a capability as available unless its
+owning task or cycle is `done`.
+
 ---
 
 ## 1. Read context

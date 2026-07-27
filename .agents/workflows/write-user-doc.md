@@ -12,7 +12,8 @@ User documentation lives in:
 apps/docs
 ```
 
-Until `apps/docs` exists, user documentation tasks may be drafted in the backlog or internal docs.
+When `apps/docs` exists, add or update user documentation there when an
+implemented user-facing behavior changes.
 
 ---
 
@@ -192,6 +193,9 @@ Do not create orphan docs pages.
 ## 10. Check product scope
 
 Do not document post-MVP features as if they exist.
+
+Also do not document incomplete work as available. Check the owning backlog epic
+and task before documenting a capability.
 
 Post-MVP examples:
 

@@ -181,6 +181,19 @@ Backlog files live in:
 docs/backlog/
 ```
 
+Use exactly one status vocabulary in epic headers and task tables:
+
+```txt
+planned
+in_progress
+blocked
+done
+deferred
+```
+
+The `Status` field in the relevant epic is authoritative. Do not maintain a
+second "active epic" list in indexes, READMEs, skills or workflows.
+
 Update backlog when:
 
 ```txt

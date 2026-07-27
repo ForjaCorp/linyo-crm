@@ -37,6 +37,10 @@ docs/INDEX.md
 docs/backlog/EPIC-00-foundation.md
 ```
 
+Then read `docs/backlog/README.md` and the epic that owns the task. The
+lowercase `Status` field at the top of the relevant epic is authoritative;
+agents must not duplicate an "active epic" elsewhere.
+
 Then read only the documents relevant to the task.
 
 Examples:

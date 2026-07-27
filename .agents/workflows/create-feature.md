@@ -16,9 +16,11 @@ Before coding, read:
 AGENTS.md
 docs/INDEX.md
 docs/backlog/EPIC-00-foundation.md
+docs/backlog/README.md
 ```
 
-Then read the relevant epic and docs.
+Then read the epic that owns the task and use its lowercase `Status` field as
+the source of truth. Do not infer scope or delivery status from an index.
 
 Common docs:
 

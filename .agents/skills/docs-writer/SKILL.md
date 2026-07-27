@@ -319,6 +319,19 @@ Riscos/cuidados
 
 Backlog should explain not only what to do, but how to do it safely.
 
+Use only these statuses in epic headers and task tables:
+
+```txt
+planned
+in_progress
+blocked
+done
+deferred
+```
+
+The status in the relevant epic is authoritative. Do not duplicate an active
+epic or a delivery-status summary in agent files.
+
 ---
 
 ## 12. User docs style

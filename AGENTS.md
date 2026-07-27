@@ -17,6 +17,10 @@ docs/INDEX.md
 docs/backlog/EPIC-00-foundation.md
 ```
 
+Then read `docs/backlog/README.md` and the epic that owns the task. The
+`Status` field at the top of that epic is the only source of truth for its
+delivery state; do not infer status from an index or a previous epic.
+
 When the `.agents/` folder exists, also read the relevant rules, skills and workflows for the task.
 
 ---

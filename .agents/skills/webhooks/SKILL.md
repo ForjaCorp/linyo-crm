@@ -48,6 +48,10 @@ Outgoing webhooks:
 Linyo sends domain events to external systems
 ```
 
+Before changing either type, confirm the owning task or cycle in
+`docs/backlog/`. Do not assume that a documented contract is already available
+in the product.
+
 ---
 
 ## 2. Incoming webhook purpose
@@ -114,7 +118,7 @@ create deal or deal_touchpoint
 apply tags
 save custom fields
 create timeline events
-schedule outgoing webhooks if configured
+schedule outgoing webhooks when the owning task requires it
 update incoming_webhook_log status
 return clear response
 ```

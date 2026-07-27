@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { cwd, execPath } from "node:process";

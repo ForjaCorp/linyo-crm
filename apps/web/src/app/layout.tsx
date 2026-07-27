@@ -1,6 +1,39 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/context/auth-context";
+
+const hostGrotesk = localFont({
+  src: [
+    {
+      path: "../../public/forja-assets/fonts/host-grotesk-400.ttf",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../public/forja-assets/fonts/host-grotesk-600.ttf",
+      weight: "600",
+      style: "normal",
+    },
+  ],
+  variable: "--font-host-grotesk",
+});
+
+const roboto = localFont({
+  src: [
+    {
+      path: "../../public/forja-assets/fonts/roboto-400.ttf",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../public/forja-assets/fonts/roboto-500.ttf",
+      weight: "500",
+      style: "normal",
+    },
+  ],
+  variable: "--font-roboto",
+});
 
 export const metadata: Metadata = {
   title: "Linyo CRM",
@@ -13,8 +46,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR">
-      <body className="antialiased min-h-screen bg-slate-950 text-slate-100">
+    <html lang="pt-BR" className={`${hostGrotesk.variable} ${roboto.variable}`}>
+      <body className="font-sans antialiased min-h-screen bg-brand-purple-dark text-brand-white">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

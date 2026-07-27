@@ -54,6 +54,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@linyo/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@linyo/whatsapp-provider':
         specifier: workspace:*
         version: link:../../packages/whatsapp-provider
@@ -75,6 +78,9 @@ importers:
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
+      express:
+        specifier: ^5.2.1
+        version: 5.2.1
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3
@@ -97,9 +103,6 @@ importers:
       '@linyo/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@linyo/database':
-        specifier: workspace:*
-        version: link:../../packages/database
       '@linyo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -222,6 +225,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@linyo/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@linyo/whatsapp-provider':
         specifier: workspace:*
         version: link:../../packages/whatsapp-provider
@@ -244,9 +250,6 @@ importers:
       '@linyo/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@linyo/database':
-        specifier: workspace:*
-        version: link:../../packages/database
       '@linyo/shared':
         specifier: workspace:*
         version: link:../../packages/shared

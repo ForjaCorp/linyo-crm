@@ -17,6 +17,7 @@
   "dependencies": {
     "@nestjs/common": "^11.1.28",
     "@nestjs/core": "^11.1.28",
+    "@linyo/database": "workspace:*",
     "@linyo/whatsapp-provider": "workspace:*",
     "bullmq": "^5.57.0",
     "reflect-metadata": "^0.2.2",
@@ -24,7 +25,6 @@
   },
   "devDependencies": {
     "@linyo/config": "workspace:*",
-    "@linyo/database": "workspace:*",
     "@linyo/shared": "workspace:*",
     "@nestjs/cli": "^11.0.24",
     "@nestjs/schematics": "^11.0.0",

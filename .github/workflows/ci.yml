@@ -73,6 +73,9 @@ jobs:
           DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/linyo_crm?schema=public"
         run: pnpm --filter @linyo/database prisma:migrate:deploy
 
+      - name: Build Database Package for Integration Tests
+        run: pnpm --filter @linyo/database build
+
       - name: Run Database Integration Suite
         env:
           DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/linyo_crm?schema=public"
@@ -89,6 +92,14 @@ jobs:
         if: always()
         run: |
           echo "## Vitest coverage" >> "$GITHUB_STEP_SUMMARY"
+          coverage_files=(
+            apps/api/coverage/coverage-summary.json
+            apps/worker/coverage/coverage-summary.json
+          )
+          if [[ ! -f "${coverage_files[0]}" || ! -f "${coverage_files[1]}" ]]; then
+            echo "Coverage artifacts were not generated; skipping summary." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           node -e 'const fs = require("node:fs"); const paths = [["API", "apps/api/coverage/coverage-summary.json"], ["Worker", "apps/worker/coverage/coverage-summary.json"]]; console.log("| Package | Lines | Branches | Functions | Statements |\\n| --- | ---: | ---: | ---: | ---: |"); for (const [name, path] of paths) { const total = JSON.parse(fs.readFileSync(path)).total; console.log(`| ${name} | ${total.lines.pct}% | ${total.branches.pct}% | ${total.functions.pct}% | ${total.statements.pct}% |`); }' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install Playwright Chromium

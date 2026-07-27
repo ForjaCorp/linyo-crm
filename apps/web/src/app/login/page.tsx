@@ -63,7 +63,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-purple-dark p-4 relative overflow-hidden font-sans">
+    <main className="flex min-h-screen items-center justify-center bg-brand-purple-dark p-4 relative overflow-hidden font-sans">
       {/* Background radial glow */}
       <div className="absolute -top-40 -left-40 w-[600px] h-[600px] bg-brand-purple/15 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 w-[600px] h-[600px] bg-brand-orange/5 rounded-full blur-[140px] pointer-events-none" />
@@ -77,23 +77,25 @@ export default function LoginPage() {
 
       <div className="w-full max-w-md space-y-8 rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-xl p-8 shadow-2xl relative z-10">
         <div className="text-center">
-          <div className="flex justify-center mb-5">
-            <div className="relative p-3.5 rounded-2xl bg-brand-purple/45 border border-border-brand/40 shadow-inner">
-              <img src="/forja-assets/forjacorp-logo.svg" alt="Forja Logo" className="h-10 w-10" />
-              <img
-                src="/forja-assets/star-purple.svg"
-                alt="Star Decor"
-                className="absolute -top-1.5 -right-1.5 h-4 w-4 animate-pulse"
-              />
-            </div>
+          <div className="relative inline-block mb-3">
+            <h2 className="font-heading text-4xl font-bold text-brand-white tracking-tight leading-none">
+              Linyo CRM
+            </h2>
+            <img
+              src="/forja-assets/star-purple.svg"
+              alt="Star Decor"
+              className="absolute -top-3.5 -right-3.5 h-4 w-4 animate-pulse"
+            />
           </div>
-          <h2 className="font-heading text-3xl font-bold text-brand-white tracking-tight leading-none">
-            Linyo CRM
-          </h2>
-          <p className="mt-2 text-[10px] uppercase tracking-[0.2em] text-brand-orange font-bold">
-            by Forja Corp
-          </p>
-          <p className="mt-4 text-sm text-brand-white-muted">
+          <div className="flex items-center justify-center gap-1.5 mt-2 text-xs text-brand-white-muted font-medium tracking-wide">
+            <span>by</span>
+            <img
+              src="/forja-assets/forjacorp-logo.svg"
+              alt="Forja Corp Logo"
+              className="h-4.5 w-auto opacity-95"
+            />
+          </div>
+          <p className="mt-5 text-sm text-brand-white-muted">
             {isSignUp ? "Crie sua conta para começar" : "Faça login para gerenciar suas vendas"}
           </p>
         </div>
@@ -183,6 +185,6 @@ export default function LoginPage() {
           </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

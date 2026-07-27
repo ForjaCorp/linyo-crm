@@ -1,6 +1,6 @@
 # Linyo CRM — EPIC-10 Beta Deploy Inventory
 
-Status: `draft`  
+Status: `in_progress`  
 Product: **Linyo**  
 Repository: `linyo-crm`  
 Scope: EPIC-10 Beta Production Deploy

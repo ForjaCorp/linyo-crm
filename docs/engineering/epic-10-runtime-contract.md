@@ -233,31 +233,31 @@ This checklist provides standard procedures for configuring Linyo CRM within a C
 The monorepo contains a single Dockerfile in the root. The operator must create three separate Application resources in Coolify, all pointing to the same repository:
 
 #### 1. Web App
-- [ ] **Resource Type**: Application
-- [ ] **Build Context**: `.`
-- [ ] **Dockerfile Path**: `./Dockerfile`
-- [ ] **Docker Build Target**: `web`
-- [ ] **Public Route**: Yes
-- [ ] **Suggested Domain**: `https://app.<domain>` (or `https://app.example.com`)
-- [ ] **Port**: `3000`
+- [x] **Resource Type**: Application
+- [x] **Build Context**: `.`
+- [x] **Dockerfile Path**: `./Dockerfile`
+- [x] **Docker Build Target**: `web`
+- [x] **Public Route**: Yes
+- [x] **Suggested Domain**: `https://app.linyo.forjacorp.com`
+- [x] **Port**: `3000`
 
 #### 2. API App
-- [ ] **Resource Type**: Application
-- [ ] **Build Context**: `.`
-- [ ] **Dockerfile Path**: `./Dockerfile`
-- [ ] **Docker Build Target**: `api`
-- [ ] **Public Route**: Yes
-- [ ] **Suggested Domain**: `https://api.<domain>` (or `https://api.example.com`)
-- [ ] **Port**: `4000`
+- [x] **Resource Type**: Application
+- [x] **Build Context**: `.`
+- [x] **Dockerfile Path**: `./Dockerfile`
+- [x] **Docker Build Target**: `api`
+- [x] **Public Route**: Yes
+- [x] **Suggested Domain**: `https://api.linyo.forjacorp.com`
+- [x] **Port**: `4000`
 
 #### 3. Worker App
-- [ ] **Resource Type**: Application configured as a private/background runtime
-- [ ] **Build Context**: `.`
-- [ ] **Dockerfile Path**: `./Dockerfile`
-- [ ] **Docker Build Target**: `worker`
-- [ ] **Public Route**: No (Private service)
-- [ ] **Port**: None (No port should be exposed)
-- [ ] **Validation Note**: Coolify's handling of services without an exposed port must be validated during the initial deployment to ensure the container starts and runs continuously without healthy/ready port-check failures.
+- [x] **Resource Type**: Application configured as a private/background runtime
+- [x] **Build Context**: `.`
+- [x] **Dockerfile Path**: `./Dockerfile`
+- [x] **Docker Build Target**: `worker`
+- [x] **Public Route**: No (Private service)
+- [x] **Port**: None (No port should be exposed)
+- [x] **Validation Note**: Coolify's handling of services without an exposed port must be validated during the initial deployment to ensure the container starts and runs continuously without healthy/ready port-check failures.
 
 ---
 

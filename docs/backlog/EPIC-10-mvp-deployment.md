@@ -1,6 +1,6 @@
 # EPIC-10 — Deploy Beta de Produção
 
-Status: `planned`  
+Status: `in_progress`  
 Prioridade: `high`  
 Fase: MVP  
 Dependência original: após EPIC-07, EPIC-08 e EPIC-09  

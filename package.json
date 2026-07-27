@@ -12,6 +12,8 @@
     "test": "turbo test",
     "test:coverage": "pnpm --filter @linyo/api exec vitest run --coverage && pnpm --filter @linyo/worker exec vitest run --coverage && pnpm --filter @linyo/whatsapp-provider exec vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:setup": "vitest run tests/setup.test.ts",
+    "setup": "node scripts/setup.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

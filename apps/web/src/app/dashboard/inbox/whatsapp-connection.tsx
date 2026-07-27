@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import { Loader2, QrCode, RefreshCw, Wifi, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface WhatsAppAccount {
@@ -347,61 +348,88 @@ export function WhatsAppConnection() {
 
   if (isLoading) {
     return (
-      <div className="p-4 text-center text-xs text-slate-500">Carregando status do WhatsApp...</div>
+      <div className="p-6 text-center text-xs text-brand-white-muted font-medium font-sans flex items-center justify-center gap-2">
+        <Loader2 className="h-4.5 w-4.5 animate-spin text-brand-orange" />
+        <span>Carregando status do WhatsApp...</span>
+      </div>
     );
   }
 
   if (!account) {
     return (
-      <div className="m-4 rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-center shadow-lg">
-        <h3 className="mb-2 text-sm font-bold text-white">Conectar WhatsApp</h3>
-        <p className="mb-4 text-xs text-slate-400">
-          Nenhuma conta conectada. Conecte seu WhatsApp para enviar e receber mensagens.
+      <div className="m-4 rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 text-center shadow-xl relative overflow-hidden font-sans">
+        {/* Subtle glow */}
+        <div className="absolute -top-10 -left-10 w-24 h-24 bg-brand-orange/10 rounded-full blur-2xl pointer-events-none" />
+
+        <h3 className="mb-2 text-sm font-bold text-brand-white font-heading">Conectar WhatsApp</h3>
+        <p className="mb-5 text-xs text-brand-white-muted leading-relaxed">
+          Nenhuma conta ativa neste workspace. Conecte seu celular para começar a receber e
+          responder mensagens.
         </p>
-        {error && <p className="mb-3 text-xs text-red-400">{error}</p>}
+        {error && <p className="mb-3 text-xs text-red-400 font-semibold">{error}</p>}
         <button
           type="button"
           onClick={() => void handleCreateAccount()}
           disabled={isCreating}
-          className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 transition"
+          className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-4 py-2.5 text-xs font-semibold text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 transition cursor-pointer font-heading tracking-wide"
         >
-          {isCreating ? "Criando..." : "Conectar Agora"}
+          {isCreating ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Criando...</span>
+            </>
+          ) : (
+            <>
+              <QrCode className="h-4 w-4" />
+              <span>Conectar Agora</span>
+            </>
+          )}
         </button>
       </div>
     );
   }
 
   const statusColors = {
-    CONNECTED: "text-emerald-400",
-    CONNECTING: "text-yellow-400",
-    DISCONNECTED: "text-slate-400",
-    ERROR: "text-red-400",
-    PENDING: "text-indigo-400",
+    CONNECTED: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
+    CONNECTING: "text-amber-400 bg-amber-500/10 border-amber-500/25",
+    DISCONNECTED: "text-brand-white-muted bg-brand-purple-muted/10 border-border-brand",
+    ERROR: "text-red-400 bg-red-500/10 border-red-500/25",
+    PENDING: "text-brand-orange bg-brand-orange/10 border-brand-orange/25",
   };
 
   const statusLabel = {
     CONNECTED: "Conectado",
     CONNECTING: "Conectando...",
     DISCONNECTED: "Desconectado",
-    ERROR: "Erro",
-    PENDING: "Pendente",
+    ERROR: "Erro de Conexão",
+    PENDING: "Aguardando...",
   };
 
   return (
-    <div className="m-4 rounded-xl border border-slate-800 bg-slate-900/50 p-6 shadow-lg flex flex-col items-center">
-      <div className="mb-4 flex w-full min-w-0 items-start justify-between gap-3">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-bold text-white">WhatsApp</h3>
+    <div className="m-4 rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 shadow-xl flex flex-col items-center relative overflow-hidden font-sans">
+      {/* Background decoration */}
+      <div className="absolute -top-12 -right-12 w-28 h-28 bg-brand-purple-light/20 rounded-full blur-2xl pointer-events-none" />
+
+      <div className="mb-5 flex w-full min-w-0 items-center justify-between gap-3">
+        <h3 className="min-w-0 flex-1 truncate text-sm font-bold text-brand-white font-heading">
+          WhatsApp
+        </h3>
         <span
-          className={`shrink-0 whitespace-nowrap text-xs font-bold uppercase tracking-wider ${statusColors[account.status] || "text-slate-400"}`}
+          className={`shrink-0 whitespace-nowrap rounded-lg border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+            statusColors[account.status] ||
+            "text-brand-white-muted bg-brand-purple-muted/10 border-border-brand"
+          }`}
         >
           {statusLabel[account.status] || account.status}
         </span>
       </div>
 
-      {error && <p className="mb-3 w-full text-center text-xs text-red-400">{error}</p>}
+      {error && (
+        <p className="mb-3 w-full text-center text-xs text-red-400 font-semibold">{error}</p>
+      )}
 
       {account.status !== "CONNECTED" && qrCodeBase64 ? (
-        <div className="mb-4 rounded-lg bg-white p-2">
+        <div className="mb-4 rounded-xl bg-brand-white p-3.5 shadow-md border border-border-brand">
           <img
             src={
               qrCodeBase64.startsWith("data:")
@@ -409,52 +437,57 @@ export function WhatsAppConnection() {
                 : `data:image/png;base64,${qrCodeBase64}`
             }
             alt="QR Code WhatsApp"
-            className="h-48 w-48 object-contain"
+            className="h-44 w-44 object-contain"
           />
         </div>
       ) : account.status !== "CONNECTED" ? (
-        <div className="mb-4 flex flex-col h-48 w-48 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 p-4 text-center">
-          <p className="text-xs text-slate-400">
-            Aguardando QR Code da Evolution. Se demorar, clique em Atualizar Status.
+        <div className="mb-4 flex flex-col h-44 w-44 items-center justify-center rounded-xl border border-border-brand bg-brand-purple-dark/65 p-4 text-center">
+          <Loader2 className="h-6 w-6 animate-spin text-brand-orange mb-3" />
+          <p className="text-[11px] text-brand-white-muted leading-relaxed">
+            Aguardando QR Code da Evolution...
           </p>
           {refreshCount >= 2 && (
-            <p className="text-[10px] text-yellow-500/80 mt-3">
-              A Evolution local ainda não retornou o QR Code. Isso pode ser instabilidade do
-              Baileys/infra local.
+            <p className="text-[9px] text-brand-yellow mt-2">
+              A resposta local pode demorar devido à inicialização da API.
             </p>
           )}
         </div>
       ) : (
-        <div className="mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500/20 border-4 border-emerald-500/30">
-          <span className="text-4xl">✅</span>
+        <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/10 border border-emerald-500/25">
+          <Wifi className="h-10 w-10 text-emerald-400" />
         </div>
       )}
 
       {account.status !== "CONNECTED" && (
-        <p className="mb-4 text-center text-xs text-slate-400">
-          Abra o WhatsApp no seu celular, vá em "Aparelhos conectados" e escaneie o código acima.
+        <p className="mb-5 text-center text-xs text-brand-white-muted leading-relaxed">
+          Abra o WhatsApp no celular, vá em{" "}
+          <strong className="text-brand-white">Aparelhos Conectados</strong> e escaneie o QR Code.
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={() => void handleRefreshStatus()}
-        disabled={isRefreshing}
-        className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-700 disabled:opacity-50 transition"
-      >
-        {isRefreshing ? "Atualizando..." : "Atualizar Status"}
-      </button>
-
-      {account.status === "CONNECTED" && (
+      <div className="w-full space-y-2">
         <button
           type="button"
-          onClick={() => void handleDisconnect()}
-          disabled={isDisconnecting}
-          className="mt-3 w-full rounded-lg border border-slate-700 bg-transparent px-4 py-2 text-xs font-semibold text-slate-300 shadow-sm hover:border-slate-500 hover:bg-slate-800 disabled:opacity-50 transition"
+          onClick={() => void handleRefreshStatus()}
+          disabled={isRefreshing}
+          className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-border-brand bg-brand-purple/40 px-4 py-2 text-xs font-semibold text-brand-white shadow-sm hover:bg-brand-purple-light/40 disabled:opacity-50 transition cursor-pointer"
         >
-          {isDisconnecting ? "Desconectando..." : "Desconectar"}
+          <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+          <span>{isRefreshing ? "Atualizando..." : "Atualizar Status"}</span>
         </button>
-      )}
+
+        {account.status === "CONNECTED" && (
+          <button
+            type="button"
+            onClick={() => void handleDisconnect()}
+            disabled={isDisconnecting}
+            className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-2 text-xs font-semibold text-red-400 shadow-sm hover:border-red-500/30 hover:bg-red-500/10 disabled:opacity-50 transition cursor-pointer group"
+          >
+            <WifiOff className="h-3.5 w-3.5 transition-transform group-hover:scale-105" />
+            <span>{isDisconnecting ? "Desconectando..." : "Desconectar"}</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }

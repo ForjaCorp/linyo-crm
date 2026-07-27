@@ -1,4 +1,5 @@
 import { useAuth } from "@/context/auth-context";
+import { CircleDollarSign, Globe, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { DealWithContact } from "./KanbanBoard";
@@ -67,11 +68,11 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
   const getStatusColor = (status: string) => {
     switch (status) {
       case "WON":
-        return "bg-emerald-900/40 text-emerald-300 border-emerald-800";
+        return "bg-emerald-950/45 text-emerald-400 border-emerald-500/25";
       case "LOST":
-        return "bg-red-900/40 text-red-300 border-red-800";
+        return "bg-red-950/45 text-red-400 border-red-500/25";
       default:
-        return "bg-slate-800 text-slate-300 border-slate-700";
+        return "bg-brand-purple-dark/65 text-brand-white-muted border-border-brand/40";
     }
   };
 
@@ -103,25 +104,31 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-slate-700 bg-slate-900 p-4 shadow-sm transition hover:border-slate-600">
-      <div className="flex items-start justify-between">
-        <h4 className="font-semibold text-slate-100 text-sm truncate" title={displayName}>
+    <div className="flex flex-col gap-3.5 rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-4 shadow-md transition hover:border-brand-orange/45 hover:bg-brand-purple/35 font-sans relative overflow-hidden group">
+      {/* Glow on hover */}
+      <div className="absolute top-0 right-0 w-16 h-16 bg-brand-orange/5 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+
+      <div className="flex items-start justify-between gap-2">
+        <h4
+          className="font-heading font-bold text-brand-white text-sm truncate leading-tight"
+          title={displayName}
+        >
           {displayName}
         </h4>
         <span
-          className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase border ${getStatusColor(deal.status)}`}
+          className={`px-2 py-0.5 rounded-lg text-[9px] font-bold tracking-wider uppercase border shrink-0 ${getStatusColor(deal.status)}`}
         >
           {getStatusText(deal.status)}
         </span>
       </div>
 
-      <div className="text-xs text-slate-400 space-y-1">
+      <div className="text-xs text-brand-white-muted space-y-2">
         <div className="flex items-center justify-between gap-2" title="Telefone">
           <div className="flex items-center gap-2">
-            <span>📞</span>
-            <span className="font-mono">
+            <Phone className="h-3.5 w-3.5 text-brand-purple-muted" />
+            <span className="font-mono text-brand-white">
               {deal.contact.phoneE164 || (
-                <span className="text-slate-600 italic">Sem telefone</span>
+                <span className="text-brand-purple-muted italic">Sem telefone</span>
               )}
             </span>
           </div>
@@ -134,38 +141,41 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
             {chatLoading ? (
               <span className="h-3 w-3 animate-spin rounded-full border border-emerald-400 border-t-transparent" />
             ) : (
-              <span>💬 Conversar</span>
+              <>
+                <MessageSquare className="h-3 w-3" />
+                <span>Conversar</span>
+              </>
             )}
           </button>
         </div>
         {chatFeedback && (
-          <div className="text-[10px] text-amber-400 font-medium bg-slate-950 border border-slate-800 rounded px-2 py-1 shadow-md">
+          <div className="text-[10px] text-brand-yellow font-medium bg-brand-purple-dark border border-border-brand/40 rounded-lg px-2.5 py-1.5 shadow-md">
             {chatFeedback}
           </div>
         )}
         {deal.contact.email && (
-          <div className="flex items-center gap-2 truncate" title="Email">
-            <span>✉️</span>
-            <span className="truncate">{deal.contact.email}</span>
+          <div className="flex items-center gap-2 truncate" title="E-mail">
+            <Mail className="h-3.5 w-3.5 text-brand-purple-muted shrink-0" />
+            <span className="truncate text-brand-white">{deal.contact.email}</span>
           </div>
         )}
         <div className="flex items-center gap-2 truncate" title="Origem / Canal">
-          <span>🌍</span>
-          <span className="truncate">
+          <Globe className="h-3.5 w-3.5 text-brand-purple-muted shrink-0" />
+          <span className="truncate text-brand-white">
             {translateSource(deal.sourcePlatform, "Desconhecida")} /{" "}
             {translateSource(deal.sourceChannel, "Desconhecido")}
           </span>
         </div>
         {deal.value != null && (
-          <div className="flex items-center gap-2 text-indigo-300 font-medium mt-1">
-            <span>💰</span>
+          <div className="flex items-center gap-2 text-brand-yellow font-semibold mt-1">
+            <CircleDollarSign className="h-3.5 w-3.5 text-brand-yellow shrink-0" />
             <span>{formatCurrency(deal.value, deal.currency || "BRL")}</span>
           </div>
         )}
       </div>
 
-      <div className="mt-2 border-t border-slate-800 pt-3">
-        <label className="text-[10px] uppercase font-semibold text-slate-500 mb-1 block">
+      <div className="mt-1 border-t border-border-brand/40 pt-3">
+        <label className="text-[10px] uppercase font-bold tracking-wider text-brand-purple-muted mb-1 block">
           Mover para etapa:
           <select
             value={deal.pipelineStageId}
@@ -177,7 +187,7 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
                 onMoveStage(deal.id, newStageId, newStage.stageType);
               }
             }}
-            className="w-full mt-1 h-8 rounded border border-slate-700 bg-slate-950 px-2 text-xs text-white outline-none focus:border-indigo-500"
+            className="w-full mt-1.5 h-8 rounded-lg border border-border-brand bg-brand-purple-dark/80 px-2 text-xs text-brand-white outline-none focus:border-brand-orange transition-colors"
           >
             {stages.map((stage) => (
               <option key={stage.id} value={stage.id}>
@@ -190,11 +200,11 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
         <button
           type="button"
           onClick={() => onDiscard(deal.id)}
-          className="mt-2 w-full flex items-center justify-center gap-1.5 rounded border border-amber-900/50 bg-amber-900/10 px-3 py-1.5 text-[11px] font-medium text-amber-400 transition hover:bg-amber-900/20 hover:border-amber-700"
+          className="mt-2.5 w-full flex items-center justify-center gap-1.5 rounded-lg border border-brand-purple-muted/20 bg-brand-purple/20 px-3 py-1.5 text-[11px] font-semibold text-brand-white-muted transition hover:bg-brand-purple-light/35 hover:text-brand-white hover:border-brand-purple-muted/40 cursor-pointer group"
           title="Descartar oportunidade (não conta como perdida)"
         >
-          <span>🗑</span>
-          Descartar oportunidade
+          <Trash2 className="h-3.5 w-3.5 transition-transform group-hover:scale-105" />
+          <span>Descartar oportunidade</span>
         </button>
       </div>
     </div>

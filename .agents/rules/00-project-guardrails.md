@@ -2,9 +2,11 @@
 trigger: always_on
 ---
 
-# Project Guardrails
+# Shared Project Guardrails
 
-These are non-negotiable rules for AI agents working on Linyo CRM.
+These are non-negotiable shared repository rules for AI agents working on Linyo
+CRM. Every agent loads them through the routing in `AGENTS.md`, whether its
+interface discovers `.agents/` automatically or not.
 
 Before changing anything, read:
 

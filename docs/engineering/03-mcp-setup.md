@@ -1,4 +1,4 @@
-# Linyo CRM — MCP Setup
+# Linyo CRM — MCP Setup for AI Agents
 
 Status: `draft`  
 Product: **Linyo**  
@@ -9,7 +9,7 @@ Scope: Local development only
 
 ## 1. Purpose
 
-This document defines which MCPs may be useful for local development of Linyo CRM and how they should be used safely.
+This document defines which MCPs may be useful for local development of Linyo CRM and how they should be used safely from any compatible agent platform.
 
 MCPs are tools to help AI agents work better inside the development environment.
 

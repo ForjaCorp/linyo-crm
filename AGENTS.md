@@ -4,7 +4,8 @@ This repository contains the source code and internal documentation for **Linyo 
 
 Linyo is a simple CRM for teams that sell through WhatsApp. The MVP focuses on WhatsApp QR, inbox, contacts, opportunities, pipeline, webhooks, imports, tasks, notes and basic reporting.
 
-This project is designed to be developed with AI agents, especially in Antigravity.
+This project is designed to be developed with AI agents, regardless of the
+underlying LLM, CLI or IDE. Codex and Antigravity are examples, not boundaries.
 
 ---
 
@@ -27,9 +28,9 @@ When the `.agents/` folder exists, also read the relevant rules, skills and work
 
 ---
 
-## Antigravity structure
+## Unified agent configuration
 
-This project uses workspace-level agent configuration in:
+Every agent platform must use the same repository-owned policy:
 
 ```txt
 .agents/
@@ -41,220 +42,44 @@ This project uses workspace-level agent configuration in:
 
 Use them as follows:
 
-* `rules/`: short guardrails that should always be respected.
-* `skills/`: task-specific instructions loaded when relevant.
-* `workflows/`: step-by-step procedures for larger changes.
-* `hooks.json`: lightweight automation for agent guardrails.
+* `AGENTS.md`: portable entry point and non-negotiable baseline for every agent.
+* `docs/engineering/04-agent-guidelines.md`: canonical process and ownership details.
+* `.agents/rules/`: short guardrails that should always be respected.
+* `.agents/skills/`: task-specific instructions loaded when relevant.
+* `.agents/workflows/`: step-by-step procedures for larger changes.
+* `.agents/hooks.json`: Antigravity-specific lightweight automation.
 
-Do not duplicate all project documentation inside agent files. Agent files should point to the right docs when deeper context is needed.
+Every agent must read `AGENTS.md` and load relevant `.agents` material as
+directed here. A platform may load `.agents/` automatically, but that does not
+replace this contract or the canonical engineering guide. Do not duplicate
+policy or live delivery state in platform-specific configuration.
+
+### Skill invocation
+
+`.agents/skills/<skill-name>/SKILL.md` is the portable skill contract. When an
+agent interface supports slash commands, `/skill-name` must resolve to that
+file. In interfaces without slash commands, naming the skill or matching its
+task must load the same file. The invocation syntax may vary; the skill content
+and behavior must not.
 
 ---
 
-## Non-negotiable rules
+## Mandatory routing
 
-### Multi-workspace safety
-
-Never create or query CRM tenant data without respecting `workspace_id`.
-
-Tenant-owned records must be scoped by workspace.
-
-Examples of tenant-owned data:
+Read these shared rules for every implementation or documentation change:
 
 ```txt
-contacts
-deals
-conversations
-messages
-tasks
-notes
-tags
-webhooks
-imports
-timeline_events
-whatsapp_accounts
+.agents/rules/00-project-guardrails.md
+.agents/rules/02-security.md
+.agents/rules/03-quality.md
+.agents/rules/04-documentation.md
 ```
 
-A user from one workspace must never access data from another workspace.
+Then load only the task-specific skill or workflow. These files are the
+canonical detailed rules for workspace safety, provider isolation, database
+migrations, environments, MCPs, quality, TDD and documentation. Product scope
+comes from the owning backlog epic and product documentation; versioning and
+release rules come from `docs/engineering/05-versioning-and-releases.md`.
 
----
-
-### WhatsApp provider isolation
-
-Never call Evolution API directly from random modules.
-
-All WhatsApp operations must go through the provider layer:
-
-```txt
-WhatsAppProvider
-  -> EvolutionWhatsAppProvider
-```
-
-Future providers, such as the official WhatsApp API, must be added behind the same abstraction.
-
----
-
-### Database changes
-
-Never change the Prisma schema without a migration.
-
-Never edit a migration that has already been applied to a shared or production environment.
-
-When changing the data model, update:
-
-```txt
-docs/product/03-data-model.md
-```
-
-or create it first if it does not exist yet.
-
----
-
-### Documentation updates
-
-If behavior changes, update the relevant documentation.
-
-Examples:
-
-* business rules;
-* data model;
-* critical flows;
-* API contracts;
-* webhook contracts;
-* user docs;
-* agent rules or workflows.
-
-Do not let implementation drift away from docs.
-
----
-
-### Secrets and environments
-
-Never commit secrets.
-
-Do not commit real values for:
-
-```txt
-DATABASE_URL
-REDIS_URL
-SUPABASE_SERVICE_ROLE_KEY
-EVOLUTION_API_KEY
-R2_ACCESS_KEY_ID
-R2_SECRET_ACCESS_KEY
-JWT_SECRET
-WEBHOOK_SIGNING_SECRET
-```
-
-Use `.env.example` for variable names only.
-
-MCPs and agents must not access production resources.
-
----
-
-### MCP Usage Policy
-
-MCPs must be used selectively to improve accuracy, reduce assumptions, or help diagnose issues. Do not use them as a mandatory ritual.
-
-Use MCPs when:
-- the task depends on current/version-specific behavior of libraries or frameworks;
-- debugging frontend behavior, visual layout, browser console or Network;
-- inspecting CI/GitHub Actions failures;
-- validating Prisma schema/database behavior;
-- interacting with Supabase dev auth/config;
-- checking external documentation for APIs/libraries when local code is insufficient.
-
-Do not use MCPs when:
-- the task can be solved by reading local repository files;
-- the task is simple text/style cleanup;
-- the MCP would produce large irrelevant output;
-- the task involves production data or secrets;
-- the action would write/change external state without explicit approval.
-
-Write actions through MCPs require explicit human approval.
-MCPs must never be used to access production, expose secrets, bypass repo rules or skip git diff/review.
-See `docs/engineering/03-mcp-setup.md` for full details.
-
----
-
-### Quality checks
-
-Before finishing implementation work, run the relevant checks:
-
-```bash
-pnpm check
-pnpm typecheck
-pnpm test
-pnpm build
-```
-
-If a command does not exist yet, create or document it as part of the current foundation task.
-
----
-
-## Product boundaries for MVP
-
-The MVP includes:
-
-```txt
-WhatsApp QR
-Inbox
-Contacts
-Deals
-Pipeline
-Manual lead creation
-Spreadsheet import
-Incoming webhooks
-Outgoing webhooks
-Timeline
-Tasks
-Notes
-Tags
-Basic dashboard
-User documentation
-```
-
-The MVP does not include:
-
-```txt
-WhatsApp official API
-Omnichannel
-Mass campaigns
-Advanced chatbot
-Visual automation builder
-Meta Conversions API
-Mobile app
-Enterprise permissions
-```
-
----
-
-## Versioning
-
-Linyo uses:
-
-```txt
-SemVer
-Conventional Commits
-Release Please
-```
-
-During MVP, the product version stays in `v0.x.x`.
-
-External APIs and webhooks must be versioned from the beginning, starting with `/v1`.
-
----
-
-## Working style
-
-Prefer small, reviewable changes.
-
-When creating or modifying a feature:
-
-1. Read the relevant backlog epic.
-2. Read relevant product and engineering docs.
-3. Load relevant `.agents` rules, skills or workflows.
-4. Implement the smallest useful change.
-5. Update docs if behavior changed.
-6. Run checks.
-7. Summarize what changed and what remains.
-
-Do not introduce new architecture, libraries or major patterns without documenting the reason.
+Prefer small, reviewable changes. Do not introduce architecture, libraries or
+major patterns without documenting the reason.

@@ -14,6 +14,12 @@ docs/engineering/05-versioning-and-releases.md
 docs/backlog/EPIC-00-foundation.md
 ```
 
+Before creating, splitting or amending a commit, also read:
+
+```txt
+.agents/skills/commit-quality/SKILL.md
+```
+
 ---
 
 ## 1. Quality stack

@@ -119,7 +119,8 @@ docs/backlog/
 
 ## Agentes de IA
 
-Este projeto é pensado para ser desenvolvido com auxílio de agentes de IA, principalmente no Antigravity.
+Este projeto é pensado para ser desenvolvido com auxílio de agentes de IA,
+independentemente do LLM, CLI ou IDE. Codex e Antigravity são apenas exemplos.
 
 Antes de qualquer alteração, agentes devem ler:
 

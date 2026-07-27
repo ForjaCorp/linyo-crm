@@ -374,11 +374,13 @@ AGENTS.md
 Rules:
 
 * `AGENTS.md` must stay short.
-* `.agents/rules` must contain short, always-relevant guardrails.
+* `.agents/rules` must contain short, always-relevant shared guardrails.
 * `.agents/skills` must contain task-specific instructions.
 * `.agents/workflows` must contain repeatable step-by-step processes.
 * Avoid copying full documentation into agent files.
 * Prefer linking to the relevant docs.
+* Use `AGENTS.md` as the portable entry point for every agent; keep
+  platform-specific adapter configuration local and outside policy ownership.
 
 ---
 

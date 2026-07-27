@@ -55,6 +55,35 @@ Changing releases -> docs/engineering/05-versioning-and-releases.md
 Changing test infrastructure -> docs/engineering/02-environments.md
 ```
 
+### 2.1 Platform ownership
+
+Linyo supports any AI agent without maintaining separate policy sets. Codex and
+Antigravity are examples of compatible adapters, not the scope of this policy.
+
+| Location | Owner and purpose | Platform use |
+| --- | --- | --- |
+| `AGENTS.md` | Portable entry point and non-negotiable baseline. | Mandatory for every agent. |
+| `docs/engineering/04-agent-guidelines.md` | Canonical explanation of agent process, precedence and conventions. | Read when the process or configuration is relevant. |
+| `.agents/rules/` | Concise reusable guardrails. | May be auto-loaded or loaded through `AGENTS.md`. |
+| `.agents/skills/` and `.agents/workflows/` | Task routing and repeatable procedures. | Load only what the task needs, regardless of invocation syntax. |
+| `.agents/hooks.json` | Lightweight Antigravity automation. | Optional adapter only; it never replaces repository policy or CI. |
+| Local adapter configuration, such as `.codex/` | Tool setup, locally configured MCPs and UI-specific preferences. | Ignored by Git and never a source of repository policy. |
+
+Write a rule once in its owner location. A shorter reference is allowed only
+when it routes an agent to that owner; do not mirror whole rules between Codex
+and Antigravity files.
+
+### 2.2 Portable skill contract
+
+Each directory under `.agents/skills/` exposes one portable skill through its
+`SKILL.md`. A platform with slash-command support maps `/skill-name` to
+`.agents/skills/skill-name/SKILL.md`. Other platforms must load the same file
+when the user names the skill or when the task matches its description.
+
+Do not create parallel copies of a skill for different models or CLIs. Adapter
+documentation may describe its invocation syntax, but it must point back to
+the shared `SKILL.md`.
+
 ---
 
 ## 3. Language convention
@@ -636,6 +665,11 @@ test(webhooks): add payload validation tests
 ```
 
 Commit messages should be in EN-US.
+
+Before creating, splitting or amending a commit, load
+`.agents/skills/commit-quality/SKILL.md`. It requires a fresh review of the
+working tree, staged diff and recent timeline so commit messages and boundaries
+come from repository evidence rather than prior conversation context.
 
 Do not commit:
 

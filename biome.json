@@ -39,6 +39,9 @@
       "**/.next/**",
       "**/coverage/**",
       "**/.turbo/**",
+      "**/playwright-report/**",
+      "**/test-results/**",
+      "**/.playwright-mcp/**",
       "packages/database/src/generated/**"
     ]
   }

@@ -28,6 +28,6 @@
     "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "prisma", "@swc/core"]
   },
   "lint-staged": {
-    "*.{js,ts,tsx,json}": "biome check --write"
+    "*.{js,ts,tsx,json,css}": "biome check --write"
   }
 }

@@ -1,6 +1,21 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Clock,
+  Inbox,
+  Loader2,
+  MessageSquare,
+  RefreshCw,
+  Send,
+  Shield,
+  Smartphone,
+  Sparkles,
+  User,
+  X,
+} from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { WhatsAppConnection } from "./whatsapp-connection";
@@ -872,27 +887,28 @@ function InboxContent() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-140px)] items-stretch overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40 backdrop-blur-sm">
+    <div className="flex h-[calc(100vh-140px)] items-stretch overflow-hidden rounded-2xl border border-border-brand bg-brand-purple/10 backdrop-blur-md shadow-2xl font-sans">
       {/* COLUMN 1: CONVERSATION LIST */}
-      <aside className="flex w-80 flex-col border-r border-slate-800 shrink-0 bg-slate-950/20">
+      <aside className="flex w-80 flex-col border-r border-border-brand shrink-0 bg-brand-purple-dark/40">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 p-4 flex-none">
-          <h2 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-            <span>💬</span> Conversas
+        <div className="flex items-center justify-between border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/50">
+          <h2 className="text-sm font-bold tracking-tight text-brand-white flex items-center gap-2 font-heading uppercase">
+            <MessageSquare className="h-4.5 w-4.5 text-brand-orange" />
+            <span>Conversas</span>
           </h2>
           <button
             onClick={() => void loadConversations()}
             type="button"
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800/60 hover:text-white transition"
+            className="rounded-lg p-1.5 text-brand-white-muted hover:bg-brand-purple-light/45 hover:text-brand-white transition cursor-pointer"
             title="Atualizar conversas"
             disabled={isLoadingConversations}
           >
-            <span className={`block ${isLoadingConversations ? "animate-spin" : ""}`}>🔄</span>
+            <RefreshCw className={`h-4 w-4 ${isLoadingConversations ? "animate-spin" : ""}`} />
           </button>
         </div>
 
         {/* Tab Filters */}
-        <div className="flex border-b border-slate-800 p-1 bg-slate-950/40 text-xs flex-none">
+        <div className="flex border-b border-border-brand/40 p-1 bg-brand-purple-dark/30 text-[11px] flex-none">
           {(["open", "mine", "archived"] as const).map((tab) => {
             const labels = { open: "Abertas", mine: "Minhas", archived: "Arquivadas" };
             const isActive = activeTab === tab;
@@ -901,10 +917,10 @@ function InboxContent() {
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 type="button"
-                className={`flex-1 rounded-md py-1.5 font-medium transition ${
+                className={`flex-1 rounded-lg py-1.5 font-bold tracking-wide uppercase transition cursor-pointer ${
                   isActive
-                    ? "bg-slate-800 text-white shadow-sm border border-slate-700/50"
-                    : "text-slate-400 hover:text-white hover:bg-slate-800/20"
+                    ? "bg-brand-purple-dark text-brand-orange shadow-inner border border-border-brand/35"
+                    : "text-brand-white-muted hover:text-brand-white hover:bg-brand-purple/20"
                 }`}
               >
                 {labels[tab]}
@@ -914,27 +930,27 @@ function InboxContent() {
         </div>
 
         {/* Conversation List Content */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-800/40">
+        <div className="flex-1 overflow-y-auto divide-y divide-border-brand/20">
           {isLoadingConversations && conversations.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center p-4">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent mb-2" />
-              <p className="text-xs text-slate-500">Carregando atendimento...</p>
+              <Loader2 className="h-6 w-6 animate-spin text-brand-orange mb-2" />
+              <p className="text-xs text-brand-white-muted font-medium">Buscando conversas...</p>
             </div>
           ) : sidebarError ? (
-            <div className="p-4 text-center">
-              <p className="text-xs text-red-400 font-medium">Erro ao carregar</p>
+            <div className="p-4 text-center space-y-2">
+              <p className="text-xs text-red-455 font-semibold">Erro ao carregar</p>
               <button
                 onClick={() => void loadConversations()}
                 type="button"
-                className="mt-2 text-xs text-indigo-300 underline"
+                className="text-xs text-brand-orange font-bold hover:underline"
               >
                 Tentar novamente
               </button>
             </div>
           ) : filteredConversations.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-              <span className="text-xl mb-1 text-slate-600">📭</span>
-              <p className="text-xs text-slate-500 font-medium">Nenhuma conversa encontrada</p>
+              <Inbox className="h-6 w-6 text-brand-purple-muted mb-2" />
+              <p className="text-xs text-brand-white-muted italic">Nenhuma conversa encontrada</p>
             </div>
           ) : (
             filteredConversations.map((conv) => {
@@ -949,17 +965,17 @@ function InboxContent() {
                     router.push(`/dashboard/inbox?conversationId=${conv.id}`);
                   }}
                   type="button"
-                  className={`w-full flex items-start gap-3 p-3.5 text-left transition select-none ${
+                  className={`w-full flex items-start gap-3 p-3.5 text-left transition select-none cursor-pointer border-l-2 ${
                     isActive
-                      ? "bg-slate-800/80 border-l-2 border-indigo-500"
-                      : "hover:bg-slate-800/30"
+                      ? "bg-brand-purple/45 border-l-brand-orange"
+                      : "hover:bg-brand-purple/20 border-l-transparent"
                   }`}
                 >
                   {/* Initials Avatar */}
-                  <div className="relative shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 border border-slate-700 text-sm font-bold text-slate-200">
+                  <div className="relative shrink-0 flex h-10 w-10 items-center justify-center rounded-full bg-brand-purple-dark border border-border-brand/40 text-xs font-bold text-brand-white font-heading">
                     {getInitials(conv.contact.name)}
                     {hasUnread && (
-                      <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-indigo-500 border-2 border-slate-900" />
+                      <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-brand-orange border-2 border-brand-purple-dark" />
                     )}
                   </div>
 
@@ -967,18 +983,20 @@ function InboxContent() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between mb-0.5">
                       <span
-                        className={`truncate text-sm font-semibold text-white ${isActive ? "text-indigo-200" : ""}`}
+                        className={`truncate text-sm font-bold text-brand-white leading-tight font-heading ${isActive ? "text-brand-orange" : ""}`}
                       >
                         {conv.contact.name}
                       </span>
-                      <span className="text-[10px] text-slate-500 shrink-0">
+                      <span className="text-[10px] text-brand-white-muted font-medium shrink-0 ml-1.5">
                         {formatTime(conv.lastMessageAt)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <p className="truncate text-xs text-slate-400">{conv.contact.phoneE164}</p>
+                    <div className="flex items-center justify-between gap-1 mt-0.5">
+                      <p className="truncate text-xs text-brand-white-muted font-mono">
+                        {conv.contact.phoneE164}
+                      </p>
                       {hasUnread && (
-                        <span className="rounded-full bg-indigo-500/20 border border-indigo-500/30 px-1.5 py-0.5 text-[9px] font-bold text-indigo-300">
+                        <span className="rounded-full bg-brand-orange/20 border border-brand-orange/30 px-1.5 py-0.5 text-[9px] font-bold text-brand-orange font-mono">
                           {conv.unreadCount}
                         </span>
                       )}
@@ -992,67 +1010,67 @@ function InboxContent() {
       </aside>
 
       {/* COLUMN 2: MESSAGE THREAD */}
-      <main className="flex flex-1 flex-col bg-slate-950/40 relative min-w-0">
+      <main className="flex flex-1 flex-col bg-brand-purple-dark/20 relative min-w-0">
         {activeConversation ? (
           <>
             {/* Thread Header */}
-            <div className="flex items-center justify-between border-b border-slate-800 p-4 flex-none bg-slate-950/20">
+            <div className="flex items-center justify-between border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/45">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-950 border border-indigo-800 text-xs font-bold text-indigo-200">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-purple-dark border border-border-brand/55 text-xs font-bold text-brand-white font-heading">
                   {getInitials(activeConversation.contact.name)}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="truncate text-sm font-semibold text-white">
+                  <h3 className="truncate text-sm font-bold text-brand-white font-heading leading-tight">
                     {activeConversation.contact.name}
                   </h3>
-                  <span className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
+                  <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1.5 mt-0.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     WhatsApp
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleQualifyConversation}
                   disabled={isQualifying}
-                  className="inline-flex items-center justify-center rounded-md border border-indigo-600 bg-indigo-600/20 px-3 py-1.5 text-[11px] font-semibold text-indigo-200 transition hover:bg-indigo-600/40 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center justify-center rounded-xl border border-brand-orange/30 bg-brand-orange/10 px-3.5 py-1.5 text-xs font-bold text-brand-orange transition hover:bg-brand-orange/20 hover:border-brand-orange disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer font-heading gap-1.5"
                   title="Qualificar oportunidade"
                 >
                   {isQualifying ? (
-                    <span className="mr-1.5 block h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-transparent" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <span className="mr-1.5 text-sm">✨</span>
+                    <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  Qualificar
+                  <span>Qualificar</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleCloseActiveConversation}
-                  className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 px-3.5 py-1.5 text-xs font-bold text-brand-white transition hover:bg-brand-purple-light/45 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer font-heading gap-1.5"
                   title="Fechar conversa"
                 >
-                  <span className="mr-1.5 text-sm">✕</span>
-                  Fechar conversa
+                  <X className="h-3.5 w-3.5 text-brand-white-muted" />
+                  <span>Fechar</span>
                 </button>
               </div>
             </div>
 
             {qualifyMessage && (
               <div
-                className={`border-b border-slate-800/70 px-4 py-2 text-xs flex items-center gap-2 ${
+                className={`border-b border-border-brand/45 px-4 py-2.5 text-xs font-semibold flex items-center gap-2 ${
                   qualifyMessage.type === "success"
-                    ? "bg-emerald-500/10 text-emerald-300"
-                    : "bg-red-500/10 text-red-300"
+                    ? "bg-emerald-500/10 text-emerald-400"
+                    : "bg-red-500/10 text-red-400"
                 }`}
               >
                 <span>{qualifyMessage.type === "success" ? "✅" : "❌"}</span>
-                {qualifyMessage.text}
+                <span>{qualifyMessage.text}</span>
               </div>
             )}
 
             {assumeConversationError && (
-              <div className="border-b border-slate-800/70 bg-red-500/10 px-4 py-2 text-xs text-red-300">
+              <div className="border-b border-border-brand/45 bg-red-500/5 px-4 py-2.5 text-xs text-red-400 font-semibold">
                 {assumeConversationError}
               </div>
             )}
@@ -1061,24 +1079,28 @@ function InboxContent() {
             <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
               {isLoadingMessages && messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center">
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent mb-2" />
-                  <p className="text-xs text-slate-500">Buscando mensagens...</p>
+                  <Loader2 className="h-6 w-6 animate-spin text-brand-orange mb-2" />
+                  <p className="text-xs text-brand-white-muted font-medium">
+                    Carregando histórico...
+                  </p>
                 </div>
               ) : messagesError ? (
-                <div className="p-4 text-center">
-                  <p className="text-xs text-red-400 font-medium">Erro ao carregar mensagens</p>
+                <div className="p-4 text-center space-y-2">
+                  <p className="text-xs text-red-455 font-semibold">Erro ao carregar mensagens</p>
                   <button
                     onClick={() => void loadMessages(activeConversation.id)}
                     type="button"
-                    className="mt-1 text-xs text-indigo-300 underline"
+                    className="text-xs text-brand-orange font-bold hover:underline"
                   >
                     Recarregar
                   </button>
                 </div>
               ) : messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
-                  <span className="text-2xl mb-1">💬</span>
-                  <p className="text-xs text-slate-500">Sem histórico disponível. Envie um oi!</p>
+                  <MessageSquare className="h-6 w-6 text-brand-purple-muted mb-2" />
+                  <p className="text-xs text-brand-white-muted italic">
+                    Sem histórico disponível. Envie um oi!
+                  </p>
                 </div>
               ) : (
                 messages.map((msg) => {
@@ -1089,30 +1111,31 @@ function InboxContent() {
                       className={`flex w-full ${isInbound ? "justify-start" : "justify-end"}`}
                     >
                       <div
-                        className={`max-w-[70%] rounded-lg px-3.5 py-2 text-sm shadow-sm relative group ${
+                        className={`max-w-[70%] rounded-2xl px-4 py-2.5 text-sm shadow-sm relative group ${
                           isInbound
-                            ? "bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/50"
-                            : "bg-indigo-600 text-white rounded-tr-none border border-indigo-500/20"
+                            ? "bg-brand-purple-dark/85 text-brand-white rounded-tl-none border border-border-brand/40"
+                            : "bg-gradient-to-r from-brand-orange to-amber-600 text-brand-white rounded-tr-none border border-brand-orange/25"
                         }`}
                       >
                         {/* Message content */}
-                        <div className="whitespace-pre-wrap break-words pr-2">
+                        <div className="whitespace-pre-wrap break-words pr-2 leading-relaxed">
                           {msg.content || (
-                            <span className="text-xs italic text-slate-400">
+                            <span className="text-xs italic text-brand-purple-muted">
                               [Mídia não suportada no MVP]
                             </span>
                           )}
                         </div>
 
                         {msg.status === "FAILED" && (
-                          <div className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-red-300 bg-red-950/40 border border-red-900/30 rounded px-2 py-1 select-none">
-                            <span>⚠️ Falha:</span>
+                          <div className="mt-2 flex items-center gap-1 text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/25 rounded-lg px-2 py-1 select-none">
+                            <AlertTriangle className="h-3 w-3" />
+                            <span>Falha:</span>
                             <span>{msg.failureReason || "Erro ao enviar mensagem"}</span>
                           </div>
                         )}
 
                         {/* Message footer */}
-                        <div className="flex items-center justify-end gap-1.5 mt-1 text-[9px] text-slate-400 select-none">
+                        <div className="flex items-center justify-end gap-1.5 mt-1.5 text-[9px] text-brand-white-muted select-none">
                           <span>{formatTime(msg.occurredAt)}</span>
                           {!isInbound && (
                             <span title={msg.failureReason || getMessageStatusLabel(msg.status)}>
@@ -1120,8 +1143,12 @@ function InboxContent() {
                               {msg.status === "SENT" && "✓"}
                               {msg.status === "RECEIVED" && "✓"}
                               {msg.status === "DELIVERED" && "✓✓"}
-                              {msg.status === "READ" && <span className="text-indigo-200">✓✓</span>}
-                              {msg.status === "FAILED" && <span className="text-red-400">⚠️</span>}
+                              {msg.status === "READ" && (
+                                <span className="text-brand-orange font-bold">✓✓</span>
+                              )}
+                              {msg.status === "FAILED" && (
+                                <span className="text-red-400 font-bold">⚠️</span>
+                              )}
                             </span>
                           )}
                         </div>
@@ -1134,11 +1161,12 @@ function InboxContent() {
             </div>
 
             {/* Message Composer (Fase 5.3) */}
-            <div className="border-t border-slate-800 p-4 bg-slate-950/20 flex-none">
+            <div className="border-t border-border-brand/40 p-4 bg-brand-purple-dark/30 flex-none">
               <form onSubmit={(e) => void handleSendMessage(e)} className="space-y-2">
                 {sendingError && (
                   <div className="text-[11px] font-semibold text-red-400 flex items-center gap-1.5 px-1">
-                    <span>⚠️</span> {sendingError}
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{sendingError}</span>
                   </div>
                 )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -1149,17 +1177,20 @@ function InboxContent() {
                     onChange={(e) => setNewMessageText(e.target.value)}
                     disabled={isSending}
                     placeholder="Digite uma mensagem..."
-                    className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900/50 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 transition"
+                    className="min-w-0 flex-1 rounded-xl border border-border-brand bg-brand-purple-dark/80 px-4 text-sm text-brand-white placeholder-brand-purple-muted outline-none focus:border-brand-orange disabled:opacity-50 transition-colors h-10"
                   />
                   <button
                     type="submit"
                     disabled={isSending || !newMessageText.trim()}
-                    className="w-full sm:w-auto flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 active:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 transition h-[38px] shrink-0"
+                    className="w-full sm:w-auto flex items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-4.5 py-2 text-xs font-bold text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition h-10 shrink-0 cursor-pointer font-heading tracking-wide gap-1.5"
                   >
                     {isSending ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <span>Enviar 🚀</span>
+                      <>
+                        <Send className="h-3.5 w-3.5" />
+                        <span>Enviar</span>
+                      </>
                     )}
                   </button>
                 </div>
@@ -1168,20 +1199,24 @@ function InboxContent() {
           </>
         ) : isLoadingStartContact ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-8 select-none">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent mb-2" />
-            <p className="text-xs text-slate-500">Carregando dados do contato...</p>
+            <Loader2 className="h-6 w-6 animate-spin text-brand-orange mb-2" />
+            <p className="text-xs text-brand-white-muted font-medium">
+              Carregando dados do contato...
+            </p>
           </div>
         ) : startModeError ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-8 select-none">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-950 border border-red-800 text-red-400 text-2xl mb-4">
-              ⚠️
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 border border-red-500/25 text-red-400 mb-4">
+              <AlertTriangle className="h-8 w-8" />
             </div>
-            <h3 className="text-sm font-semibold text-white mb-1">Erro ao iniciar conversa</h3>
-            <p className="text-xs text-red-400 max-w-xs mb-4">{startModeError}</p>
+            <h3 className="text-sm font-bold text-brand-white font-heading mb-1">
+              Erro ao iniciar conversa
+            </h3>
+            <p className="text-xs text-red-450 max-w-xs mb-4 leading-relaxed">{startModeError}</p>
             <button
               onClick={handleCloseActiveConversation}
               type="button"
-              className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+              className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 px-4 py-2 text-xs font-bold text-brand-white hover:bg-brand-purple-light/45 cursor-pointer"
             >
               Voltar
             </button>
@@ -1189,62 +1224,68 @@ function InboxContent() {
         ) : startModeContact ? (
           <>
             {/* Nova Conversa Header */}
-            <div className="flex items-center justify-between border-b border-slate-800 p-4 flex-none bg-slate-950/20">
+            <div className="flex items-center justify-between border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/45">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-950 border border-indigo-800 text-xs font-bold text-indigo-200 shrink-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-purple-dark border border-border-brand/55 text-xs font-bold text-brand-white font-heading shrink-0">
                   {getInitials(startModeContact.name)}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="truncate text-sm font-semibold text-white">
+                  <h3 className="truncate text-sm font-bold text-brand-white font-heading leading-tight">
                     {startModeContact.name}
                   </h3>
-                  <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1">
+                  <span className="text-[10px] text-brand-white-muted font-medium flex items-center gap-1 mt-0.5">
                     Nova conversa ({startModeContact.phoneE164 || "Sem telefone"})
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleCloseActiveConversation}
-                  className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800"
+                  className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 px-3.5 py-1.5 text-xs font-bold text-brand-white hover:bg-brand-purple-light/45 cursor-pointer font-heading"
                   title="Cancelar nova conversa"
                 >
-                  <span className="mr-1.5 text-sm">✕</span>
-                  Cancelar
+                  <X className="h-3.5 w-3.5 text-brand-white-muted mr-1" />
+                  <span>Cancelar</span>
                 </button>
               </div>
             </div>
 
             {/* Nova Conversa Content */}
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8 select-none overflow-y-auto">
-              <span className="text-3xl mb-3">💬</span>
-              <h4 className="text-sm font-semibold text-white mb-1">Iniciando Conversa</h4>
-              <p className="text-xs text-slate-400 max-w-sm">
+              <MessageSquare className="h-10 w-10 text-brand-purple-muted mb-3" />
+              <h4 className="text-sm font-bold text-brand-white font-heading mb-1">
+                Iniciando Conversa
+              </h4>
+              <p className="text-xs text-brand-white-muted max-w-sm leading-relaxed">
                 Envie a primeira mensagem para {startModeContact.name}. A conversa será criada e
                 associada a este contato no envio da primeira mensagem.
               </p>
               {!startModeContact.phoneE164 && (
-                <div className="mt-4 rounded-md border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-300 max-w-sm flex items-center gap-2">
-                  <span>⚠️</span> O contato não possui telefone cadastrado. O envio está
-                  desabilitado.
+                <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-xs text-red-400 max-w-sm flex items-center gap-2 font-medium">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>O contato não possui telefone cadastrado. O envio está desabilitado.</span>
                 </div>
               )}
               {startModeContact.phoneE164 &&
                 !whatsappAccounts.some((acc) => acc.status === "CONNECTED") && (
-                  <div className="mt-4 rounded-md border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-300 max-w-sm flex items-center gap-2">
-                    <span>⚠️</span> Nenhuma conta de WhatsApp conectada neste workspace. O envio está
-                    desabilitado.
+                  <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-xs text-red-400 max-w-sm flex items-center gap-2 font-medium">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>
+                      Nenhuma conta de WhatsApp conectada neste workspace. O envio está
+                      desabilitado.
+                    </span>
                   </div>
                 )}
             </div>
 
             {/* Nova Conversa Composer */}
-            <div className="border-t border-slate-800 p-4 bg-slate-950/20 flex-none">
+            <div className="border-t border-border-brand/40 p-4 bg-brand-purple-dark/30 flex-none">
               <form onSubmit={(e) => void handleSendStartMessage(e)} className="space-y-2">
                 {sendingError && (
                   <div className="text-[11px] font-semibold text-red-400 flex items-center gap-1.5 px-1">
-                    <span>⚠️</span> {sendingError}
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{sendingError}</span>
                   </div>
                 )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -1259,7 +1300,7 @@ function InboxContent() {
                       !whatsappAccounts.some((acc) => acc.status === "CONNECTED")
                     }
                     placeholder="Digite a primeira mensagem..."
-                    className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900/50 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50 transition"
+                    className="min-w-0 flex-1 rounded-xl border border-border-brand bg-brand-purple-dark/80 px-4 text-sm text-brand-white placeholder-brand-purple-muted outline-none focus:border-brand-orange disabled:opacity-50 transition-colors h-10"
                   />
                   <button
                     type="submit"
@@ -1269,12 +1310,15 @@ function InboxContent() {
                       !startModeContact.phoneE164 ||
                       !whatsappAccounts.some((acc) => acc.status === "CONNECTED")
                     }
-                    className="w-full sm:w-auto flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 active:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 transition h-[38px] shrink-0"
+                    className="w-full sm:w-auto flex items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-4.5 py-2 text-xs font-bold text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition h-10 shrink-0 cursor-pointer font-heading tracking-wide gap-1.5"
                   >
                     {isSending ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <span>Enviar 🚀</span>
+                      <>
+                        <Send className="h-3.5 w-3.5" />
+                        <span>Enviar</span>
+                      </>
                     )}
                   </button>
                 </div>
@@ -1286,12 +1330,14 @@ function InboxContent() {
             <WhatsAppConnection />
 
             <div className="mt-12 flex flex-col items-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-900 border border-slate-800 text-2xl mb-4">
-                💬
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-purple/20 border border-border-brand/40 text-brand-white text-2xl mb-4">
+                <MessageSquare className="h-7 w-7 text-brand-orange" />
               </div>
-              <h3 className="text-sm font-semibold text-white mb-1">Central de Atendimento</h3>
-              <p className="text-xs text-slate-500 max-w-xs">
-                Selecione um contato na lista lateral para visualizar as interações e histórico do
+              <h3 className="text-sm font-bold text-brand-white font-heading mb-1">
+                Central de Atendimento
+              </h3>
+              <p className="text-xs text-brand-white-muted max-w-xs leading-relaxed">
+                Selecione um contato na lista lateral para visualizar as interações e o histórico do
                 WhatsApp.
               </p>
             </div>
@@ -1300,9 +1346,9 @@ function InboxContent() {
       </main>
 
       {/* COLUMN 3: CONTACT SUMMARY SIDEBAR */}
-      <aside className="w-80 border-l border-slate-800 shrink-0 bg-slate-950/20 flex flex-col overflow-y-auto">
-        <div className="border-b border-slate-800 p-4 flex-none bg-slate-950/20">
-          <h2 className="text-sm font-bold tracking-wider uppercase text-slate-400">
+      <aside className="w-80 border-l border-border-brand shrink-0 bg-brand-purple-dark/45 flex flex-col overflow-y-auto">
+        <div className="border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/50">
+          <h2 className="text-xs font-bold tracking-wider uppercase text-brand-purple-muted font-heading">
             Ficha do Contato
           </h2>
         </div>
@@ -1310,20 +1356,20 @@ function InboxContent() {
         {activeConversation || startModeContact ? (
           <div className="p-5 space-y-6">
             {/* Identity Group */}
-            <div className="text-center pb-4 border-b border-slate-800/40">
-              <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-indigo-950/40 border-2 border-indigo-700/30 text-xl font-bold text-indigo-300 mb-3 shadow-md">
+            <div className="text-center pb-4 border-b border-border-brand/20">
+              <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-brand-purple-dark border-2 border-border-brand/50 text-xl font-bold text-brand-white mb-3 shadow-lg font-heading">
                 {getInitials(
                   activeConversation
                     ? activeConversation.contact.name
                     : startModeContact?.name || "",
                 )}
               </div>
-              <h3 className="text-base font-bold text-white tracking-tight">
+              <h3 className="text-base font-bold text-brand-white tracking-tight">
                 {activeConversation
                   ? activeConversation.contact.name
                   : startModeContact?.name || ""}
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-brand-white-muted font-mono mt-0.5">
                 {activeConversation
                   ? activeConversation.contact.phoneE164
                   : startModeContact?.phoneE164 || ""}
@@ -1333,64 +1379,66 @@ function InboxContent() {
             {/* Informational Fields */}
             <div className="space-y-4 text-xs">
               <div>
-                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                <span className="block text-brand-purple-muted font-bold uppercase tracking-wider mb-1 text-[10px]">
                   Responsável
                 </span>
-                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
+                <div className="rounded-xl bg-brand-purple-dark/50 border border-border-brand/40 px-3.5 py-2.5 text-brand-white font-medium">
                   {activeConversation ? (
                     activeConversation.assigneeId === crmUser?.id ? (
                       <div>
-                        <p className="font-semibold text-emerald-300">Você</p>
-                        <p className="text-[10px] text-slate-400 mt-0.5">
+                        <p className="font-bold text-emerald-400 font-heading">Você</p>
+                        <p className="text-[10px] text-brand-white-muted mt-0.5 leading-normal">
                           Você está atendendo esta conversa
                         </p>
                       </div>
                     ) : activeConversation.assignee ? (
                       <div>
-                        <p className="font-semibold text-white">
+                        <p className="font-bold text-brand-white font-heading font-bold">
                           {activeConversation.assignee.name}
                         </p>
-                        <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                        <p className="text-[10px] text-brand-white-muted font-mono mt-0.5 truncate">
                           {activeConversation.assignee.email}
                         </p>
                       </div>
                     ) : (
                       <div className="flex items-center justify-between gap-3">
-                        <span className="italic text-indigo-400 font-medium">
+                        <span className="italic text-brand-orange font-semibold">
                           Fila compartilhada
                         </span>
                         <button
                           type="button"
                           onClick={() => void assumeConversation(activeConversation.id)}
                           disabled={assumingConversationId === activeConversation.id}
-                          className="inline-flex items-center justify-center rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-200 transition hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="inline-flex items-center justify-center rounded-xl border border-brand-orange/30 bg-brand-orange/15 px-3 py-1.5 text-[10px] font-bold text-brand-orange transition hover:bg-brand-orange/25 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer font-heading"
                         >
                           {assumingConversationId === activeConversation.id ? (
-                            <span className="flex items-center gap-1.5">
-                              <span className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-transparent" />
-                              Assumindo...
+                            <span className="flex items-center gap-1">
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              <span>Assumindo...</span>
                             </span>
                           ) : (
-                            "Assumir conversa"
+                            "Assumir"
                           )}
                         </button>
                       </div>
                     )
                   ) : (
-                    <span className="italic text-slate-500">Sem responsável (nova conversa)</span>
+                    <span className="italic text-brand-white-muted">
+                      Sem responsável (nova conversa)
+                    </span>
                   )}
                 </div>
               </div>
 
               <div>
-                <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                <span className="block text-brand-purple-muted font-bold uppercase tracking-wider mb-1 text-[10px]">
                   E-mail
                 </span>
-                <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
+                <div className="rounded-xl bg-brand-purple-dark/50 border border-border-brand/40 px-3.5 py-2.5 text-brand-white font-medium truncate">
                   {(activeConversation
                     ? activeConversation.contact.email
                     : startModeContact?.email) || (
-                    <span className="italic text-slate-500">Sem e-mail cadastrado</span>
+                    <span className="italic text-brand-white-muted">Sem e-mail cadastrado</span>
                   )}
                 </div>
               </div>
@@ -1398,23 +1446,23 @@ function InboxContent() {
               {activeConversation && (
                 <>
                   <div>
-                    <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                    <span className="block text-brand-purple-muted font-bold uppercase tracking-wider mb-1 text-[10px]">
                       Última Interação
                     </span>
-                    <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200 font-mono">
+                    <div className="rounded-xl bg-brand-purple-dark/50 border border-border-brand/40 px-3.5 py-2.5 text-brand-white font-mono font-medium">
                       {formatDateTime(activeConversation.lastMessageAt) || (
-                        <span className="italic text-slate-500">Sem interações</span>
+                        <span className="italic text-brand-white-muted">Sem interações</span>
                       )}
                     </div>
                   </div>
 
                   <div>
-                    <span className="block text-slate-500 font-semibold uppercase tracking-wider mb-1">
+                    <span className="block text-brand-purple-muted font-bold uppercase tracking-wider mb-1 text-[10px]">
                       Status da conversa
                     </span>
-                    <div className="rounded-md bg-slate-900/60 border border-slate-800 px-3 py-2 text-slate-200">
+                    <div className="rounded-xl bg-brand-purple-dark/50 border border-border-brand/40 px-3.5 py-2.5 text-brand-white font-medium">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="font-semibold text-slate-200">
+                        <span className="font-bold text-brand-white font-heading">
                           {getConversationStatusLabel(activeConversation.status)}
                         </span>
                         <span
@@ -1422,12 +1470,12 @@ function InboxContent() {
                             activeConversation.status === "OPEN"
                               ? "bg-emerald-500"
                               : activeConversation.status === "RESOLVED"
-                                ? "bg-indigo-500"
-                                : "bg-slate-500"
+                                ? "bg-brand-orange"
+                                : "bg-brand-white-muted"
                           }`}
                         />
                       </div>
-                      <div className="mt-3">
+                      <div className="mt-3.5">
                         {activeConversation.status === "ARCHIVED" ? (
                           <button
                             type="button"
@@ -1435,12 +1483,12 @@ function InboxContent() {
                               void updateConversationStatus(activeConversation.id, "OPEN")
                             }
                             disabled={statusUpdatingConversationId === activeConversation.id}
-                            className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="w-full inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple/40 px-3.5 py-2 text-[10px] font-bold text-brand-white hover:bg-brand-purple-light/45 disabled:cursor-not-allowed disabled:opacity-50 transition cursor-pointer font-heading"
                           >
                             {statusUpdatingConversationId === activeConversation.id ? (
                               <span className="flex items-center gap-1.5">
-                                <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-200 border-t-transparent" />
-                                Reabrindo...
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span>Reabrindo...</span>
                               </span>
                             ) : (
                               "Reabrir conversa"
@@ -1453,12 +1501,12 @@ function InboxContent() {
                               void updateConversationStatus(activeConversation.id, "ARCHIVED")
                             }
                             disabled={statusUpdatingConversationId === activeConversation.id}
-                            className="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="w-full inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple/40 px-3.5 py-2 text-[10px] font-bold text-brand-white hover:bg-brand-purple-light/45 disabled:cursor-not-allowed disabled:opacity-50 transition cursor-pointer font-heading"
                           >
                             {statusUpdatingConversationId === activeConversation.id ? (
                               <span className="flex items-center gap-1.5">
-                                <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-200 border-t-transparent" />
-                                Arquivando...
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span>Arquivando...</span>
                               </span>
                             ) : (
                               "Arquivar conversa"
@@ -1473,15 +1521,15 @@ function InboxContent() {
             </div>
 
             {activeConversation && (
-              <div className="pt-4 border-t border-slate-800/40 text-center">
-                <span className="inline-block rounded-full bg-slate-850 border border-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-400 tracking-wider">
+              <div className="pt-4 border-t border-border-brand/20 text-center">
+                <span className="inline-block rounded-full bg-brand-purple-dark border border-border-brand/40 px-2.5 py-1 text-[9px] font-bold text-brand-purple-muted font-mono tracking-wider">
                   ID ATENDIMENTO: {activeConversation.id.substring(0, 8).toUpperCase()}
                 </span>
               </div>
             )}
           </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-500 text-xs select-none">
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-brand-white-muted text-xs italic select-none">
             Sem detalhes cadastrados.
           </div>
         )}

@@ -53,7 +53,7 @@ O produto **não** é, no MVP:
 - Storage: `Cloudflare R2`
 - Docs públicas: `Nextra`
 - Deploy MVP: `VPS` + `Docker Compose`
-- Qualidade: `Biome`, `Vitest`, `Playwright`
+- Qualidade: `Biome`, `Vitest`, `Playwright` e Playwright MCP para UI
 - CI/CD: `GitHub Actions`
 - Releases: `Conventional Commits` + `Release Please`
 
@@ -229,6 +229,12 @@ Certifique-se de ter o Node.js v24+, o `pnpm` e o Docker instalados.
 10. **Executar os testes**:
     ```bash
     pnpm test
+    ```
+
+11. **Executar os testes E2E do portal de documentação**:
+    ```bash
+    pnpm exec playwright install chromium # apenas na primeira execução
+    pnpm test:e2e
     ```
 
 

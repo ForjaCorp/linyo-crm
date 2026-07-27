@@ -10,9 +10,11 @@
     "check:fix": "biome check --write .",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
+    "test:e2e": "playwright test",
     "prepare": "husky"
   },
   "devDependencies": {
+    "@playwright/test": "1.62.0",
     "@biomejs/biome": "1.9.4",
     "@commitlint/cli": "^21.0.1",
     "@commitlint/config-conventional": "^21.0.1",

@@ -122,7 +122,7 @@ export default function LinyoDocsHome() {
             Linyo CRM Docs
           </h1>
           <p style={{ fontSize: "1.25rem", opacity: 0.9, maxWidth: "600px", margin: "0 auto" }}>
-            Portal temporário de documentação interna da fundação do Linyo CRM.
+            Portal de documentação interna do Linyo CRM.
           </p>
         </div>
       </header>
@@ -137,39 +137,6 @@ export default function LinyoDocsHome() {
           padding: "3rem 1.5rem",
         }}
       >
-        {/* Callout Informativo Premium (Glassmorphic look) */}
-        <div
-          style={{
-            background: "var(--card-bg)",
-            borderLeft: "4px solid #4f46e5",
-            padding: "1.5rem",
-            borderRadius: "8px",
-            marginBottom: "3rem",
-            boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
-          }}
-        >
-          <h3
-            style={{
-              margin: "0 0 0.5rem 0",
-              color: "#4f46e5",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-            }}
-          >
-            💡 Nota de Desenvolvimento — EPIC-09
-          </h3>
-          <p style={{ margin: 0, fontSize: "0.95rem", lineHeight: "1.6", opacity: 0.85 }}>
-            Para garantir uma fundação robusta e focar no que realmente importa nesta etapa, o app{" "}
-            <code>apps/docs</code> foi simplificado para uma interface estática de alta fidelidade.
-            A integração final com o{" "}
-            <strong>Nextra 4 (compilação e renderização MDX automatizada)</strong> foi registrada
-            como pendência e será totalmente retomada no <strong>EPIC-09</strong> (Fase de
-            Documentação e Lançamento).
-          </p>
-        </div>
-
-        {/* Grid de Seções de Documentos */}
         <div
           style={{
             display: "grid",

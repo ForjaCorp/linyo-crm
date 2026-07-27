@@ -51,6 +51,7 @@ Rules:
 - If adding ESLint later, document why.
 - CI should run Biome.
 - Formatting should be automated where possible.
+- Pre-commit checks staged JS, TS, TSX, JSON and CSS files with Biome.
 
 ---
 
@@ -70,6 +71,7 @@ Rules:
 - Prefer explicit types at module boundaries.
 - Shared DTOs/enums should live in `packages/shared` when reused.
 - Do not ignore type errors just to pass CI.
+- Every workspace package that contains TypeScript source must expose a `typecheck` script.
 
 ---
 
@@ -98,6 +100,9 @@ E2E web flows
 critical UI flows
 docs UI checks when useful
 ```
+
+Use Playwright MCP to inspect local UI flows and help author or debug the
+repository-owned Playwright suite.
 
 Important test targets:
 
@@ -129,6 +134,7 @@ pnpm install
 pnpm check
 pnpm typecheck
 pnpm test
+pnpm test:e2e
 pnpm build
 prisma validate
 ```

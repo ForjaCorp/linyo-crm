@@ -497,6 +497,10 @@ Do not test real WhatsApp in automated E2E during MVP foundation.
 
 Use mocks/fakes for Evolution.
 
+Use Playwright MCP to inspect local browser flows and help author or debug
+repository-owned Playwright tests. Add a repeatable E2E test for critical user
+flows, and run `pnpm test:e2e` when that suite is relevant.
+
 ---
 
 ## 17. Quality commands
@@ -507,8 +511,13 @@ Expected commands after setup:
 pnpm check
 pnpm typecheck
 pnpm test
+pnpm test:e2e
 pnpm build
 ```
+
+`pnpm typecheck` must cover every workspace package that has TypeScript source.
+The pre-commit hook runs Biome on staged JS, TS, TSX, JSON and CSS files; the
+pre-push hook runs `pnpm typecheck`.
 
 If commands do not exist yet, foundation tasks should create them.
 

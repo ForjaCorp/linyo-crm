@@ -48,5 +48,11 @@ jobs:
       - name: Run Vitest Suite
         run: pnpm test
 
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E Suite
+        run: pnpm test:e2e
+
       - name: Production Bundle Compilation
         run: pnpm build

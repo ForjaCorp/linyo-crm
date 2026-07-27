@@ -374,8 +374,8 @@ Incoming and outgoing webhook logs are required.
 Incoming:
 
 ```txt
-incoming_webhook_keys
-incoming_webhook_logs
+incoming_webhooks
+incoming_webhook_events
 ```
 
 Outgoing:
@@ -387,7 +387,8 @@ outgoing_webhook_deliveries
 
 Rules:
 
-* Log every incoming call.
+* Record every accepted incoming delivery as an event and enforce deduplication
+  per incoming webhook.
 * Log every outgoing delivery attempt.
 * Store status and error message.
 * Retry data should be persisted.

@@ -230,7 +230,7 @@ Use:
 Examples:
 
 ```txt
-POST /v1/incoming-webhooks/{token}/leads
+POST /v1/webhooks/incoming/{token}
 GET /v1/webhook-events
 POST /v1/outgoing-webhooks/test
 ```

@@ -193,6 +193,8 @@ pnpm install
 pnpm check
 pnpm typecheck
 pnpm test
+pnpm test:coverage
+pnpm test:e2e
 pnpm build
 prisma validate
 ```
@@ -203,6 +205,7 @@ CI should fail on:
 format/lint errors
 type errors
 test failures
+coverage regressions in critical packages
 build failures
 invalid Prisma schema
 ```
@@ -236,6 +239,10 @@ CI remains the final quality gate.
 ## 10. Commit and release quality
 
 Use Conventional Commits.
+
+Before creating, splitting or amending a commit, load
+`.agents/skills/commit-quality/SKILL.md`. Commit only complete, independently
+reviewable units; it defines the required fresh diff and timeline review.
 
 Examples:
 

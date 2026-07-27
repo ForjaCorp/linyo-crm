@@ -86,19 +86,16 @@ campaign_name = Curso X - Maio
 
 ## 3. Incoming webhook endpoint
 
-Use versioned endpoint.
-
-Suggested pattern:
+Use the implemented versioned endpoint:
 
 ```txt
-POST /v1/incoming-webhooks/{token}/leads
+POST /v1/webhooks/incoming/{token}
 ```
 
 Rules:
 
 * external/integration-facing endpoints must use `/v1`;
-* token identifies webhook key/workspace;
-* token should not expose workspace ID directly;
+* token identifies an incoming webhook and its workspace without exposing the workspace ID;
 * invalid token returns safe error.
 
 ---
@@ -109,19 +106,19 @@ Expected flow:
 
 ```txt
 authenticate token
-create incoming_webhook_log status = received
 validate payload
-normalize phone
-find or create contact
-create lead_event with ingestion_method = webhook
-create deal or deal_touchpoint
-apply tags
-save custom fields
-create timeline events
-schedule outgoing webhooks when the owning task requires it
-update incoming_webhook_log status
-return clear response
+derive a stable deduplication key
+create incoming_webhook_event with status = received
+enqueue the event for the worker
+return 202 with event id and queued status
+worker validates the configured field mapping
+worker applies the mapped CRM operation in the webhook workspace
+worker records normalized payload, result or safe error on the event
 ```
+
+Return an existing event as a duplicate without applying the CRM operation twice.
+Keep the ingestion endpoint fast: do not make external callers wait for contact,
+lead, deal, timeline or outgoing-webhook processing.
 
 ---
 
@@ -147,37 +144,33 @@ Simple example:
 
 Rules:
 
-* `phone` is required.
-* Source fields are optional but recommended.
-* Unknown useful fields may be stored in raw payload.
-* Custom business fields go into custom_fields.
-* Attribution fields should be native when recognized.
+* The raw request is a JSON object; required business fields are defined by the
+  webhook field mapping, not by a single fixed payload schema.
+* Keep raw payload only for event processing and support, masking sensitive values
+  when it is later exposed.
+* Map recognized attribution fields to native CRM fields.
 
 ---
 
 ## 6. Incoming webhook response
 
-Success example:
+Accepted example:
 
 ```json
 {
-  "success": true,
-  "result": "created",
-  "contact_id": "uuid",
-  "deal_id": "uuid",
-  "lead_event_id": "uuid"
+  "accepted": true,
+  "eventId": "uuid",
+  "status": "QUEUED"
 }
 ```
 
-Existing contact example:
+Duplicate example:
 
 ```json
 {
-  "success": true,
-  "result": "updated_existing_contact",
-  "contact_id": "uuid",
-  "deal_id": "uuid",
-  "lead_event_id": "uuid"
+  "duplicate": true,
+  "eventId": "uuid",
+  "status": "DUPLICATE"
 }
 ```
 
@@ -200,21 +193,24 @@ Return errors that help users fix automations without exposing internals.
 Use:
 
 ```txt
-incoming_webhook_keys
-incoming_webhook_logs
+incoming_webhooks
+incoming_webhook_events
 ```
 
 Log:
 
 ```txt
 workspace_id
-webhook_key_id
+incoming_webhook_id
+external_event_id
+dedupe_key
 status
-request_payload
-response_payload
+payload_json
+headers_json
+normalized_payload_json
+error_code
 error_message
 contact_id
-deal_id
 lead_event_id
 received_at
 processed_at
@@ -222,8 +218,10 @@ processed_at
 
 Rules:
 
-* Every incoming call should create a log.
-* Do not log secrets.
+* Every accepted incoming call creates an event; repeated deliveries reuse the
+  existing event selected by its deduplication key.
+* Do not persist secrets and mask sensitive payload or header values before
+  displaying them.
 * Logs are important for support.
 
 ---

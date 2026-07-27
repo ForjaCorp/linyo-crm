@@ -71,20 +71,15 @@ export default function DashboardLayout({
       <div className="flex min-h-screen relative z-10">
         <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-4 py-5 md:flex">
           <div className="space-y-8">
-            <div className="flex items-center gap-3 px-3 py-1">
+            <div className="relative inline-block px-3 py-1">
+              <h1 className="font-heading text-2xl font-bold tracking-tight text-brand-white leading-none">
+                Linyo CRM
+              </h1>
               <img
-                src="/forja-assets/forjacorp-logo.svg"
-                alt="Forja Corp Logo"
-                className="h-7 w-7"
+                src="/forja-assets/star-purple.svg"
+                alt="Star Decor"
+                className="absolute -top-1 right-0 h-3.5 w-3.5 animate-pulse"
               />
-              <div className="flex flex-col">
-                <span className="font-heading text-lg font-bold tracking-tight text-brand-white leading-none">
-                  Linyo CRM
-                </span>
-                <span className="text-[9px] uppercase tracking-widest text-brand-orange font-semibold mt-0.5">
-                  by Forja Corp
-                </span>
-              </div>
             </div>
 
             <div>
@@ -125,30 +120,46 @@ export default function DashboardLayout({
             </div>
           </div>
 
-          <div className="rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-4 text-center">
-            <div className="flex items-center justify-center gap-1.5 mb-1">
-              <Shield className="h-3.5 w-3.5 text-brand-orange" />
-              <div className="text-xs text-brand-white-muted font-medium">Nível de Acesso</div>
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-4 text-center">
+              <div className="flex items-center justify-center gap-1.5 mb-1">
+                <Shield className="h-3.5 w-3.5 text-brand-orange" />
+                <div className="text-xs text-brand-white-muted font-medium">Nível de Acesso</div>
+              </div>
+              <div className="font-mono text-xs font-bold uppercase tracking-widest text-brand-orange">
+                {activeWorkspace.role}
+              </div>
             </div>
-            <div className="font-mono text-xs font-bold uppercase tracking-widest text-brand-orange">
-              {activeWorkspace.role}
+
+            <div className="flex flex-col items-center gap-1.5 pt-1.5 opacity-60 hover:opacity-100 transition-opacity">
+              <span className="text-[9px] uppercase tracking-widest text-brand-white-muted font-bold">
+                Desenvolvido por
+              </span>
+              <img
+                src="/forja-assets/forjacorp-logo.svg"
+                alt="Forja Corp"
+                className="h-4.5 w-auto"
+              />
             </div>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex min-h-16 items-center justify-between border-b border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-8 py-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="text-sm text-brand-white-muted">Workspace</span>
-              <span className="rounded-md border border-border-brand bg-brand-purple/40 px-2.5 py-1 text-sm font-semibold text-brand-white">
-                {activeWorkspace.name}
-              </span>
+            <div className="flex min-w-0 items-center">
               <button
                 onClick={() => router.push("/select-workspace")}
                 type="button"
-                className="text-sm text-brand-orange font-medium hover:underline transition hover:text-brand-orange-hover"
+                className="flex items-center gap-3 rounded-xl border border-border-brand bg-brand-purple/20 px-3.5 py-2 text-sm font-medium text-brand-white transition hover:bg-brand-purple-light/45 hover:border-brand-orange/30 group cursor-pointer"
               >
-                Trocar
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
+                  <span className="font-heading font-bold">{activeWorkspace.name}</span>
+                </div>
+                <div className="h-4 w-px bg-border-brand" />
+                <span className="text-xs text-brand-white-muted group-hover:text-brand-orange transition-colors">
+                  Trocar Espaço
+                </span>
               </button>
             </div>
 

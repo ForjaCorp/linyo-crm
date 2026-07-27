@@ -214,6 +214,7 @@ MCP setup -> docs/engineering/03-mcp-setup.md
 Agent behavior -> docs/engineering/04-agent-guidelines.md
 Versioning -> docs/engineering/05-versioning-and-releases.md
 Backlog -> docs/backlog/
+Work tracking -> docs/engineering/06-work-management.md
 ```
 
 ---

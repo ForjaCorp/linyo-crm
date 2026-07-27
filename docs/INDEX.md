@@ -153,6 +153,7 @@ docs/engineering/02-environments.md
 docs/engineering/03-mcp-setup.md
 docs/engineering/04-agent-guidelines.md
 docs/engineering/05-versioning-and-releases.md
+docs/engineering/06-work-management.md
 ```
 
 ### 2.1 Architecture
@@ -250,7 +251,21 @@ Use this when changing:
 * webhook payload versions;
 * deploy tracking.
 
-### 2.6 EPIC-10 Beta Deploy Inventory
+### 2.6 Work management
+
+```txt
+docs/engineering/06-work-management.md
+```
+
+Repository backlog and Linear coordination rules.
+
+Use this when:
+
+* creating or updating Linear projects or issues;
+* changing backlog scope or delivery status;
+* assigning, prioritizing or planning documented work.
+
+### 2.7 EPIC-10 Beta Deploy Inventory
 
 ```txt
 docs/engineering/epic-10-beta-deploy-inventory.md
@@ -266,7 +281,7 @@ Use this when mapping:
 * public vs internal service boundaries;
 * migration and Coolify preparation steps.
 
-### 2.7 EPIC-10 Runtime Contract
+### 2.8 EPIC-10 Runtime Contract
 
 ```txt
 docs/engineering/epic-10-runtime-contract.md

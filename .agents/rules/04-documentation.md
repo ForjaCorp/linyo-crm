@@ -115,6 +115,7 @@ MCPs -> docs/engineering/03-mcp-setup.md
 Agent behavior -> docs/engineering/04-agent-guidelines.md
 Versioning -> docs/engineering/05-versioning-and-releases.md
 Backlog -> docs/backlog/
+Work tracking -> docs/engineering/06-work-management.md
 ```
 
 ---
@@ -193,6 +194,10 @@ deferred
 
 The `Status` field in the relevant epic is authoritative. Do not maintain a
 second "active epic" list in indexes, READMEs, skills or workflows.
+
+When Linear is used, follow `docs/engineering/06-work-management.md`. Agent
+rules and workflows may link to that document, but must not mirror live Linear
+projects, assignments or delivery state.
 
 Update backlog when:
 

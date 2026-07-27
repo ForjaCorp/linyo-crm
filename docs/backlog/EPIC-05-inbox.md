@@ -77,23 +77,23 @@ Construir a primeira versão funcional e simplificada do Inbox Compartilhado, pe
 
 | Fase | ID | Tarefa | Status | Observação / Justificativa |
 | :--- | :--- | :--- | :--- | :--- |
-| **5.1** | `5.1.1` | Endpoint `PATCH /v1/conversations/:id/read` | `Concluído` | Zeramento de unreadCount no banco de dados. |
-| **5.1** | `5.1.2` | Endpoint `PATCH /v1/conversations/:id/assign` | `Concluído` | Atribuição com validação rígida de papéis (Roles). |
-| **5.1** | `5.1.3` | Endpoint `PATCH /v1/conversations/:id/status` | `Concluído` | Suporta OPEN, ARCHIVED e RESOLVED (arquivamento). |
-| **5.1** | `5.1.4` | Testes de Permissão e Isolamento no Backend | `Concluído` | Testes unitários/integração para as rotas criadas. |
-| **5.2** | `5.2.1` | Adicionar item "Conversas" no Menu Lateral | `Concluído` | Integração de rota no DashboardLayout. |
-| **5.2** | `5.2.2` | Interface do Inbox (Estrutura de 3 colunas) | `Concluído` | Layout principal e estilos. |
-| **5.2** | `5.2.3` | Componente de Lista de Conversas (Abas) | `Concluído` | Visualização de Abertas, Minhas e Arquivadas. |
-| **5.2** | `5.2.4` | Componente de Linha do Tempo de Mensagens | `Concluído` | Thread cronológica e painel do contato. |
-| **5.3** | `5.3.1` | Composer de Resposta (Envio) | `Concluído` | Input e envio acoplado ao endpoint de outbound. Validado em E2E real. |
-| **5.3** | `5.3.2` | Renderização de Status e Retorno da API | `Concluído` | Exibição de loader, mensagem `PENDING` e polling leve até `SENT`/`FAILED`. |
-| **5.4** | `5.4.1` | Integração do reset de mensagens não lidas | `Concluído` | Chamada ao endpoint read ao selecionar conversa. |
-| **5.4** | `5.4.2` | Ação de Atribuição / Assumir Atendimento | `Concluído` | Botão "Assumir conversa" implementado e validado no Inbox. |
-| **5.4** | `5.4.3` | Ação de Arquivar / Reativar Conversa | `Concluído` | Botões "Arquivar conversa" e "Reabrir conversa" implementados e validados no Inbox. |
-| **5.4** | `5.4.4` | Estados visuais (Loading, Empty, Error) | `Concluído` | Skeleton loaders e tratamento de falhas. |
-| **5.4A** | `5.4A.1` | Conexão visual do WhatsApp | `Concluído` | UI para listar, criar, ver QR Code e checar status da conta. Validado com QR real, webhook automático e persistência após reload/restart. |
-| **5.5** | `5.5.1` | Execução de Quality Checks | `Concluído` | `pnpm check`, `pnpm typecheck`, `pnpm test` e `pnpm build` executados com sucesso no estado estabilizado do Inbox/WhatsApp. |
-| **5.5** | `5.5.2` | Validação Manual de Fluxo Ponta a Ponta | `Concluído` | Inbound, outbound, `fromMe`, conexão WhatsApp, polling leve da Inbox e reconexão manual foram validados com sucesso no ambiente local. |
+| **5.1** | `5.1.1` | Endpoint `PATCH /v1/conversations/:id/read` | `done` | Zeramento de unreadCount no banco de dados. |
+| **5.1** | `5.1.2` | Endpoint `PATCH /v1/conversations/:id/assign` | `done` | Atribuição com validação rígida de papéis (Roles). |
+| **5.1** | `5.1.3` | Endpoint `PATCH /v1/conversations/:id/status` | `done` | Suporta OPEN, ARCHIVED e RESOLVED (arquivamento). |
+| **5.1** | `5.1.4` | Testes de Permissão e Isolamento no Backend | `done` | Testes unitários/integração para as rotas criadas. |
+| **5.2** | `5.2.1` | Adicionar item "Conversas" no Menu Lateral | `done` | Integração de rota no DashboardLayout. |
+| **5.2** | `5.2.2` | Interface do Inbox (Estrutura de 3 colunas) | `done` | Layout principal e estilos. |
+| **5.2** | `5.2.3` | Componente de Lista de Conversas (Abas) | `done` | Visualização de Abertas, Minhas e Arquivadas. |
+| **5.2** | `5.2.4` | Componente de Linha do Tempo de Mensagens | `done` | Thread cronológica e painel do contato. |
+| **5.3** | `5.3.1` | Composer de Resposta (Envio) | `done` | Input e envio acoplado ao endpoint de outbound. Validado em E2E real. |
+| **5.3** | `5.3.2` | Renderização de Status e Retorno da API | `done` | Exibição de loader, mensagem `PENDING` e polling leve até `SENT`/`FAILED`. |
+| **5.4** | `5.4.1` | Integração do reset de mensagens não lidas | `done` | Chamada ao endpoint read ao selecionar conversa. |
+| **5.4** | `5.4.2` | Ação de Atribuição / Assumir Atendimento | `done` | Botão "Assumir conversa" implementado e validado no Inbox. |
+| **5.4** | `5.4.3` | Ação de Arquivar / Reativar Conversa | `done` | Botões "Arquivar conversa" e "Reabrir conversa" implementados e validados no Inbox. |
+| **5.4** | `5.4.4` | Estados visuais (Loading, Empty, Error) | `done` | Skeleton loaders e tratamento de falhas. |
+| **5.4A** | `5.4A.1` | Conexão visual do WhatsApp | `done` | UI para listar, criar, ver QR Code e checar status da conta. Validado com QR real, webhook automático e persistência após reload/restart. |
+| **5.5** | `5.5.1` | Execução de Quality Checks | `done` | `pnpm check`, `pnpm typecheck`, `pnpm test` e `pnpm build` executados com sucesso no estado estabilizado do Inbox/WhatsApp. |
+| **5.5** | `5.5.2` | Validação Manual de Fluxo Ponta a Ponta | `done` | Inbound, outbound, `fromMe`, conexão WhatsApp, polling leve da Inbox e reconexão manual foram validados com sucesso no ambiente local. |
 
 ---
 

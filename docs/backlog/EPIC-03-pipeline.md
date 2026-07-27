@@ -41,11 +41,11 @@ A execução do EPIC-03 foi centrada na camada de Frontend (Next.js), uma vez qu
 
 | ID | Tarefa | Status | Observação / Justificativa |
 |---|---|---|---|
-| **3.1** | Endpoint Backend de Listagem do Board | `Concluída` | Rota `GET /v1/pipelines/default/board` trazendo o pipeline principal com stages e deals ordenados. |
-| **3.2** | Layout do Painel e Registro de Rota | `Concluída` | Rota `/dashboard/pipeline` criada e atrelada à SideNav lateral do Linyo. |
-| **3.3** | Componente Base KanbanBoard | `Concluída` | Construção das colunas dinâmicas extraídas de `stages` da API, exibindo os respectivos cards. |
-| **3.4** | Componente Interativo DealCard | `Concluída` | Renderização semântica da oportunidade, contendo select para alteração direta do status. |
-| **3.5** | Lógica de Ganho/Perda e LostDealModal | `Concluída` | Interceptação visual caso a etapa selecionada seja `lost`, disparando a modal para justificar perda antes de concluir o `PATCH`. |
+| **3.1** | Endpoint Backend de Listagem do Board | `done` | Rota `GET /v1/pipelines/default/board` trazendo o pipeline principal com stages e deals ordenados. |
+| **3.2** | Layout do Painel e Registro de Rota | `done` | Rota `/dashboard/pipeline` criada e atrelada à SideNav lateral do Linyo. |
+| **3.3** | Componente Base KanbanBoard | `done` | Construção das colunas dinâmicas extraídas de `stages` da API, exibindo os respectivos cards. |
+| **3.4** | Componente Interativo DealCard | `done` | Renderização semântica da oportunidade, contendo select para alteração direta do status. |
+| **3.5** | Lógica de Ganho/Perda e LostDealModal | `done` | Interceptação visual caso a etapa selecionada seja `lost`, disparando a modal para justificar perda antes de concluir o `PATCH`. |
 
 ---
 

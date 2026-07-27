@@ -6,19 +6,15 @@ The backlog is written in Markdown so humans and AI agents can read the same sou
 
 ---
 
-## Current active epic
+## Status source of truth
 
-```txt
-EPIC-00 — Foundation
-```
+The `Status` field at the top of each epic file is the source of truth. Do not
+duplicate an "active epic" in this README: it becomes stale as soon as work
+moves to another epic or cycle.
 
-File:
-
-```txt
-docs/backlog/EPIC-00-foundation.md
-```
-
-This epic must be completed before starting CRM product features.
+The currently functional MVP slice is delivered by EPIC-01 through EPIC-05 and
+Cycle 1 of EPIC-06. Remaining MVP slices keep their own `planned` or
+`in_progress` status in the relevant epic.
 
 ---
 
@@ -111,6 +107,9 @@ blocked
 done
 deferred
 ```
+
+Use only these lowercase values in every epic and task status field. Do not use
+translated alternatives such as `Concluído`, `Concluída` or `Pendente`.
 
 ---
 

@@ -127,7 +127,11 @@ Use queues and workers.
 
 ### 2.5 Realtime where it matters
 
-The inbox, message status, WhatsApp connection status and pipeline updates should support realtime updates.
+The current MVP uses polling for inbox message status and WhatsApp connection
+status. This keeps the delivered slice simple and operationally predictable.
+
+WebSocket remains the planned realtime evolution for inbox and pipeline updates;
+it is not a dependency of the current MVP slice.
 
 Primary mechanism:
 
@@ -165,7 +169,7 @@ Database: Postgres
 ORM: Prisma
 Auth: Supabase Auth
 Queue: Redis + BullMQ
-Realtime: WebSocket + polling fallback
+Realtime: polling today; WebSocket planned with polling fallback
 WhatsApp QR: Evolution API self-hosted
 Storage: Cloudflare R2
 Deploy: VPS + Docker Compose
@@ -183,7 +187,7 @@ Releases: Conventional Commits + Release Please
 User
   ↓
 Next.js Web App
-  ↓ HTTP/WebSocket
+  ↓ HTTP/polling (WebSocket planned)
 NestJS API
   ↓
 Postgres
@@ -305,7 +309,7 @@ Technology:
 NestJS
 TypeScript
 Prisma
-WebSocket Gateway
+REST API (WebSocket Gateway planned)
 ```
 
 Responsibilities:
@@ -317,7 +321,7 @@ workspace authorization
 domain rules
 webhook receivers
 Evolution event receiver
-WebSocket gateway
+polling-friendly endpoints
 job creation
 business events
 timeline creation
@@ -489,7 +493,9 @@ Rules:
 
 ## 8. Backend modules
 
-The NestJS API should be organized by domain modules.
+The NestJS API is organized by domain modules. The list below includes both
+implemented modules and planned MVP modules; consult the relevant epic before
+assuming a module exists.
 
 Initial modules:
 
@@ -852,16 +858,16 @@ Rules:
 
 ## 11. Realtime architecture
 
-Primary:
-
-```txt
-WebSocket
-```
-
-Fallback:
+Current mechanism:
 
 ```txt
 polling
+```
+
+Planned evolution:
+
+```txt
+WebSocket with polling fallback
 ```
 
 ### WebSocket rooms
@@ -905,9 +911,9 @@ GET /v1/deals?updated_after=timestamp
 
 Rules:
 
-- WebSocket improves UX.
-- Polling fallback keeps product usable if WebSocket fails.
-- Do not rely only on polling for the final inbox experience.
+- Polling is the supported mechanism in the current MVP slice.
+- WebSocket may improve UX in a future cycle, while polling remains the
+  compatibility fallback.
 
 ---
 
@@ -1147,13 +1153,16 @@ Rules:
 
 ---
 
-## 15.2 Outgoing webhooks
+## 15.2 Outgoing webhooks — planned
 
 Purpose:
 
 ```txt
 Linyo sends domain events to external systems
 ```
+
+This design is planned for later cycles of EPIC-06. It is not available in the
+current functional MVP slice.
 
 Rules:
 
@@ -1406,7 +1415,8 @@ Use Prisma for ORM.
 Use Supabase Auth for identity only.
 Use workspace_members for permissions.
 Use Redis + BullMQ for async jobs.
-Use WebSocket with polling fallback.
+Use polling for the current MVP slice; introduce WebSocket with polling fallback
+only in its dedicated future cycle.
 Use Evolution only behind WhatsAppProvider.
 Use Cloudflare R2 for files.
 Use Docker Compose on VPS for MVP deploy.

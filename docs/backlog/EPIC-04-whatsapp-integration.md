@@ -73,15 +73,15 @@ Este épico prepara a base técnica que será consumida pelo EPIC-05, sem entreg
 
 | ID | Tarefa | Status | Observação / Justificativa |
 |---|---|---|---|
-| 4.1 | Modelar schema WhatsApp | Concluído | Entidades e constraints de WhatsApp já estavam no schema base do projeto. |
-| 4.2 | Criar provider abstraction | Concluído | `WhatsAppProvider` isolado em pacote server-only. |
-| 4.3 | Implementar Evolution provider | Concluído | `EvolutionWhatsAppProvider` isolado do restante do CRM. |
-| 4.4 | Configuração de instância | Concluído | Conta WhatsApp vinculada ao workspace com status/QR. |
-| 4.5 | Webhook inbound idempotente | Concluído | Inbound valida workspace pela conta, salva dados e evita duplicidade. |
-| 4.6 | Conversation/Message services | Concluído | Serviços dedicados para persistência de conversa, mensagem e unread count. |
-| 4.7 | Integração inbound com CRM | Concluído | Contato, lead_event, deal e timeline integram o inbound quando aplicável. |
-| 4.8 | Outbound básico + fila/worker | Concluído | Endpoint interno, Message `PENDING`, BullMQ/Redis e worker assíncrono. |
-| 4.9 | Testes críticos e docs | Concluído | Testes cobrindo isolamento, idempotência, fila, worker e provider. |
+| 4.1 | Modelar schema WhatsApp | `done` | Entidades e constraints de WhatsApp já estavam no schema base do projeto. |
+| 4.2 | Criar provider abstraction | `done` | `WhatsAppProvider` isolado em pacote server-only. |
+| 4.3 | Implementar Evolution provider | `done` | `EvolutionWhatsAppProvider` isolado do restante do CRM. |
+| 4.4 | Configuração de instância | `done` | Conta WhatsApp vinculada ao workspace com status/QR. |
+| 4.5 | Webhook inbound idempotente | `done` | Inbound valida workspace pela conta, salva dados e evita duplicidade. |
+| 4.6 | Conversation/Message services | `done` | Serviços dedicados para persistência de conversa, mensagem e unread count. |
+| 4.7 | Integração inbound com CRM | `done` | Contato, lead_event, deal e timeline integram o inbound quando aplicável. |
+| 4.8 | Outbound básico + fila/worker | `done` | Endpoint interno, Message `PENDING`, BullMQ/Redis e worker assíncrono. |
+| 4.9 | Testes críticos e docs | `done` | Testes cobrindo isolamento, idempotência, fila, worker e provider. |
 
 ---
 

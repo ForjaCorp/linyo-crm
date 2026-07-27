@@ -195,40 +195,40 @@ Abaixo está o status atual de cada tarefa definida para a fundação técnica d
 
 | ID | Tarefa | Status | Observação / Justificativa |
 |---|---|---|---|
-| **0.1** | Criar repositório privado `linyo-crm` | `Concluído` | Repositório criado e configurado como privado. |
-| **0.2** | Criar arquivos seed do projeto | `Concluído` | Estrutura de pastas `docs/` e arquivos base criados. |
-| **0.3** | Criar `README.md` | `Concluído` | README com descrição geral e stack configurado. |
-| **0.4** | Criar `AGENTS.md` | `Concluído` | Arquivo contendo regras inegociáveis para os agentes. |
-| **0.5** | Criar rules do Antigravity | `Concluído` | Regras em `.agents/rules/` configuradas. |
-| **0.6** | Criar skills do Antigravity | `Concluído` | Skills em `.agents/skills/` documentadas. |
-| **0.7** | Criar workflows do Antigravity | `Concluído` | Workflows em `.agents/workflows/` estruturados. |
-| **0.8** | Criar `hooks.json` do Antigravity | `Concluído` | Hooks de segurança e linter configurados. |
-| **0.9** | Documentar MCPs locais recomendados | `Concluído` | Criada documentação em `docs/engineering/03-mcp-setup.md`. |
-| **0.10** | Inicializar `pnpm` workspace | `Concluído` | Workspace do monorepo inicializado e testado. |
-| **0.11** | Configurar Turborepo | `Concluído` | Pipelines e turbo.json configurados. |
-| **0.12** | Criar apps base | `Concluído` | Criados apps `web`, `api`, `worker` e `docs`. |
-| **0.13** | Criar pacotes internos | `Concluído` | Estrutura de `database`, `shared`, `config` e `ui` criada. |
-| **0.14** | Configurar Biome | `Concluído` | Configuração global e overrides do Biome ativos. |
-| **0.15** | Configurar TypeScript compartilhado | `Concluído` | tsconfig estendidos e compartilhados. |
-| **0.16** | Configurar Git hooks locais | `Concluído` | Husky + lint-staged configurados e ativos. |
-| **0.17** | Configurar Conventional Commits e commitlint | `Concluído` | commitlint configurado para validar mensagens de commit. |
-| **0.18** | Configurar versionamento e Release Please | `Concluído` | Versão única na raiz configurada com manifest; modo manual temporário via workflow_dispatch. |
-| **0.19** | Criar documentação de versionamento | `Concluído` | Documentação em `docs/engineering/05-versioning-and-releases.md`. |
-| **0.20** | Configurar CI no GitHub Actions | `Concluído` | Pipeline de CI configurado em `.github/workflows/ci.yml` e validado com sucesso. |
-| **0.21** | Configurar Docker Compose local | `Concluído` | Ambiente local com isolamento de databases pronto. |
-| **0.22** | Configurar Postgres local | `Concluído` | Banco `linyo_crm` e banco `evolution` isolados no Compose. |
-| **0.23** | Configurar Redis local | `Concluído` | Banco de cache Redis operando em container. |
-| **0.24** | Inicializar Prisma | `Concluído` | Modelos mínimos (`User`, `Workspace`, `WorkspaceMember`) migrados. |
-| **0.25** | Configurar Supabase Auth para dev | `Pendente (Adiado)` | Adiado para o **EPIC-01** (Auth, Workspaces e Permissões). |
-| **0.26** | Configurar Cloudflare R2 dev | `Pendente (Adiado)` | Adiado para a fase de integração de mídia e arquivos. |
-| **0.27** | Configurar Evolution API local | `Concluído` | Evolution rodando no Docker Compose com DB independente. |
-| **0.28** | Criar camada inicial `WhatsAppProvider` | `Pendente (Adiado)` | Adiado para a implementação real de WhatsApp no CRM. |
-| **0.29** | Criar setup de testes | `Concluído` | Vitest configurado com compilação SWC para NestJS. |
-| **0.30** | Criar portal de documentação do usuário | `Pendente (Adiado)` | Nextra scaffold configurado; conteúdo completo pós-MVP. |
-| **0.31** | Criar documentação de ambientes | `Concluído` | Criada documentação em `docs/engineering/02-environments.md`. |
-| **0.32** | Criar `.env.example` | `Concluído` | .env.example preenchido com variáveis do monorepo. |
-| **0.33** | Criar workflow de release | `Concluído` | Integrado via GitHub Actions + Release Please em modo manual temporário. |
-| **0.34** | Criar checklist de segurança inicial | `Concluído` | Incluído nas diretrizes e regras globais de segurança. |
+| **0.1** | Criar repositório privado `linyo-crm` | `done` | Repositório criado e configurado como privado. |
+| **0.2** | Criar arquivos seed do projeto | `done` | Estrutura de pastas `docs/` e arquivos base criados. |
+| **0.3** | Criar `README.md` | `done` | README com descrição geral e stack configurado. |
+| **0.4** | Criar `AGENTS.md` | `done` | Arquivo contendo regras inegociáveis para os agentes. |
+| **0.5** | Criar rules do Antigravity | `done` | Regras em `.agents/rules/` configuradas. |
+| **0.6** | Criar skills do Antigravity | `done` | Skills em `.agents/skills/` documentadas. |
+| **0.7** | Criar workflows do Antigravity | `done` | Workflows em `.agents/workflows/` estruturados. |
+| **0.8** | Criar `hooks.json` do Antigravity | `done` | Hooks de segurança e linter configurados. |
+| **0.9** | Documentar MCPs locais recomendados | `done` | Criada documentação em `docs/engineering/03-mcp-setup.md`. |
+| **0.10** | Inicializar `pnpm` workspace | `done` | Workspace do monorepo inicializado e testado. |
+| **0.11** | Configurar Turborepo | `done` | Pipelines e turbo.json configurados. |
+| **0.12** | Criar apps base | `done` | Criados apps `web`, `api`, `worker` e `docs`. |
+| **0.13** | Criar pacotes internos | `done` | Estrutura de `database`, `shared`, `config` e `ui` criada. |
+| **0.14** | Configurar Biome | `done` | Configuração global e overrides do Biome ativos. |
+| **0.15** | Configurar TypeScript compartilhado | `done` | tsconfig estendidos e compartilhados. |
+| **0.16** | Configurar Git hooks locais | `done` | Husky + lint-staged configurados e ativos. |
+| **0.17** | Configurar Conventional Commits e commitlint | `done` | commitlint configurado para validar mensagens de commit. |
+| **0.18** | Configurar versionamento e Release Please | `done` | Versão única na raiz configurada com manifest; modo manual temporário via workflow_dispatch. |
+| **0.19** | Criar documentação de versionamento | `done` | Documentação em `docs/engineering/05-versioning-and-releases.md`. |
+| **0.20** | Configurar CI no GitHub Actions | `done` | Pipeline de CI configurado em `.github/workflows/ci.yml` e validado com sucesso. |
+| **0.21** | Configurar Docker Compose local | `done` | Ambiente local com isolamento de databases pronto. |
+| **0.22** | Configurar Postgres local | `done` | Banco `linyo_crm` e banco `evolution` isolados no Compose. |
+| **0.23** | Configurar Redis local | `done` | Banco de cache Redis operando em container. |
+| **0.24** | Inicializar Prisma | `done` | Modelos mínimos (`User`, `Workspace`, `WorkspaceMember`) migrados. |
+| **0.25** | Configurar Supabase Auth para dev | `done` | Entregue no **EPIC-01** com autenticação Supabase, validação de JWT e seleção de workspace. |
+| **0.26** | Configurar Cloudflare R2 dev | `deferred` | Adiado para a fase de integração de mídia e arquivos. |
+| **0.27** | Configurar Evolution API local | `done` | Evolution rodando no Docker Compose com DB independente. |
+| **0.28** | Criar camada inicial `WhatsAppProvider` | `done` | Entregue no **EPIC-04** em `packages/whatsapp-provider` com `EvolutionWhatsAppProvider`. |
+| **0.29** | Criar setup de testes | `done` | Vitest configurado com compilação SWC para NestJS. |
+| **0.30** | Criar portal de documentação do usuário | `done` | Base Nextra, landing inicial e estrutura de conteúdo criadas em `apps/docs`; guias por funcionalidade evoluem junto com cada épico. |
+| **0.31** | Criar documentação de ambientes | `done` | Criada documentação em `docs/engineering/02-environments.md`. |
+| **0.32** | Criar `.env.example` | `done` | .env.example preenchido com variáveis do monorepo. |
+| **0.33** | Criar workflow de release | `done` | Integrado via GitHub Actions + Release Please em modo manual temporário. |
+| **0.34** | Criar checklist de segurança inicial | `done` | Incluído nas diretrizes e regras globais de segurança. |
 
 ---
 

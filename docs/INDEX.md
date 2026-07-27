@@ -367,40 +367,23 @@ Rules:
 
 ---
 
-## 5. Current status
+## 5. Current delivery status
 
-Current project phase:
+Do not use this index as a second source of truth for epic status. The `Status`
+field at the top of each file in `docs/backlog/` is authoritative.
 
-```txt
-Foundation setup
-```
-
-Current active epic:
+Current functional MVP slice:
 
 ```txt
-docs/backlog/EPIC-00-foundation.md
+Auth and workspaces
+Contacts, leads, deals and pipeline
+WhatsApp QR and shared inbox
+Incoming webhooks
 ```
 
-Do not start CRM feature implementation before the foundation tasks are complete enough to support safe development.
-
-Minimum required before product features:
-
-```txt
-- README.md
-- AGENTS.md
-- docs/INDEX.md
-- docs/product base docs
-- docs/engineering base docs
-- docs/backlog/EPIC-00-foundation.md
-- .agents base structure
-- pnpm workspace
-- Turborepo
-- Biome
-- TypeScript config
-- Docker local
-- Prisma initialized
-- CI configured
-```
+Planned MVP slices include imports, tasks/notes/tags, dashboard, outgoing
+webhooks and realtime WebSocket delivery. Consult the relevant epic before
+planning or implementing any of them.
 
 ---
 

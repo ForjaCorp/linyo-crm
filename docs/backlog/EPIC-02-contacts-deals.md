@@ -62,19 +62,19 @@ graph TD
 
 | ID | Tarefa | Status | Observação / Justificativa |
 |---|---|---|---|
-| **2.1** | Atualizar Schema Prisma com Models Comerciais e Constraints | `Concluída` | Modelar Contact, LeadEvent, Deal, Touchpoint, Enums com other/unknown e constraints. |
-| **2.2** | Criar Serviço de Inicialização Comercial do Workspace | `Concluída` | Serviço idempotente usado no cadastro de workspaces para criar pipelines/stages padrão. |
-| **2.3** | Implementar Helper de Normalização de Telefone E.164 | `Concluída` | Algoritmo flexível com fallback +55 e comprimento mínimo (libphonenumber-js opcional). |
-| **2.4** | Criar ContactsModule e Service com Lógica de Deduplicação | `Concluída` | CRUD básico e lógica de atualização segura. |
-| **2.5** | Criar Endpoints de Consulta GET /v1/contacts e /v1/contacts/:id | `Concluída` | Endpoints workspace-scoped protegidos por Auth + WorkspaceGuard com controle de seller. |
-| **2.6** | Criar LeadEventsModule e Service de Atribuição Comercial | `Concluída` | Registro de captação, UTMs, payloads e observações no metadata do evento. |
-| **2.7** | Criar DealsModule e Service com Regra de Único Aberto | `Concluída` | Regras de oportunidades, won/lost e deal_touchpoints de reentrada. |
-| **2.8** | Criar Endpoints de Consulta GET /v1/deals e /v1/deals/:id | `Concluída` | Endpoints workspace-scoped protegidos por Auth + WorkspaceGuard com controle de seller. |
-| **2.9** | Criar TimelineModule e Registro de Eventos Comerciais | `Concluída` | Emissão automática de timeline_events por ação. |
-| **2.10** | Criar Endpoint POST /v1/leads/manual (Caso de Uso Transacional) | `Concluída` | Endpoint transacional com Rollback, aceitando admin/manager/seller e gravando observações. |
-| **2.11** | Desenvolver Tela/Formulário de Criação Manual no Web App | `Concluída` | UI do formulário Next.js com campos avançados recolhíveis. |
-| **2.12** | Criar Lista Simplificada de Contatos no Frontend Next.js | `Concluída` | Exibição de contatos do workspace com busca por nome/telefone. |
-| **2.13** | Escrever Testes de Integração para Regras Críticas e Rollbacks | `Concluída` | Testar isolamento, deduplicação, única oportunidade aberta, transacionalidade e GETs. |
+| **2.1** | Atualizar Schema Prisma com Models Comerciais e Constraints | `done` | Modelar Contact, LeadEvent, Deal, Touchpoint, Enums com other/unknown e constraints. |
+| **2.2** | Criar Serviço de Inicialização Comercial do Workspace | `done` | Serviço idempotente usado no cadastro de workspaces para criar pipelines/stages padrão. |
+| **2.3** | Implementar Helper de Normalização de Telefone E.164 | `done` | Algoritmo flexível com fallback +55 e comprimento mínimo (libphonenumber-js opcional). |
+| **2.4** | Criar ContactsModule e Service com Lógica de Deduplicação | `done` | CRUD básico e lógica de atualização segura. |
+| **2.5** | Criar Endpoints de Consulta GET /v1/contacts e /v1/contacts/:id | `done` | Endpoints workspace-scoped protegidos por Auth + WorkspaceGuard com controle de seller. |
+| **2.6** | Criar LeadEventsModule e Service de Atribuição Comercial | `done` | Registro de captação, UTMs, payloads e observações no metadata do evento. |
+| **2.7** | Criar DealsModule e Service com Regra de Único Aberto | `done` | Regras de oportunidades, won/lost e deal_touchpoints de reentrada. |
+| **2.8** | Criar Endpoints de Consulta GET /v1/deals e /v1/deals/:id | `done` | Endpoints workspace-scoped protegidos por Auth + WorkspaceGuard com controle de seller. |
+| **2.9** | Criar TimelineModule e Registro de Eventos Comerciais | `done` | Emissão automática de timeline_events por ação. |
+| **2.10** | Criar Endpoint POST /v1/leads/manual (Caso de Uso Transacional) | `done` | Endpoint transacional com Rollback, aceitando admin/manager/seller e gravando observações. |
+| **2.11** | Desenvolver Tela/Formulário de Criação Manual no Web App | `done` | UI do formulário Next.js com campos avançados recolhíveis. |
+| **2.12** | Criar Lista Simplificada de Contatos no Frontend Next.js | `done` | Exibição de contatos do workspace com busca por nome/telefone. |
+| **2.13** | Escrever Testes de Integração para Regras Críticas e Rollbacks | `done` | Testar isolamento, deduplicação, única oportunidade aberta, transacionalidade e GETs. |
 
 ---
 

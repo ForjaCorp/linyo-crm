@@ -74,8 +74,9 @@ Important current monorepo characteristics:
 - apps are already separated as `web`, `api` and `worker`;
 - local infra already exists for Postgres, Redis and Evolution API;
 - Prisma schema and migrations already exist;
-- there is no production Dockerfile or production Compose file yet;
-- there is no dedicated production migration command yet.
+- a multi-stage production `Dockerfile` and `.dockerignore` exist at the root;
+- `pnpm --filter @linyo/database prisma:migrate:deploy` is the production-safe
+  migration command; its live operational workflow still requires validation.
 
 ---
 
@@ -747,7 +748,7 @@ Care needed:
 
 ## 10. Technical risks and gaps found
 
-### 10.1 No production Docker artifacts yet
+### 10.1 Production Docker artifacts
 
 Current state:
 
@@ -758,7 +759,7 @@ Residual risk:
 
 - The initial Dockerfile version prioritizes a functional and reproducible build containing the pnpm monorepo dependencies. Image size optimizations and Next.js standalone configurations can be introduced in the future.
 
-### 10.2 No production-safe migration command yet
+### 10.2 Production-safe migration command and operational validation
 
 Current state:
 
@@ -938,4 +939,3 @@ Residual risk:
 - Evolution service configuration still needs to be applied and validated in Coolify.
 - Evolution webhook security and public/internal exposure model must be validated during the first live beta deploy.
 - WhatsApp inbox/outbound flows must be included in the beta smoke test.
-

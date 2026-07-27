@@ -107,6 +107,15 @@ E não uma ficha cheia de campos técnicos.
 
 ## 3. Escopo do MVP
 
+### 3.0 Escopo não é sinônimo de disponibilidade
+
+Este documento descreve o comportamento alvo do MVP. A disponibilidade de cada
+fatia no repositório é definida pelo status do épico correspondente em
+`docs/backlog/`. Hoje, auth/workspaces, contatos/deals/funil, WhatsApp/inbox e
+webhooks de entrada estão implementados. Importações, tarefas/notas/tags,
+dashboard, webhooks de saída e WebSocket continuam planejados para ciclos
+posteriores do MVP.
+
 ### 3.1 Entra no MVP
 
 ```txt
@@ -818,7 +827,7 @@ validar workspace
 salvar etapa anterior
 atualizar etapa atual
 criar timeline_event
-disparar webhook de saída, se configurado
+agendar webhook de saída somente quando essa capacidade for entregue
 atualizar visão do funil
 ```
 
@@ -1399,9 +1408,11 @@ campaign_name = Curso X - Maio
 
 ---
 
-## 22. Webhook de saída
+## 22. Webhook de saída — planejado
 
 Webhook de saída permite que o Linyo avise sistemas externos quando algo acontece.
+Ele ainda não está disponível no MVP funcional atual; esta seção define o
+contrato para os próximos ciclos do EPIC-06.
 
 ### 22.1 Eventos MVP
 
@@ -1662,7 +1673,7 @@ importar planilha
 usar inbox
 usar funil
 configurar webhook de entrada
-configurar webhook de saída
+configurar webhook de saída quando disponível
 entender limitações do WhatsApp QR
 boas práticas de atendimento
 ```

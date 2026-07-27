@@ -34,7 +34,7 @@ docs/engineering/01-architecture.md
 
 ## 2. Fluxos cobertos
 
-Fluxos críticos do MVP:
+Fluxos críticos do MVP alvo:
 
 ```txt
 1. Criação manual de lead
@@ -48,6 +48,14 @@ Fluxos críticos do MVP:
 9. Webhook de saída dispara
 10. Número de WhatsApp desconecta
 ```
+
+Disponibilidade atual:
+
+- implementados: criação manual de lead, lead via webhook, WhatsApp/inbox,
+  mudança de etapa, reentrada, venda ganha/perdida e desconexão WhatsApp;
+- planejados: importação por planilha e webhooks de saída;
+- atualização em tempo real usa polling no MVP atual. WebSocket é evolução
+  planejada, não uma dependência dos fluxos entregues.
 
 ---
 
@@ -147,7 +155,7 @@ Esses campos avançados devem ficar ocultos ou em área expandida.
 11. Aplicar tags.
 12. Criar nota se houver observação.
 13. Criar timeline_events.
-14. Disparar outgoing webhooks relevantes, se configurados.
+14. Quando webhooks de saída forem entregues, agendar os eventos relevantes.
 15. Retornar contato, oportunidade e lead_event.
 ```
 
@@ -841,8 +849,8 @@ Exemplo conceitual:
 17. Criar oportunidade se não houver aberta.
 18. Vincular conversa ao deal aberto, se aplicável.
 19. Criar timeline_events.
-20. Disparar outgoing webhook message.received, se configurado.
-21. Notificar frontend via WebSocket.
+20. Quando webhooks de saída forem entregues, agendar `message.received`.
+21. A interface atualiza por polling; WebSocket poderá substituir essa etapa em ciclo futuro.
 ```
 
 Regra de leitura:
@@ -1073,8 +1081,8 @@ Permitir que vendedor responda pelo Linyo, mantendo histórico, status, permiss�
 14. Salvar provider_message_id, se houver.
 15. Atualizar conversa.
 16. Criar timeline.
-17. Disparar outgoing webhook message.sent, se configurado.
-18. Emitir atualização via WebSocket.
+17. Quando webhooks de saída forem entregues, agendar `message.sent`.
+18. A interface atualiza por polling; WebSocket poderá substituir essa etapa em ciclo futuro.
 ```
 
 ---
@@ -1296,8 +1304,8 @@ Permitir mover oportunidade entre etapas do pipeline com histórico, permissões
 9. Se stage_type = won, chamar fluxo de venda ganha.
 10. Se stage_type = lost, chamar fluxo de venda perdida.
 11. Criar timeline_event.
-12. Disparar webhook deal.stage_changed, se aplicável.
-13. Atualizar frontend via WebSocket.
+12. Quando webhooks de saída forem entregues, agendar `deal.stage_changed`.
+13. Atualizar o frontend por polling. WebSocket é uma evolução planejada.
 ```
 
 ---
@@ -1604,7 +1612,10 @@ Observação: Cliente achou caro para o momento.
 
 ---
 
-# 11. Fluxo 9 — Webhook de saída dispara
+# 11. Fluxo 9 — Webhook de saída dispara (planejado)
+
+> Este fluxo ainda não está implementado. Ele registra o contrato do próximo
+> ciclo do EPIC-06 e não deve ser apresentado como capacidade disponível.
 
 ## 11.1 Objetivo
 
@@ -1800,7 +1811,7 @@ blocked
 3. Atualiza status = disconnected ou reconnecting.
 4. Salva last_disconnected_at.
 5. Cria timeline_event whatsapp.disconnected.
-6. Notifica frontend via WebSocket.
+6. A interface consulta o novo status por polling; WebSocket é uma evolução planejada.
 7. Mostra alerta no inbox/configurações.
 8. Bloqueia ou falha novos envios.
 ```

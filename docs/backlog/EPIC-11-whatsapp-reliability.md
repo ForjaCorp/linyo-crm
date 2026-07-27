@@ -63,9 +63,9 @@ Aumentar a resiliência operacional do canal WhatsApp depois do MVP validado, co
 
 | ID | Tarefa | Status | Observação / Justificativa |
 |---|---|---|---|
-| **11.1** | Backfill de mensagens durante downtime | `Pendente` | Recuperar mensagens recentes sem duplicar e sem alterar unread indevidamente. |
-| **11.2** | Reset/recreate explícito de instância | `Pendente` | Separar logout de reset limpo para troca de número. |
-| **11.3** | Reconciliação/monitoramento de status Evolution | `Pendente` | Detectar divergências sem rebaixar status funcionalmente válido. |
+| **11.1** | Backfill de mensagens durante downtime | `planned` | Recuperar mensagens recentes sem duplicar e sem alterar unread indevidamente. |
+| **11.2** | Reset/recreate explícito de instância | `planned` | Separar logout de reset limpo para troca de número. |
+| **11.3** | Reconciliação/monitoramento de status Evolution | `planned` | Detectar divergências sem rebaixar status funcionalmente válido. |
 
 ---
 

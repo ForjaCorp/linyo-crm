@@ -48,7 +48,7 @@ O produto **não** é, no MVP:
 - ORM: `Prisma`
 - Auth: `Supabase Auth`
 - Fila: `Redis` + `BullMQ`
-- Realtime: `WebSocket` + polling fallback
+- Realtime atual: polling; `WebSocket` planejado com fallback por polling
 - WhatsApp QR: `Evolution API`
 - Storage: `Cloudflare R2`
 - Docs públicas: `Nextra`
@@ -244,7 +244,16 @@ Certifique-se de ter o Node.js v24+, o `pnpm` e o Docker instalados.
 * [x] Aplicações base e pacotes criados (`api`, `web`, `worker`, `docs`)
 * [x] Ambiente de desenvolvimento e serviços Docker locais configurados
 * [x] Pipeline de CI configurado via GitHub Actions
-* [x] Módulos fundamentais implementados (Auth, Workspaces, Contatos, Deals, Pipeline, Inbox)
+* [x] Auth, workspaces e permissões
+* [x] Contatos, leads, deals, timeline e funil
+* [x] WhatsApp QR, inbox compartilhado e worker de mensagens
+* [x] Incoming webhooks com processamento assíncrono
+* [ ] Importação de planilhas, tarefas, notas, tags e dashboard
+* [ ] Outgoing webhooks e WebSocket
+
+O status detalhado e canônico fica no cabeçalho de cada arquivo em
+[`docs/backlog/`](docs/backlog/README.md). Não use esta lista para decidir se
+uma tarefa específica já foi entregue.
 
 ---
 

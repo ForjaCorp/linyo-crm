@@ -535,13 +535,10 @@ Do not enable all MCPs by default if the task does not need them.
 
 The real MCP config should live outside the repo.
 
-The repository may include examples like:
+Any future example configuration must use placeholders and must not contain
+credentials. Keep real MCP configuration outside the repository.
 
-```txt
-docs/examples/mcp-config.example.json
-```
-
-But examples must use placeholders:
+Examples must use placeholders:
 
 ```json
 {

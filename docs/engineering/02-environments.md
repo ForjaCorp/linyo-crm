@@ -196,6 +196,17 @@ Expected infra command:
 docker compose -f infra/docker/docker-compose.local.yml up -d
 ```
 
+The database integration suite uses this local Postgres instance. Before
+running it, apply the repository migrations and use only the local database:
+
+```bash
+pnpm --filter @linyo/database prisma:migrate:deploy
+pnpm --filter @linyo/database test:integration
+```
+
+It must never be pointed at dev, staging or production. The suite creates
+isolated fake workspaces and removes them after each run.
+
 ---
 
 ## 6. Environment variables

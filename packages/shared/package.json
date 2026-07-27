@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@linyo/config": "workspace:*"
+    "@linyo/config": "workspace:*",
+    "typescript": "^5.7.3"
   }
 }

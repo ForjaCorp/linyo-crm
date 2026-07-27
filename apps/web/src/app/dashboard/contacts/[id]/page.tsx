@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import { ArrowLeft, Calendar, Clock, Globe, Loader2, Mail, Phone, User } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -78,65 +79,92 @@ export default function ContactDetailPage() {
   }, [apiFetch, params.id]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-orange">
             Detalhe do contato
           </p>
-          <h2 className="text-3xl font-bold tracking-tight text-white">
-            {contact?.name || "Carregando contato"}
+          <h2 className="font-heading text-3xl font-bold tracking-tight text-brand-white">
+            {contact?.name || "Carregando..."}
           </h2>
-          <p className="text-sm text-slate-400">
-            Dados principais do contato dentro do workspace ativo.
+          <p className="text-sm text-brand-white-muted">
+            Dados principais do lead no workspace{" "}
+            <strong className="text-brand-white">{activeWorkspace?.name}</strong>.
           </p>
         </div>
 
-        <Link className="text-sm text-indigo-300 underline" href="/dashboard/contacts">
-          Voltar para contatos
+        <Link
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-white-muted hover:text-brand-white transition"
+          href="/dashboard/contacts"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Voltar para contatos</span>
         </Link>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm">
+      <div className="rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 shadow-xl relative overflow-hidden">
+        <div className="absolute -top-10 -left-10 w-24 h-24 bg-brand-orange/5 rounded-full blur-2xl pointer-events-none" />
+
         {isLoading ? (
-          <div className="py-10 text-center text-sm text-slate-400">Carregando contato...</div>
+          <div className="py-16 text-center text-xs text-brand-white-muted font-medium flex items-center justify-center gap-2">
+            <Loader2 className="h-5 w-5 animate-spin text-brand-orange" />
+            <span>Buscando contato comercial...</span>
+          </div>
         ) : error ? (
-          <div className="rounded-md border border-red-800 bg-red-900/40 p-3 text-sm text-red-200">
+          <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4.5 text-sm text-red-400">
             {error}
           </div>
         ) : !contact ? (
-          <div className="py-10 text-center text-sm text-slate-400">Contato não encontrado.</div>
+          <div className="py-16 text-center text-sm text-brand-white-muted italic">
+            Contato não encontrado.
+          </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2">
-            <DetailField label="Nome" value={contact.name} />
-            <DetailField label="Telefone" value={contact.phoneE164} mono />
-            <DetailField label="Email" value={contact.email || "-"} />
+          <div className="grid gap-5 sm:grid-cols-2">
             <DetailField
-              label="Workspace ID"
-              value={activeWorkspace?.id || contact.workspaceId}
+              label="Nome"
+              value={contact.name}
+              icon={<User className="h-4 w-4 text-brand-orange" />}
+            />
+            <DetailField
+              label="Telefone"
+              value={contact.phoneE164}
+              icon={<Phone className="h-4 w-4 text-brand-orange" />}
               mono
             />
-            <DetailField label="Origem original" value={contact.originalSource || "-"} />
-            <DetailField label="Última origem" value={contact.lastSource || "-"} />
-            <DetailField label="Owner ID" value={contact.ownerId || "-"} mono />
-            <DetailField label="Criado por" value={contact.createdById || "-"} mono />
-            <DetailField label="Primeiro lead event" value={contact.firstLeadEventId || "-"} mono />
-            <DetailField label="Ultimo lead event" value={contact.lastLeadEventId || "-"} mono />
+            <DetailField
+              label="Email"
+              value={contact.email || "Não informado"}
+              icon={<Mail className="h-4 w-4 text-brand-orange" />}
+            />
+            <DetailField
+              label="Origem original"
+              value={contact.originalSource || "Não informado"}
+              icon={<Globe className="h-4 w-4 text-brand-orange" />}
+            />
+            <DetailField
+              label="Última origem"
+              value={contact.lastSource || "Não informada"}
+              icon={<Globe className="h-4 w-4 text-brand-orange" />}
+            />
             <DetailField
               label="Criado em"
               value={new Date(contact.createdAt).toLocaleString("pt-BR")}
+              icon={<Calendar className="h-4 w-4 text-brand-orange" />}
             />
             <DetailField
               label="Atualizado em"
               value={new Date(contact.updatedAt).toLocaleString("pt-BR")}
+              icon={<Calendar className="h-4 w-4 text-brand-orange" />}
             />
             <DetailField
               label="Última interação"
               value={
                 contact.lastInteractionAt
                   ? new Date(contact.lastInteractionAt).toLocaleString("pt-BR")
-                  : "-"
+                  : "Nenhuma interação registrada"
               }
+              icon={<Clock className="h-4 w-4 text-brand-orange" />}
             />
           </div>
         )}
@@ -148,17 +176,26 @@ export default function ContactDetailPage() {
 function DetailField({
   label,
   value,
+  icon,
   mono = false,
 }: {
   label: string;
   value: string;
+  icon?: React.ReactNode;
   mono?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-4">
-      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`mt-2 break-all text-sm leading-6 text-slate-100 ${mono ? "font-mono" : ""}`}>
-        {value}
+    <div className="rounded-xl border border-border-brand/40 bg-brand-purple-dark/50 p-4.5 flex items-start gap-3.5">
+      {icon && <div className="mt-0.5 shrink-0">{icon}</div>}
+      <div className="space-y-1 min-w-0">
+        <div className="text-[10px] uppercase font-bold tracking-wider text-brand-purple-muted">
+          {label}
+        </div>
+        <div
+          className={`break-all text-sm font-semibold text-brand-white leading-relaxed ${mono ? "font-mono" : ""}`}
+        >
+          {value}
+        </div>
       </div>
     </div>
   );

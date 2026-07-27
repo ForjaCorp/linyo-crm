@@ -1,6 +1,16 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import {
+  Calendar,
+  Globe,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Phone,
+  PlusCircle,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -136,112 +146,135 @@ export default function ContactsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <div className="space-y-6 font-sans">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-orange">
             Workspace ativo
           </p>
-          <h2 className="text-3xl font-bold tracking-tight text-white">Contatos</h2>
-          <p className="text-sm text-slate-400">
+          <h2 className="font-heading text-3xl font-bold tracking-tight text-brand-white">
+            Contatos
+          </h2>
+          <p className="text-sm text-brand-white-muted">
             Busque por nome, telefone ou email dentro do workspace atual.
           </p>
         </div>
 
         <Link
           href="/dashboard/leads/new"
-          className="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-4 py-2.5 text-xs font-bold text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 transition cursor-pointer font-heading tracking-wide"
         >
-          Novo lead
+          <PlusCircle className="h-4 w-4" />
+          <span>Novo lead</span>
         </Link>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm">
-        <form className="flex flex-col gap-3 md:flex-row" onSubmit={handleSearchSubmit}>
-          <input
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Buscar por nome, telefone ou email"
-            className="h-10 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 text-sm text-white outline-none focus:border-indigo-500"
-          />
+      <div className="rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 shadow-xl relative overflow-hidden">
+        <div className="absolute -top-10 -left-10 w-24 h-24 bg-brand-orange/5 rounded-full blur-2xl pointer-events-none" />
+
+        <form className="flex flex-col gap-3 sm:flex-row" onSubmit={handleSearchSubmit}>
+          <div className="flex-1 relative">
+            <input
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Buscar por nome, telefone ou email"
+              className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 pl-10 pr-3 text-sm text-brand-white outline-none focus:border-brand-orange placeholder-brand-purple-muted transition-colors"
+            />
+            <Search className="h-4 w-4 text-brand-purple-muted absolute left-3.5 top-3" />
+          </div>
           <button
             type="submit"
-            className="rounded-md border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
+            className="rounded-xl border border-border-brand bg-brand-purple/40 px-5 py-2 text-xs font-bold text-brand-white transition hover:bg-brand-purple-light/40 cursor-pointer"
           >
             Buscar
           </button>
         </form>
 
-        <div className="mt-4 text-sm text-slate-500">
-          Workspace: <span className="font-mono">{activeWorkspace?.id}</span>
+        <div className="mt-4 text-xs text-brand-white-muted font-medium">
+          Workspace ativo:{" "}
+          <span className="font-heading font-bold text-brand-white ml-1">
+            {activeWorkspace?.name || "Carregando..."}
+          </span>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-md shadow-xl">
         {error ? (
-          <div className="border-b border-red-900/40 bg-red-950/30 px-5 py-4 text-sm text-red-200">
+          <div className="border-b border-red-500/20 bg-red-500/5 px-5 py-4 text-sm text-red-400">
             {error}
           </div>
         ) : null}
 
         {isLoading ? (
-          <div className="px-5 py-12 text-center text-sm text-slate-400">
-            Carregando contatos...
+          <div className="px-5 py-16 text-center text-xs text-brand-white-muted font-medium flex items-center justify-center gap-2">
+            <Loader2 className="h-5 w-5 animate-spin text-brand-orange" />
+            <span>Carregando contatos comercial...</span>
           </div>
         ) : contacts.length === 0 ? (
-          <div className="px-5 py-12 text-center text-sm text-slate-400">
+          <div className="px-5 py-16 text-center text-sm text-brand-white-muted italic">
             Nenhum contato encontrado para este filtro.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-800 text-sm">
-              <thead className="bg-slate-950/60 text-left text-xs uppercase tracking-wide text-slate-500">
+            <table className="min-w-full divide-y divide-border-brand/40 text-sm">
+              <thead className="bg-brand-purple-dark/60 text-left text-xs uppercase tracking-wider text-brand-purple-muted font-bold">
                 <tr>
-                  <th className="px-4 py-3">Nome</th>
-                  <th className="px-4 py-3">Telefone</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Origem</th>
-                  <th className="px-4 py-3">Última origem</th>
-                  <th className="px-4 py-3">Criado em</th>
-                  <th className="px-4 py-3">Ação</th>
+                  <th className="px-5 py-4.5">Nome</th>
+                  <th className="px-5 py-4.5">Telefone</th>
+                  <th className="px-5 py-4.5">Email</th>
+                  <th className="px-5 py-4.5">Origem</th>
+                  <th className="px-5 py-4.5">Última origem</th>
+                  <th className="px-5 py-4.5">Criado em</th>
+                  <th className="px-5 py-4.5">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-border-brand/30">
                 {contacts.map((contact) => (
-                  <tr key={contact.id} className="hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-medium text-white">{contact.name}</td>
-                    <td className="px-4 py-3 font-mono text-sm text-slate-300">
+                  <tr key={contact.id} className="hover:bg-brand-purple/35 transition-colors">
+                    <td className="px-5 py-4 font-heading font-bold text-brand-white">
+                      {contact.name}
+                    </td>
+                    <td className="px-5 py-4 font-mono text-xs text-brand-white-muted">
                       {contact.phoneE164}
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{contact.email || "-"}</td>
-                    <td className="px-4 py-3 text-slate-300">{contact.originalSource || "-"}</td>
-                    <td className="px-4 py-3 text-slate-300">{contact.lastSource || "-"}</td>
-                    <td className="px-4 py-3 text-slate-400">
+                    <td className="px-5 py-4 text-brand-white-muted text-xs">
+                      {contact.email || "-"}
+                    </td>
+                    <td className="px-5 py-4 text-brand-white-muted text-xs">
+                      {contact.originalSource || "-"}
+                    </td>
+                    <td className="px-5 py-4 text-brand-white-muted text-xs">
+                      {contact.lastSource || "-"}
+                    </td>
+                    <td className="px-5 py-4 text-brand-white-muted text-xs">
                       {new Date(contact.createdAt).toLocaleString("pt-BR")}
                     </td>
-                    <td className="px-4 py-3 relative">
-                      <div className="flex items-center gap-3">
+                    <td className="px-5 py-4 relative">
+                      <div className="flex items-center gap-4">
                         <Link
                           href={`/dashboard/contacts/${contact.id}`}
-                          className="text-indigo-300 hover:text-indigo-200 underline"
+                          className="text-brand-orange hover:text-brand-orange-hover hover:underline font-bold text-xs transition"
                         >
-                          Detalhe
+                          Ver Detalhe
                         </Link>
                         <button
                           type="button"
                           onClick={() => handleStartChat(contact.id, contact.phoneE164)}
                           disabled={chatLoadingId !== null}
-                          className="text-emerald-400 hover:text-emerald-300 font-semibold transition flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0"
+                          className="text-emerald-400 hover:text-emerald-300 font-semibold transition flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0 text-xs"
                         >
                           {chatLoadingId === contact.id ? (
-                            <span className="h-3 w-3 animate-spin rounded-full border border-emerald-400 border-t-transparent" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
-                            <span>💬 Conversar</span>
+                            <>
+                              <MessageSquare className="h-3.5 w-3.5" />
+                              <span>Conversar</span>
+                            </>
                           )}
                         </button>
                       </div>
                       {chatFeedback?.id === contact.id && (
-                        <div className="absolute mt-1 text-[11px] font-medium text-amber-400 bg-slate-950 border border-slate-800 rounded px-2 py-1 z-10 shadow-lg right-4">
+                        <div className="absolute mt-1.5 text-[11px] font-medium text-brand-yellow bg-brand-purple-dark border border-border-brand/40 rounded-lg px-2.5 py-1.5 z-10 shadow-lg right-5">
                           {chatFeedback.text}
                         </div>
                       )}
@@ -254,11 +287,11 @@ export default function ContactsPage() {
         )}
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-5 py-4 text-sm text-slate-300 shadow-sm md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-md px-5 py-4.5 text-xs text-brand-white-muted font-medium shadow-xl sm:flex-row sm:items-center sm:justify-between">
         <div>
-          Página <span className="font-semibold text-white">{page}</span> de{" "}
-          <span className="font-semibold text-white">{totalPages}</span> | Total:{" "}
-          <span className="font-semibold text-white">{total}</span>
+          Página <span className="font-heading font-bold text-brand-white">{page}</span> de{" "}
+          <span className="font-heading font-bold text-brand-white">{totalPages}</span> | Total:{" "}
+          <span className="font-heading font-bold text-brand-white">{total}</span>
         </div>
 
         <div className="flex gap-2">
@@ -266,7 +299,7 @@ export default function ContactsPage() {
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((current) => Math.max(1, current - 1))}
-            className="rounded-md border border-slate-700 px-3 py-2 disabled:opacity-40"
+            className="rounded-xl border border-border-brand bg-brand-purple/40 px-4 py-2 hover:bg-brand-purple-light/40 disabled:opacity-30 disabled:hover:bg-brand-purple/40 text-brand-white font-semibold transition cursor-pointer"
           >
             Anterior
           </button>
@@ -274,7 +307,7 @@ export default function ContactsPage() {
             type="button"
             disabled={page >= totalPages}
             onClick={() => setPage((current) => current + 1)}
-            className="rounded-md border border-slate-700 px-3 py-2 disabled:opacity-40"
+            className="rounded-xl border border-border-brand bg-brand-purple/40 px-4 py-2 hover:bg-brand-purple-light/40 disabled:opacity-30 disabled:hover:bg-brand-purple/40 text-brand-white font-semibold transition cursor-pointer"
           >
             Próxima
           </button>

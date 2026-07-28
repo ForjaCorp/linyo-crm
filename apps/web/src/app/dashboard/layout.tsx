@@ -3,6 +3,8 @@
 import { useAuth } from "@/context/auth-context";
 import {
   BarChart2,
+  Building,
+  ChevronDown,
   Home,
   LogOut,
   MessageSquare,
@@ -14,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function DashboardLayout({
   children,
@@ -25,6 +27,7 @@ export default function DashboardLayout({
     useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const navigationItems = [
     { href: "/dashboard", label: "Início", icon: Home },
@@ -54,9 +57,7 @@ export default function DashboardLayout({
       <div className="flex min-h-screen items-center justify-center bg-brand-purple-dark text-brand-white">
         <div className="text-center">
           <div className="w-8 h-8 border-4 border-brand-orange border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-brand-white-muted font-sans">
-            Verificando permissões e acessando workspace...
-          </p>
+          <p className="text-brand-white-muted font-sans">Carregando...</p>
         </div>
       </div>
     );
@@ -69,7 +70,10 @@ export default function DashboardLayout({
       <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-brand-orange/5 rounded-full blur-[150px] pointer-events-none" />
 
       <div className="flex min-h-screen relative z-10">
-        <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-4 py-5 md:flex">
+        <aside
+          aria-label="Menu principal"
+          className="hidden w-64 shrink-0 flex-col justify-between border-r border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-4 py-5 md:flex"
+        >
           <div className="space-y-8">
             <div className="relative inline-block px-3 py-1">
               <h1 className="font-heading text-2xl font-bold tracking-tight text-brand-white leading-none">
@@ -124,10 +128,16 @@ export default function DashboardLayout({
             <div className="rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-4 text-center">
               <div className="flex items-center justify-center gap-1.5 mb-1">
                 <Shield className="h-3.5 w-3.5 text-brand-orange" />
-                <div className="text-xs text-brand-white-muted font-medium">Nível de Acesso</div>
+                <div className="text-xs text-brand-white-muted font-medium">Seu cargo</div>
               </div>
               <div className="font-mono text-xs font-bold uppercase tracking-widest text-brand-orange">
-                {activeWorkspace.role}
+                {activeWorkspace.role === "ADMIN"
+                  ? "Admin"
+                  : activeWorkspace.role === "MANAGER"
+                    ? "Gerente"
+                    : activeWorkspace.role === "SELLER"
+                      ? "Vendedor"
+                      : activeWorkspace.role}
               </div>
             </div>
 
@@ -145,7 +155,7 @@ export default function DashboardLayout({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex min-h-16 items-center justify-between border-b border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-8 py-4">
+          <header className="relative z-40 flex min-h-16 items-center justify-between border-b border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-4 py-3 md:px-8 md:py-4">
             <div className="flex min-w-0 items-center">
               <button
                 onClick={() => router.push("/select-workspace")}
@@ -156,37 +166,134 @@ export default function DashboardLayout({
                   <div className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
                   <span className="font-heading font-bold">{activeWorkspace.name}</span>
                 </div>
-                <div className="h-4 w-px bg-border-brand" />
-                <span className="text-xs text-brand-white-muted group-hover:text-brand-orange transition-colors">
-                  Trocar Espaço
+                <div className="h-4 w-px bg-border-brand hidden sm:block" />
+                <span className="text-xs text-brand-white-muted group-hover:text-brand-orange transition-colors hidden sm:block">
+                  Trocar empresa
                 </span>
               </button>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="hidden text-right sm:block">
-                <div className="text-[10px] uppercase tracking-wider text-brand-white-muted font-medium">
-                  Logado como
-                </div>
-                <div className="text-sm font-medium text-brand-white">{user.email}</div>
-              </div>
-              <div className="h-6 w-px bg-border-brand" />
+            <div className="relative">
               <button
-                onClick={logout}
+                onClick={() => setIsProfileOpen(!isProfileOpen)}
                 type="button"
-                className="flex items-center gap-1 text-sm font-semibold text-red-400 transition hover:text-red-300 group"
+                className="flex items-center gap-2.5 rounded-xl border border-border-brand bg-brand-purple/20 p-2 md:px-3 md:py-2 text-sm font-medium text-brand-white transition hover:bg-brand-purple-light/45 hover:border-brand-orange/30 cursor-pointer select-none"
+                aria-expanded={isProfileOpen}
+                aria-haspopup="true"
+                aria-label="Menu do usuário"
               >
-                <LogOut className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                <span>Sair</span>
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-purple border border-border-brand text-xs font-bold text-brand-orange font-heading uppercase leading-none">
+                  {user.email ? user.email.slice(0, 2) : "US"}
+                </div>
+                <div className="hidden text-left md:block">
+                  <div className="text-[10px] uppercase tracking-wider text-brand-white-muted font-bold leading-none mb-1">
+                    Logado como
+                  </div>
+                  <div className="text-xs font-semibold text-brand-white truncate max-w-[120px] leading-none">
+                    {user.email}
+                  </div>
+                </div>
+                <ChevronDown
+                  className={`h-4 w-4 text-brand-white-muted transition-transform duration-200 ${isProfileOpen ? "rotate-180" : ""}`}
+                />
               </button>
+
+              {isProfileOpen && (
+                <>
+                  {/* Backdrop overlay to close when clicking outside */}
+                  {/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click close overlay */}
+                  <div
+                    onClick={() => setIsProfileOpen(false)}
+                    className="fixed inset-0 z-40 cursor-default"
+                  />
+                  {/* Dropdown Menu */}
+                  <div className="absolute right-0 top-12 w-56 rounded-xl border border-border-brand/70 bg-brand-purple-dark/95 backdrop-blur-xl p-2 shadow-2xl z-50 space-y-1 animate-in fade-in slide-in-from-top-2 duration-150">
+                    <div className="px-2.5 py-1.5 text-left">
+                      <div className="text-[10px] uppercase tracking-widest text-brand-purple-muted font-bold mb-0.5">
+                        E-mail
+                      </div>
+                      <div className="text-xs font-semibold text-brand-white truncate">
+                        {user.email}
+                      </div>
+                      <div className="mt-1.5 inline-block rounded-full bg-brand-purple border border-border-brand/40 px-2.5 py-0.5 text-[9px] font-bold text-brand-orange font-mono tracking-wider">
+                        {activeWorkspace.role === "ADMIN"
+                          ? "ADMIN"
+                          : activeWorkspace.role === "MANAGER"
+                            ? "GERENTE"
+                            : "VENDEDOR"}
+                      </div>
+                    </div>
+
+                    <div className="h-px bg-border-brand/35 my-1.5" />
+
+                    <button
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        router.push("/select-workspace");
+                      }}
+                      type="button"
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-brand-white-muted hover:bg-brand-purple-light/45 hover:text-brand-white transition cursor-pointer text-left"
+                    >
+                      <Building className="h-4 w-4 text-brand-orange" />
+                      <span>Trocar empresa</span>
+                    </button>
+
+                    <button
+                      onClick={logout}
+                      type="button"
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300 transition cursor-pointer text-left"
+                    >
+                      <LogOut className="h-4 w-4 text-red-400" />
+                      <span>Sair da conta</span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </header>
 
           <main className="flex-1 overflow-auto bg-brand-purple-dark/40">
-            <div className="mx-auto w-full max-w-7xl px-8 py-8">{children}</div>
+            <div className="mx-auto w-full max-w-7xl px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-8">
+              {children}
+            </div>
           </main>
         </div>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Navegação móvel"
+        className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-brand-purple-dark/95 backdrop-blur-xl border-t border-border-brand/45 flex items-center justify-around h-16 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"
+      >
+        {navigationItems.map((item) => {
+          const isActive =
+            item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
+
+          const IconComponent = item.icon;
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center justify-center flex-1 h-full text-[9px] font-semibold transition-all relative ${
+                isActive
+                  ? "text-brand-orange font-bold"
+                  : "text-brand-white-muted hover:text-brand-white"
+              }`}
+            >
+              <IconComponent
+                className={`h-5 w-5 mb-0.5 transition-colors ${
+                  isActive ? "text-brand-orange" : "text-brand-purple-muted"
+                }`}
+              />
+              <span className="truncate max-w-[64px]">{item.label}</span>
+              {isActive && (
+                <span className="absolute bottom-1.5 w-1 h-1 rounded-full bg-brand-orange" />
+              )}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

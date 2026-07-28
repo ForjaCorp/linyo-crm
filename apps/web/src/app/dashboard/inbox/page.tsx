@@ -12,7 +12,7 @@ import {
   Send,
   Shield,
   Smartphone,
-  Sparkles,
+  Target,
   User,
   X,
 } from "lucide-react";
@@ -887,9 +887,12 @@ function InboxContent() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-140px)] items-stretch overflow-hidden rounded-2xl border border-border-brand bg-brand-purple/10 backdrop-blur-md shadow-2xl font-sans">
+    <div className="flex h-[calc(100vh-160px)] md:h-[calc(100vh-140px)] items-stretch overflow-hidden rounded-2xl border border-border-brand bg-brand-purple/10 backdrop-blur-md shadow-2xl font-sans">
       {/* COLUMN 1: CONVERSATION LIST */}
-      <aside className="flex w-80 flex-col border-r border-border-brand shrink-0 bg-brand-purple-dark/40">
+      <section
+        aria-label="Lista de conversas"
+        className={`w-full md:w-80 border-r border-border-brand shrink-0 bg-brand-purple-dark/40 flex-col ${activeConversation ? "hidden md:flex" : "flex"}`}
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/50">
           <h2 className="text-sm font-bold tracking-tight text-brand-white flex items-center gap-2 font-heading uppercase">
@@ -1007,16 +1010,26 @@ function InboxContent() {
             })
           )}
         </div>
-      </aside>
+      </section>
 
       {/* COLUMN 2: MESSAGE THREAD */}
-      <main className="flex flex-1 flex-col bg-brand-purple-dark/20 relative min-w-0">
+      <div
+        className={`flex-1 flex-col bg-brand-purple-dark/20 relative min-w-0 ${activeConversation ? "flex" : "hidden md:flex"}`}
+      >
         {activeConversation ? (
           <>
             {/* Thread Header */}
             <div className="flex items-center justify-between border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/45">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-purple-dark border border-border-brand/55 text-xs font-bold text-brand-white font-heading">
+                <button
+                  type="button"
+                  onClick={() => setActiveConversationId(null)}
+                  className="mr-1 rounded-lg p-1.5 text-brand-white-muted hover:bg-brand-purple-light/40 hover:text-brand-white md:hidden cursor-pointer"
+                  aria-label="Voltar para lista de conversas"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-purple-dark border border-border-brand/55 text-xs font-bold text-brand-white font-heading shrink-0">
                   {getInitials(activeConversation.contact.name)}
                 </div>
                 <div className="min-w-0">
@@ -1029,29 +1042,29 @@ function InboxContent() {
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleQualifyConversation}
                   disabled={isQualifying}
-                  className="inline-flex items-center justify-center rounded-xl border border-brand-orange/30 bg-brand-orange/10 px-3.5 py-1.5 text-xs font-bold text-brand-orange transition hover:bg-brand-orange/20 hover:border-brand-orange disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer font-heading gap-1.5"
+                  className="inline-flex items-center justify-center rounded-xl border border-brand-orange/30 bg-brand-orange/10 px-3 py-1.5 text-xs font-bold text-brand-orange transition hover:bg-brand-orange/20 hover:border-brand-orange disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer font-heading gap-1.5"
                   title="Qualificar oportunidade"
                 >
                   {isQualifying ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Target className="h-3.5 w-3.5" />
                   )}
                   <span>Qualificar</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleCloseActiveConversation}
-                  className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 px-3.5 py-1.5 text-xs font-bold text-brand-white transition hover:bg-brand-purple-light/45 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer font-heading gap-1.5"
+                  className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 p-2 sm:px-3.5 sm:py-1.5 text-xs font-bold text-brand-white transition hover:bg-brand-purple-light/45 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer font-heading gap-1 sm:gap-1.5"
                   title="Fechar conversa"
                 >
                   <X className="h-3.5 w-3.5 text-brand-white-muted" />
-                  <span>Fechar</span>
+                  <span className="hidden sm:inline">Fechar</span>
                 </button>
               </div>
             </div>
@@ -1169,7 +1182,7 @@ function InboxContent() {
                     <span>{sendingError}</span>
                   </div>
                 )}
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-2">
                   <input
                     ref={composerInputRef}
                     type="text"
@@ -1182,15 +1195,14 @@ function InboxContent() {
                   <button
                     type="submit"
                     disabled={isSending || !newMessageText.trim()}
-                    className="w-full sm:w-auto flex items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-4.5 py-2 text-xs font-bold text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition h-10 shrink-0 cursor-pointer font-heading tracking-wide gap-1.5"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition shrink-0 cursor-pointer"
+                    title="Enviar mensagem"
+                    aria-label="Enviar mensagem"
                   >
                     {isSending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <>
-                        <Send className="h-3.5 w-3.5" />
-                        <span>Enviar</span>
-                      </>
+                      <Send className="h-4 w-4" />
                     )}
                   </button>
                 </div>
@@ -1242,11 +1254,11 @@ function InboxContent() {
                 <button
                   type="button"
                   onClick={handleCloseActiveConversation}
-                  className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 px-3.5 py-1.5 text-xs font-bold text-brand-white hover:bg-brand-purple-light/45 cursor-pointer font-heading"
+                  className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 p-2 sm:px-3.5 sm:py-1.5 text-xs font-bold text-brand-white hover:bg-brand-purple-light/45 cursor-pointer font-heading gap-1 sm:gap-1.5"
                   title="Cancelar nova conversa"
                 >
-                  <X className="h-3.5 w-3.5 text-brand-white-muted mr-1" />
-                  <span>Cancelar</span>
+                  <X className="h-3.5 w-3.5 text-brand-white-muted sm:mr-1" />
+                  <span className="hidden sm:inline">Cancelar</span>
                 </button>
               </div>
             </div>
@@ -1288,7 +1300,7 @@ function InboxContent() {
                     <span>{sendingError}</span>
                   </div>
                 )}
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-2">
                   <input
                     ref={composerInputRef}
                     type="text"
@@ -1310,15 +1322,14 @@ function InboxContent() {
                       !startModeContact.phoneE164 ||
                       !whatsappAccounts.some((acc) => acc.status === "CONNECTED")
                     }
-                    className="w-full sm:w-auto flex items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-4.5 py-2 text-xs font-bold text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition h-10 shrink-0 cursor-pointer font-heading tracking-wide gap-1.5"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition shrink-0 cursor-pointer"
+                    title="Enviar mensagem"
+                    aria-label="Enviar mensagem"
                   >
                     {isSending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <>
-                        <Send className="h-3.5 w-3.5" />
-                        <span>Enviar</span>
-                      </>
+                      <Send className="h-4 w-4" />
                     )}
                   </button>
                 </div>
@@ -1343,10 +1354,13 @@ function InboxContent() {
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       {/* COLUMN 3: CONTACT SUMMARY SIDEBAR */}
-      <aside className="w-80 border-l border-border-brand shrink-0 bg-brand-purple-dark/45 flex flex-col overflow-y-auto">
+      <section
+        aria-label="Ficha do contato"
+        className="hidden lg:flex w-80 border-l border-border-brand shrink-0 bg-brand-purple-dark/45 flex-col overflow-y-auto"
+      >
         <div className="border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/50">
           <h2 className="text-xs font-bold tracking-wider uppercase text-brand-purple-muted font-heading">
             Ficha do Contato
@@ -1533,7 +1547,7 @@ function InboxContent() {
             Sem detalhes cadastrados.
           </div>
         )}
-      </aside>
+      </section>
     </div>
   );
 }

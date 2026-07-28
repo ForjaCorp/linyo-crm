@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import { playNotificationSound, useLocalSettings } from "@/lib/settings";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -104,8 +105,25 @@ export default function InboxPage() {
 
 function InboxContent() {
   const { apiFetch, crmUser, isReady } = useAuth();
+  const { settings } = useLocalSettings();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const prevConversationsRef = useRef<Conversation[]>([]);
+  const defaultTabInitializedRef = useRef(false);
+
+  // Load preferred default tab filter once settings are loaded
+  useEffect(() => {
+    if (!defaultTabInitializedRef.current && settings?.defaultFilter) {
+      setActiveTab(settings.defaultFilter);
+      defaultTabInitializedRef.current = true;
+    }
+  }, [settings?.defaultFilter]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !settings.sendOnEnter) {
+      e.preventDefault();
+    }
+  };
 
   const conversationIdParam = searchParams.get("conversationId");
   const contactIdParam = searchParams.get("contactId");
@@ -200,6 +218,22 @@ function InboxContent() {
         const items: Conversation[] = data.items || [];
         setConversations(items);
 
+        // Check for new inbound messages to play notification sound
+        if (settings.messageSound && prevConversationsRef.current.length > 0) {
+          const hasNewInbound = items.some((c) => {
+            const prev = prevConversationsRef.current.find((pc) => pc.id === c.id);
+            if (!prev) {
+              return c.unreadCount > 0;
+            }
+            return c.lastMessageAt !== prev.lastMessageAt && c.unreadCount > prev.unreadCount;
+          });
+
+          if (hasNewInbound) {
+            playNotificationSound();
+          }
+        }
+        prevConversationsRef.current = items;
+
         if (selectFirst && items.length > 0 && !activeConversationId) {
           // Option to pre-select first conversation
           const openConversations = items.filter((c) => c.status === "OPEN");
@@ -221,7 +255,7 @@ function InboxContent() {
         }
       }
     },
-    [apiFetch, activeConversationId, isReady, router],
+    [apiFetch, activeConversationId, isReady, router, settings.messageSound],
   );
 
   // Load messages for active conversation
@@ -1188,6 +1222,7 @@ function InboxContent() {
                     type="text"
                     value={newMessageText}
                     onChange={(e) => setNewMessageText(e.target.value)}
+                    onKeyDown={handleKeyDown}
                     disabled={isSending}
                     placeholder="Digite uma mensagem..."
                     className="min-w-0 flex-1 rounded-xl border border-border-brand bg-brand-purple-dark/80 px-4 text-sm text-brand-white placeholder-brand-purple-muted outline-none focus:border-brand-orange disabled:opacity-50 transition-colors h-10"
@@ -1306,6 +1341,7 @@ function InboxContent() {
                     type="text"
                     value={newMessageText}
                     onChange={(e) => setNewMessageText(e.target.value)}
+                    onKeyDown={handleKeyDown}
                     disabled={
                       isSending ||
                       !startModeContact.phoneE164 ||

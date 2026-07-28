@@ -11,6 +11,7 @@ import {
   Plug,
   Plus,
   RefreshCw,
+  Settings,
   Shield,
   Users,
 } from "lucide-react";
@@ -35,6 +36,7 @@ export default function DashboardLayout({
     { href: "/dashboard/inbox", label: "Conversas", icon: MessageSquare },
     { href: "/dashboard/contacts", label: "Contatos", icon: Users },
     { href: "/dashboard/leads/new", label: "Novo Lead", icon: Plus },
+    { href: "/dashboard/settings", label: "Configurações", mobileLabel: "Ajustes", icon: Settings },
   ];
 
   if (activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER") {
@@ -239,6 +241,18 @@ export default function DashboardLayout({
                     </button>
 
                     <button
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        router.push("/dashboard/settings");
+                      }}
+                      type="button"
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-brand-white-muted hover:bg-brand-purple-light/45 hover:text-brand-white transition cursor-pointer text-left"
+                    >
+                      <Settings className="h-4 w-4 text-brand-orange" />
+                      <span>Configurações</span>
+                    </button>
+
+                    <button
                       onClick={logout}
                       type="button"
                       className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300 transition cursor-pointer text-left"
@@ -286,7 +300,7 @@ export default function DashboardLayout({
                   isActive ? "text-brand-orange" : "text-brand-purple-muted"
                 }`}
               />
-              <span className="truncate max-w-[64px]">{item.label}</span>
+              <span className="truncate max-w-[64px]">{item.mobileLabel || item.label}</span>
               {isActive && (
                 <span className="absolute bottom-1.5 w-1 h-1 rounded-full bg-brand-orange" />
               )}

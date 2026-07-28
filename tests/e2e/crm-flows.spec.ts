@@ -27,8 +27,11 @@ test("creates a manual lead in the active workspace", async ({ page }) => {
   await page.getByRole("combobox", { name: "Canal comercial *" }).selectOption("PAID_SOCIAL");
   await page.getByRole("button", { name: "Criar lead" }).click();
 
-  await expect(page.getByText("Lead criado com sucesso.")).toBeVisible();
-  await expect(page.getByText("contact.id: contact-e2e")).toBeVisible();
+  await expect(page.getByText("Lead criado com sucesso!")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Abrir contato criado" })).toHaveAttribute(
+    "href",
+    "/dashboard/contacts/contact-e2e",
+  );
 });
 
 test("shows the API validation error when manual lead creation fails", async ({ page }) => {
@@ -322,7 +325,7 @@ test("shows a clear error when the inbox cannot send a message", async ({ page }
   await page.goto("http://localhost:3000/dashboard/inbox?conversationId=conversation-e2e");
 
   await page.getByPlaceholder("Digite uma mensagem...").fill("Olá, João!");
-  await page.getByRole("button", { name: "Enviar 🚀" }).click();
+  await page.getByRole("button", { name: "Enviar mensagem" }).click();
 
   await expect(
     page.getByText("WhatsApp desconectado. Reconecte para enviar mensagens."),
@@ -365,7 +368,7 @@ test("shows a disconnected WhatsApp error when starting a conversation from a co
   await page.goto("http://localhost:3000/dashboard/inbox?contactId=contact-e2e&mode=start");
 
   await page.getByPlaceholder("Digite a primeira mensagem...").fill("Olá, João!");
-  await page.getByRole("button", { name: "Enviar 🚀" }).click();
+  await page.getByRole("button", { name: "Enviar mensagem" }).click();
   await expect(
     page.getByText("WhatsApp desconectado. Reconecte para enviar mensagens."),
   ).toBeVisible();
@@ -453,7 +456,7 @@ test("sends a message from the inbox and renders it in the thread", async ({ pag
   await page.goto("http://localhost:3000/dashboard/inbox?conversationId=conversation-e2e");
 
   await page.getByPlaceholder("Digite uma mensagem...").fill("Olá, João!");
-  await page.getByRole("button", { name: "Enviar 🚀" }).click();
+  await page.getByRole("button", { name: "Enviar mensagem" }).click();
 
   await expect(page.getByText("Olá, João!")).toBeVisible();
   await expect(page.getByPlaceholder("Digite uma mensagem...")).toHaveValue("");
@@ -496,7 +499,7 @@ test("lets a seller claim an unassigned conversation and qualify it", async ({ p
   });
   await page.goto("http://localhost:3000/dashboard/inbox?conversationId=conversation-e2e");
 
-  await page.getByRole("button", { name: "Assumir conversa" }).click();
+  await page.getByRole("button", { name: "Assumir", exact: true }).click();
   await expect(page.getByText("Você está atendendo esta conversa")).toBeVisible();
   await page.getByRole("button", { name: "Qualificar" }).click();
   await expect(page.getByText("Oportunidade criada no funil")).toBeVisible();
@@ -547,4 +550,42 @@ test("updates and deletes an incoming webhook from its management screens", asyn
 
   await expect(page.getByText('Webhook "Landing page" excluído com sucesso.')).toBeVisible();
   await expect(page.getByText("Landing page", { exact: true })).toHaveCount(0);
+});
+
+test("manages local settings and updates the default tab loaded in the inbox", async ({ page }) => {
+  await mockAuthenticatedSession(page, {
+    "/v1/whatsapp/accounts": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ items: [] }),
+      }),
+  });
+
+  // Go to Settings page
+  await page.goto("http://localhost:3000/dashboard/settings");
+  await expect(page.getByRole("heading", { name: "CONFIGURAÇÕES DO APARELHO" })).toBeVisible();
+
+  // Test toggle sound notification button switch
+  const soundSwitch = page.locator("#toggle-sound");
+  await expect(soundSwitch).toHaveAttribute("aria-checked", "true");
+  await soundSwitch.click();
+  await expect(soundSwitch).toHaveAttribute("aria-checked", "false");
+
+  // Select default filter "Minhas Conversas" (mine)
+  const defaultFilterSelect = page.locator("#select-default-filter");
+  await expect(defaultFilterSelect).toHaveValue("open");
+  await defaultFilterSelect.selectOption("mine");
+  await expect(defaultFilterSelect).toHaveValue("mine");
+
+  // Go to Inbox page and verify that "Minhas" tab is loaded by default
+  await mockAuthenticatedSession(page, {
+    "/v1/conversations?pageSize=100": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ items: [] }),
+      }),
+  });
+  await page.goto("http://localhost:3000/dashboard/inbox");
+  const mineTabButton = page.getByRole("button", { name: "Minhas", exact: true });
+  await expect(mineTabButton).toHaveClass(/text-brand-orange/);
 });

@@ -21,7 +21,7 @@ test("signs in with the local Supabase fake and opens the workspace", async ({ p
   await expect(page.getByRole("button", { name: workspace.name })).toBeVisible();
   await page.getByRole("button", { name: workspace.name }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: /Olá, Maria Souza!/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Boas-vindas, Maria Souza!/ })).toBeVisible();
 });
 
 test("submits registration through the local Supabase fake", async ({ page }) => {

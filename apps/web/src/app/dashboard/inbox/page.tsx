@@ -105,7 +105,7 @@ export default function InboxPage() {
 
 function InboxContent() {
   const { apiFetch, crmUser, isReady } = useAuth();
-  const { settings } = useLocalSettings();
+  const { settings, isLoaded } = useLocalSettings();
   const searchParams = useSearchParams();
   const router = useRouter();
   const prevConversationsRef = useRef<Conversation[]>([]);
@@ -113,11 +113,11 @@ function InboxContent() {
 
   // Load preferred default tab filter once settings are loaded
   useEffect(() => {
-    if (!defaultTabInitializedRef.current && settings?.defaultFilter) {
+    if (isLoaded && !defaultTabInitializedRef.current && settings?.defaultFilter) {
       setActiveTab(settings.defaultFilter);
       defaultTabInitializedRef.current = true;
     }
-  }, [settings?.defaultFilter]);
+  }, [isLoaded, settings?.defaultFilter]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !settings.sendOnEnter) {

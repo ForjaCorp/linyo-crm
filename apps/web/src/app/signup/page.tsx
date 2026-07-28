@@ -71,9 +71,9 @@ export default function SignupPage() {
       <div className="w-full max-w-md space-y-8 rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-xl p-8 shadow-2xl relative z-10">
         <div className="text-center">
           <div className="relative inline-block mb-3">
-            <h2 className="font-heading text-4xl font-bold text-brand-white tracking-tight leading-none">
+            <h1 className="font-heading text-4xl font-bold text-brand-white tracking-tight leading-none">
               Linyo CRM
-            </h2>
+            </h1>
             <img
               src="/forja-assets/star-purple.svg"
               alt="Star Decor"

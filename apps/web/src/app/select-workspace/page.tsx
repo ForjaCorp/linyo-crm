@@ -1,6 +1,16 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import {
+  ArrowRight,
+  Briefcase,
+  Building2,
+  Link as LinkIcon,
+  Loader2,
+  LogOut,
+  PlusCircle,
+  User,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -50,7 +60,7 @@ export default function SelectWorkspacePage() {
       const errorMsg =
         err instanceof Error
           ? err.message
-          : "Erro ao criar workspace. Talvez o slug já esteja em uso.";
+          : "Erro ao criar empresa. Esse identificador já está em uso, tente outro.";
       setError(errorMsg);
     } finally {
       setCreating(false);
@@ -61,19 +71,20 @@ export default function SelectWorkspacePage() {
     selectWorkspace(workspaceId);
     router.push("/dashboard");
   };
+
   if (isLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-purple-dark text-brand-white font-sans">
         <div className="text-center">
-          <div className="w-8 h-8 border-4 border-brand-orange border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-brand-white-muted font-medium">Carregando seus workspaces...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-brand-orange mx-auto mb-4" />
+          <p className="text-brand-white-muted font-medium">Carregando suas empresas...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-brand-purple-dark flex items-center justify-center p-6 relative overflow-hidden font-sans">
+    <main className="min-h-screen bg-brand-purple-dark flex items-center justify-center p-6 relative overflow-hidden font-sans">
       {/* Background radial glow */}
       <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-brand-purple/10 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-brand-orange/5 rounded-full blur-[140px] pointer-events-none" />
@@ -87,15 +98,24 @@ export default function SelectWorkspacePage() {
 
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 relative z-10">
         {/* Brand Header */}
-        <div className="flex items-center justify-center gap-3 mb-2">
-          <img src="/forja-assets/forjacorp-logo.svg" alt="Forja Logo" className="h-8 w-8" />
-          <div className="flex flex-col">
-            <span className="font-heading text-xl font-bold tracking-tight text-brand-white leading-none">
+        <div className="text-center mb-2">
+          <div className="relative inline-block mb-3">
+            <h1 className="font-heading text-4xl font-bold text-brand-white tracking-tight leading-none">
               Linyo CRM
-            </span>
-            <span className="text-[9px] uppercase tracking-widest text-brand-orange font-bold mt-0.5">
-              by Forja Corp
-            </span>
+            </h1>
+            <img
+              src="/forja-assets/star-purple.svg"
+              alt="Star Decor"
+              className="absolute -top-3.5 -right-3.5 h-4 w-4 animate-pulse"
+            />
+          </div>
+          <div className="flex items-center justify-center gap-1.5 mt-2 text-xs text-brand-white-muted font-medium tracking-wide">
+            <span>by</span>
+            <img
+              src="/forja-assets/forjacorp-logo.svg"
+              alt="Forja Corp Logo"
+              className="h-4.5 w-auto opacity-95"
+            />
           </div>
         </div>
 
@@ -103,68 +123,96 @@ export default function SelectWorkspacePage() {
           {/* Left Side: Select Workspace */}
           <div className="flex flex-col justify-between border-b border-border-brand pb-8 md:border-b-0 md:border-r md:pb-0 md:pr-8">
             <div>
-              <h2 className="font-heading mb-2 text-2xl font-bold text-brand-white tracking-tight">
-                Seus Workspaces
+              <h2 className="font-heading mb-2 text-2xl font-bold text-brand-white tracking-tight flex items-center gap-2">
+                <Building2 className="h-5.5 w-5.5 text-brand-orange" />
+                <span>Suas Empresas</span>
               </h2>
-              <p className="mb-6 text-sm text-brand-white-muted">
-                Selecione um espaço de trabalho ativo para acessar o CRM.
+              <p className="mb-6 text-sm text-brand-white-muted leading-relaxed">
+                Escolha uma empresa para continuar.
               </p>
 
               {workspaces.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border-brand bg-brand-purple-dark/30 py-8 text-center">
-                  <p className="text-sm text-brand-white-muted">Nenhum workspace encontrado.</p>
-                  <p className="mt-1.5 text-xs text-brand-purple-muted">
-                    Crie um workspace ao lado para começar.
+                <div className="rounded-xl border border-dashed border-border-brand/40 bg-brand-purple-dark/30 py-8 text-center px-4">
+                  <p className="text-sm text-brand-white-muted font-medium">
+                    Nenhuma empresa encontrada
+                  </p>
+                  <p className="mt-1.5 text-xs text-brand-purple-muted leading-relaxed">
+                    Crie sua primeira empresa ao lado para começar.
                   </p>
                 </div>
               ) : (
-                <div className="max-h-[300px] space-y-3 overflow-y-auto pr-1">
+                <div className="max-h-[300px] space-y-3 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-brand-purple/60">
                   {workspaces.map((ws) => (
                     <button
                       key={ws.id}
                       onClick={() => handleSelect(ws.id)}
                       type="button"
-                      className="group flex w-full items-center justify-between rounded-xl border border-border-brand bg-brand-purple-dark/65 px-4 py-4 text-left transition hover:border-brand-orange/40 hover:bg-brand-purple-light/20 cursor-pointer"
+                      className="group flex w-full items-center justify-between rounded-xl border border-border-brand/45 bg-brand-purple-dark/65 px-4.5 py-4 text-left transition-all hover:border-brand-orange/50 hover:bg-brand-purple/35 cursor-pointer shadow-sm hover:shadow-brand-orange/5"
                     >
-                      <div>
-                        <div className="font-semibold text-brand-white transition group-hover:text-brand-orange">
-                          {ws.name}
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-purple-dark border border-border-brand/40 group-hover:border-brand-orange/40 transition-all text-brand-white-muted group-hover:text-brand-orange shrink-0">
+                          <Briefcase className="h-4.5 w-4.5" />
                         </div>
-                        <div className="text-xs text-brand-white-muted">linyo.crm/{ws.slug}</div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-brand-white leading-snug group-hover:text-brand-orange transition-colors truncate font-heading">
+                            {ws.name}
+                          </div>
+                          <div className="text-xs text-brand-white-muted font-mono truncate mt-0.5">
+                            app.linyo.forjacorp.com/{ws.slug}
+                          </div>
+                        </div>
                       </div>
-                      <span className="rounded-lg bg-brand-purple-dark px-2.5 py-1 font-mono text-xs text-brand-orange border border-border-brand">
-                        {ws.role}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="rounded-lg bg-brand-purple-dark/80 px-2 py-0.5 font-mono text-[10px] font-bold text-brand-orange border border-border-brand/55 capitalize">
+                          {ws.role === "ADMIN"
+                            ? "Admin"
+                            : ws.role === "MANAGER"
+                              ? "Gerente"
+                              : ws.role === "SELLER"
+                                ? "Vendedor"
+                                : ws.role}
+                        </span>
+                        <ArrowRight className="h-4 w-4 text-brand-white-muted group-hover:text-brand-orange group-hover:translate-x-0.5 transition-all opacity-0 group-hover:opacity-100" />
+                      </div>
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            <div className="mt-8 flex items-center justify-between border-t border-border-brand pt-4">
-              <span className="font-mono text-xs text-brand-white-muted">{user.email}</span>
+            <div className="mt-8 flex items-center justify-between border-t border-border-brand/40 pt-4 gap-4">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="h-6 w-6 rounded-full bg-brand-purple-dark border border-border-brand/45 flex items-center justify-center text-brand-white-muted shrink-0">
+                  <User className="h-3.5 w-3.5" />
+                </div>
+                <span className="font-mono text-xs text-brand-white-muted truncate font-medium">
+                  {user.email}
+                </span>
+              </div>
               <button
                 onClick={logout}
                 type="button"
-                className="text-xs font-semibold text-red-400 transition hover:text-red-300 cursor-pointer"
+                className="text-xs font-bold text-red-400 hover:text-red-300 transition-colors cursor-pointer flex items-center gap-1.5 font-heading uppercase tracking-wider shrink-0"
               >
-                Sair da Conta
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sair</span>
               </button>
             </div>
           </div>
 
           {/* Right Side: Create Workspace */}
           <div className="flex flex-col justify-center">
-            <h2 className="font-heading mb-2 text-2xl font-bold text-brand-white tracking-tight">
-              Criar Workspace
+            <h2 className="font-heading mb-2 text-2xl font-bold text-brand-white tracking-tight flex items-center gap-2">
+              <PlusCircle className="h-5.5 w-5.5 text-brand-orange" />
+              <span>Cadastrar Empresa</span>
             </h2>
-            <p className="mb-6 text-sm text-brand-white-muted">
-              Crie um novo espaço de trabalho para a sua equipe.
+            <p className="mb-6 text-sm text-brand-white-muted leading-relaxed">
+              Crie uma nova empresa para gerenciar seus contatos e vendas.
             </p>
 
             <form onSubmit={handleCreate} className="space-y-4">
               {error && (
-                <div className="rounded-xl border border-red-900/50 bg-red-950/45 p-3 text-sm text-red-200 backdrop-blur-sm">
+                <div className="rounded-xl border border-red-900/50 bg-red-950/45 p-3.5 text-sm text-red-200 backdrop-blur-sm">
                   {error}
                 </div>
               )}
@@ -183,7 +231,7 @@ export default function SelectWorkspacePage() {
                   value={name}
                   onChange={handleNameChange}
                   placeholder="Ex: Minha Empresa"
-                  className="h-11 w-full rounded-xl border border-border-brand bg-brand-purple-dark/65 px-4 text-brand-white placeholder-brand-purple-muted/50 focus:border-brand-orange focus:outline-none focus:ring-1 focus:ring-brand-orange transition-all text-sm"
+                  className="h-11 w-full rounded-xl border border-border-brand bg-brand-purple-dark/65 px-4 text-brand-white placeholder-brand-purple-muted/50 focus:border-brand-orange focus:outline-none focus:ring-1 focus:ring-brand-orange transition-all text-sm font-medium"
                 />
               </div>
 
@@ -192,11 +240,17 @@ export default function SelectWorkspacePage() {
                   htmlFor="ws-slug"
                   className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-brand-white-muted"
                 >
-                  Endereço Slug (URL)
+                  Identificador da empresa
+                  <span
+                    className="ml-1.5 inline-block normal-case tracking-normal font-normal text-brand-purple-muted"
+                    title="O identificador é usado no endereço da sua empresa dentro do Linyo. Ele aparece na URL e não pode ser alterado depois."
+                  >
+                    (?)
+                  </span>
                 </label>
                 <div className="flex rounded-xl shadow-sm overflow-hidden">
-                  <span className="inline-flex items-center border border-r-0 border-border-brand bg-brand-purple/40 px-3.5 text-sm text-brand-white-muted">
-                    linyo.crm/
+                  <span className="inline-flex items-center border border-r-0 border-border-brand bg-brand-purple/40 px-3.5 text-sm text-brand-white-muted font-medium">
+                    app.linyo.forjacorp.com/
                   </span>
                   <input
                     id="ws-slug"
@@ -205,7 +259,7 @@ export default function SelectWorkspacePage() {
                     value={slug}
                     onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-"))}
                     placeholder="minha-empresa"
-                    className="h-11 min-w-0 w-full flex-1 border border-border-brand bg-brand-purple-dark/65 px-4 text-brand-white placeholder-brand-purple-muted/50 focus:border-brand-orange focus:outline-none focus:ring-1 focus:ring-brand-orange transition-all text-sm rounded-r-xl"
+                    className="h-11 min-w-0 w-full flex-1 border border-border-brand bg-brand-purple-dark/65 px-4 text-brand-white placeholder-brand-purple-muted/50 focus:border-brand-orange focus:outline-none focus:ring-1 focus:ring-brand-orange transition-all text-sm font-medium rounded-r-xl"
                   />
                 </div>
               </div>
@@ -213,18 +267,21 @@ export default function SelectWorkspacePage() {
               <button
                 type="submit"
                 disabled={creating || !name.trim() || !slug.trim()}
-                className="flex w-full justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-4 py-3 text-sm font-semibold text-brand-white hover:from-brand-orange-hover hover:to-amber-700 focus:outline-none focus:ring-2 focus:ring-brand-orange disabled:opacity-50 transition-all shadow-lg shadow-brand-orange/10 hover:shadow-brand-orange/20 cursor-pointer font-heading tracking-wide"
+                className="flex w-full justify-center items-center gap-2 rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-4 py-3 text-sm font-semibold text-brand-white hover:from-brand-orange-hover hover:to-amber-700 focus:outline-none focus:ring-2 focus:ring-brand-orange disabled:opacity-50 transition-all shadow-lg shadow-brand-orange/10 hover:shadow-brand-orange/20 cursor-pointer font-heading tracking-wide"
               >
                 {creating ? (
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-brand-white border-t-transparent" />
+                  <Loader2 className="h-5 w-5 animate-spin text-brand-white" />
                 ) : (
-                  "Criar e Acessar"
+                  <>
+                    <PlusCircle className="h-4 w-4" />
+                    <span>Criar e Acessar</span>
+                  </>
                 )}
               </button>
             </form>
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

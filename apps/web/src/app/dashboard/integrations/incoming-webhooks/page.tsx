@@ -86,7 +86,7 @@ export default function IncomingWebhooksListPage() {
             </div>
             <h2 className="text-3xl font-bold tracking-tight text-white">Webhooks de Entrada</h2>
             <p className="text-sm text-slate-400">
-              Gerencie seus webhooks públicos e o mapeamento dos payloads recebidos.
+              Gerencie os links que recebem contatos de outras plataformas.
             </p>
           </div>
           <div>
@@ -123,7 +123,7 @@ export default function IncomingWebhooksListPage() {
               <span className="text-4xl mb-3">🔌</span>
               <h3 className="text-lg font-semibold text-white">Nenhum webhook cadastrado</h3>
               <p className="text-sm text-slate-400 max-w-sm mt-1 mb-6">
-                Crie um novo webhook de entrada para começar a receber leads no Linyo CRM.
+                Crie uma integração para receber contatos automaticamente no Linyo.
               </p>
               <Link
                 href="/dashboard/integrations/incoming-webhooks/new"

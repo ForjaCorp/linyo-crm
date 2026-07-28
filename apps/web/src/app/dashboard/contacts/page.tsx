@@ -150,14 +150,12 @@ export default function ContactsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-orange">
-            Workspace ativo
+            {activeWorkspace?.name}
           </p>
           <h2 className="font-heading text-3xl font-bold tracking-tight text-brand-white">
             Contatos
           </h2>
-          <p className="text-sm text-brand-white-muted">
-            Busque por nome, telefone ou email dentro do workspace atual.
-          </p>
+          <p className="text-sm text-brand-white-muted">Busque por nome, telefone ou e-mail.</p>
         </div>
 
         <Link
@@ -191,7 +189,7 @@ export default function ContactsPage() {
         </form>
 
         <div className="mt-4 text-xs text-brand-white-muted font-medium">
-          Workspace ativo:{" "}
+          Empresa:{" "}
           <span className="font-heading font-bold text-brand-white ml-1">
             {activeWorkspace?.name || "Carregando..."}
           </span>
@@ -208,7 +206,7 @@ export default function ContactsPage() {
         {isLoading ? (
           <div className="px-5 py-16 text-center text-xs text-brand-white-muted font-medium flex items-center justify-center gap-2">
             <Loader2 className="h-5 w-5 animate-spin text-brand-orange" />
-            <span>Carregando contatos comercial...</span>
+            <span>Carregando contatos...</span>
           </div>
         ) : contacts.length === 0 ? (
           <div className="px-5 py-16 text-center text-sm text-brand-white-muted italic">

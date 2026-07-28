@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -21,10 +22,10 @@ export default function RootIndexPage() {
   }, [user, activeWorkspace, isLoading, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen items-center justify-center bg-brand-purple-dark text-brand-white font-sans">
       <div className="text-center">
-        <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-slate-400">Direcionando você para o Linyo CRM...</p>
+        <Loader2 className="h-8 w-8 animate-spin text-brand-orange mx-auto mb-4" />
+        <p className="text-brand-white-muted font-medium">Direcionando você para o Linyo CRM...</p>
       </div>
     </div>
   );

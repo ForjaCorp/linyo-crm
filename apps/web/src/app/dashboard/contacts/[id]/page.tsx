@@ -83,13 +83,13 @@ export default function ContactDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-orange">
-            Detalhe do contato
+            Contato
           </p>
           <h2 className="font-heading text-3xl font-bold tracking-tight text-brand-white">
             {contact?.name || "Carregando..."}
           </h2>
           <p className="text-sm text-brand-white-muted">
-            Dados principais do lead no workspace{" "}
+            Informações do contato na empresa{" "}
             <strong className="text-brand-white">{activeWorkspace?.name}</strong>.
           </p>
         </div>
@@ -109,7 +109,7 @@ export default function ContactDetailPage() {
         {isLoading ? (
           <div className="py-16 text-center text-xs text-brand-white-muted font-medium flex items-center justify-center gap-2">
             <Loader2 className="h-5 w-5 animate-spin text-brand-orange" />
-            <span>Buscando contato comercial...</span>
+            <span>Carregando contato...</span>
           </div>
         ) : error ? (
           <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4.5 text-sm text-red-400">

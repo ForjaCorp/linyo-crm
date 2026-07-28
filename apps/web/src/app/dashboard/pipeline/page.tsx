@@ -24,7 +24,7 @@ interface LostReason {
 }
 
 export default function PipelinePage() {
-  const { apiFetch } = useAuth();
+  const { apiFetch, activeWorkspace } = useAuth();
 
   const [board, setBoard] = useState<BoardResult | null>(null);
   const [lostReasons, setLostReasons] = useState<LostReason[]>([]);
@@ -229,9 +229,9 @@ export default function PipelinePage() {
     <div className="flex h-[calc(100vh-140px)] flex-col space-y-4">
       <div className="flex-none">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">
-          Workspace ativo
+          {activeWorkspace?.name}
         </p>
-        <h2 className="text-3xl font-bold tracking-tight text-white">Funil Comercial</h2>
+        <h2 className="text-3xl font-bold tracking-tight text-white">Funil de Vendas</h2>
         <p className="text-sm text-slate-400">
           Gerencie as oportunidades e feche negócios no {board?.pipeline?.name || "funil"}.
         </p>

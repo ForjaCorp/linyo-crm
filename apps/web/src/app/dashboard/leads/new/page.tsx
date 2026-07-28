@@ -174,22 +174,17 @@ export default function NewLeadPage() {
   return (
     <div className="space-y-6 font-sans">
       <div className="space-y-1">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-orange">
-          EPIC-02
-        </p>
         <h2 className="font-heading text-3xl font-bold tracking-tight text-brand-white">
-          Criação manual de lead
+          Novo Lead
         </h2>
-        <p className="text-sm text-brand-white-muted">
-          Registre um lead no workspace ativo de forma simples e intuitiva.
-        </p>
+        <p className="text-sm text-brand-white-muted">Adicione um novo lead manualmente.</p>
       </div>
 
       <div className="rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 shadow-xl relative overflow-hidden">
         <div className="absolute -top-10 -left-10 w-24 h-24 bg-brand-orange/5 rounded-full blur-2xl pointer-events-none" />
 
         <div className="mb-6 rounded-xl border border-border-brand/40 bg-brand-purple-dark/50 px-4 py-3 text-sm text-brand-white-muted font-medium">
-          Workspace atual:{" "}
+          Empresa:{" "}
           <span className="font-heading font-bold text-brand-white ml-1">
             {activeWorkspace?.name || "Carregando..."}
           </span>
@@ -313,7 +308,7 @@ export default function NewLeadPage() {
             <div className="grid gap-5 border-t border-border-brand/35 px-4 py-5 md:grid-cols-2 bg-brand-purple-dark/30">
               <label className="space-y-2 text-sm block">
                 <span className="block font-semibold text-brand-white-muted">
-                  sourcePlatformRaw
+                  Origem (texto livre)
                 </span>
                 <input
                   value={form.sourcePlatformRaw}
@@ -323,7 +318,9 @@ export default function NewLeadPage() {
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">sourceChannelRaw</span>
+                <span className="block font-semibold text-brand-white-muted">
+                  Canal (texto livre)
+                </span>
                 <input
                   value={form.sourceChannelRaw}
                   onChange={(event) => handleChange("sourceChannelRaw", event.target.value)}
@@ -332,7 +329,7 @@ export default function NewLeadPage() {
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">utmSource</span>
+                <span className="block font-semibold text-brand-white-muted">UTM Source</span>
                 <input
                   value={form.utmSource}
                   onChange={(event) => handleChange("utmSource", event.target.value)}
@@ -341,7 +338,7 @@ export default function NewLeadPage() {
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">utmMedium</span>
+                <span className="block font-semibold text-brand-white-muted">UTM Medium</span>
                 <input
                   value={form.utmMedium}
                   onChange={(event) => handleChange("utmMedium", event.target.value)}
@@ -350,7 +347,7 @@ export default function NewLeadPage() {
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">utmCampaign</span>
+                <span className="block font-semibold text-brand-white-muted">UTM Campaign</span>
                 <input
                   value={form.utmCampaign}
                   onChange={(event) => handleChange("utmCampaign", event.target.value)}
@@ -359,7 +356,7 @@ export default function NewLeadPage() {
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">campaignName</span>
+                <span className="block font-semibold text-brand-white-muted">Nome da Campanha</span>
                 <input
                   value={form.campaignName}
                   onChange={(event) => handleChange("campaignName", event.target.value)}
@@ -368,7 +365,9 @@ export default function NewLeadPage() {
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">adSetName</span>
+                <span className="block font-semibold text-brand-white-muted">
+                  Conjunto de Anúncios
+                </span>
                 <input
                   value={form.adSetName}
                   onChange={(event) => handleChange("adSetName", event.target.value)}
@@ -377,7 +376,7 @@ export default function NewLeadPage() {
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">adName</span>
+                <span className="block font-semibold text-brand-white-muted">Nome do Anúncio</span>
                 <input
                   value={form.adName}
                   onChange={(event) => handleChange("adName", event.target.value)}

@@ -23,7 +23,8 @@ export default function IntegrationsPage() {
               <div className="space-y-1">
                 <h3 className="text-lg font-bold text-white">Webhooks de Entrada</h3>
                 <p className="text-sm text-slate-400">
-                  Receba leads de plataformas como RD Station, Typeform, ou fluxos do n8n e Make.
+                  Receba contatos automaticamente de plataformas como RD Station, Typeform, n8n e
+                  Make.
                 </p>
               </div>
             </div>

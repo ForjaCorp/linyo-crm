@@ -363,8 +363,8 @@ export function WhatsAppConnection() {
 
         <h3 className="mb-2 text-sm font-bold text-brand-white font-heading">Conectar WhatsApp</h3>
         <p className="mb-5 text-xs text-brand-white-muted leading-relaxed">
-          Nenhuma conta ativa neste workspace. Conecte seu celular para começar a receber e
-          responder mensagens.
+          Nenhum WhatsApp conectado. Conecte seu celular para começar a receber e responder
+          mensagens.
         </p>
         {error && <p className="mb-3 text-xs text-red-400 font-semibold">{error}</p>}
         <button
@@ -444,12 +444,10 @@ export function WhatsAppConnection() {
         <div className="mb-4 flex flex-col h-44 w-44 items-center justify-center rounded-xl border border-border-brand bg-brand-purple-dark/65 p-4 text-center">
           <Loader2 className="h-6 w-6 animate-spin text-brand-orange mb-3" />
           <p className="text-[11px] text-brand-white-muted leading-relaxed">
-            Aguardando QR Code da Evolution...
+            Preparando QR Code...
           </p>
           {refreshCount >= 2 && (
-            <p className="text-[9px] text-brand-yellow mt-2">
-              A resposta local pode demorar devido à inicialização da API.
-            </p>
+            <p className="text-[9px] text-brand-yellow mt-2">Isso pode levar alguns segundos.</p>
           )}
         </div>
       ) : (

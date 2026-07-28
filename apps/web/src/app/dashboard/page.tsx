@@ -94,8 +94,7 @@ export default function DashboardPage() {
             Boas-vindas, {userName}!
           </h2>
           <p className="text-sm text-brand-white-muted">
-            Este é o painel de controle do seu espaço de vendas. Monitore suas conversas, gerencie
-            oportunidades e aumente suas taxas de conversão no WhatsApp.
+            Aqui você acompanha tudo sobre suas vendas pelo WhatsApp.
           </p>
         </div>
       </div>
@@ -134,7 +133,7 @@ export default function DashboardPage() {
                   <span className="text-base font-bold font-heading">Aparelho Desconectado</span>
                 </div>
                 <p className="text-xs text-brand-white-muted">
-                  Conecte seu celular para habilitar o envio automático e o inbox.
+                  Conecte seu celular para enviar e receber mensagens.
                 </p>
               </div>
             )}
@@ -236,9 +235,11 @@ export default function DashboardPage() {
               <div className="flex items-center gap-3">
                 <MessageSquare className="h-5 w-5 text-brand-orange" />
                 <div>
-                  <div className="text-xs font-bold text-brand-white font-heading">Abrir Inbox</div>
+                  <div className="text-xs font-bold text-brand-white font-heading">
+                    Abrir Conversas
+                  </div>
                   <div className="text-[10px] text-brand-white-muted">
-                    Responda seus leads em tempo real
+                    Responda seus contatos em tempo real
                   </div>
                 </div>
               </div>
@@ -253,11 +254,9 @@ export default function DashboardPage() {
               <div className="flex items-center gap-3">
                 <UserPlus className="h-5 w-5 text-brand-orange" />
                 <div>
-                  <div className="text-xs font-bold text-brand-white font-heading">
-                    Cadastrar Lead
-                  </div>
+                  <div className="text-xs font-bold text-brand-white font-heading">Novo Lead</div>
                   <div className="text-[10px] text-brand-white-muted">
-                    Adicione contatos manualmente
+                    Cadastre um lead manualmente
                   </div>
                 </div>
               </div>
@@ -274,7 +273,7 @@ export default function DashboardPage() {
                 <div>
                   <div className="text-xs font-bold text-brand-white font-heading">Integrações</div>
                   <div className="text-[10px] text-brand-white-muted">
-                    Webhooks e automações externas
+                    Conecte com outras ferramentas
                   </div>
                 </div>
               </div>
@@ -285,12 +284,9 @@ export default function DashboardPage() {
 
         {/* Setup Checklist Panel */}
         <div className="md:col-span-3 rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 shadow-xl space-y-4">
-          <h3 className="font-heading text-lg font-bold text-brand-white">
-            Primeiros Passos no Espaço
-          </h3>
+          <h3 className="font-heading text-lg font-bold text-brand-white">Primeiros Passos</h3>
           <p className="text-xs text-brand-white-muted leading-relaxed">
-            Siga os passos abaixo para configurar completamente o seu CRM comercial e começar a
-            receber contatos automatizados.
+            Siga esses passos para configurar tudo e começar a vender.
           </p>
 
           <div className="space-y-3 pt-2">
@@ -327,7 +323,7 @@ export default function DashboardPage() {
                   Adicionar o primeiro lead/contato
                 </div>
                 <p className="text-[10px] text-brand-white-muted">
-                  Cadastre um contato de forma manual ou receba via API externa.
+                  Cadastre um lead manualmente ou receba automaticamente de outras plataformas.
                 </p>
               </div>
             </div>

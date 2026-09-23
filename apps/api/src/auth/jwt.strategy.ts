@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, InternalServerErrorException, UnauthorizedException } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
 import { passportJwtSecret } from "jwks-rsa";
 import { ExtractJwt, Strategy } from "passport-jwt";
@@ -47,11 +47,41 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       const user = await this.authService.validateOrCreateUser(payload);
       return user;
     } catch (error) {
-      // Log the real cause in development so we can diagnose without exposing details to the client.
-      if (process.env.NODE_ENV !== "production") {
-        console.error("[JwtStrategy] validateOrCreateUser failed:", error);
+      if (error instanceof UnauthorizedException) {
+        throw error;
       }
-      throw new UnauthorizedException("User verification failed");
+
+      const diagnosticError = error as {
+        code?: unknown;
+        meta?: { target?: unknown };
+      } | null;
+      const code =
+        typeof diagnosticError?.code === "string" && /^[A-Z0-9_]{1,32}$/.test(diagnosticError.code)
+          ? diagnosticError.code
+          : undefined;
+      const target = diagnosticError?.meta?.target;
+      const metaTarget =
+        Array.isArray(target) &&
+        target.length <= 5 &&
+        target.every(
+          (field) => typeof field === "string" && /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/.test(field),
+        )
+          ? target
+          : undefined;
+      const errorType =
+        error instanceof Error && /^[A-Za-z][A-Za-z0-9_$]{0,63}$/.test(error.name)
+          ? error.name
+          : "UnknownError";
+
+      // Keep credentials, JWT claims, and raw database messages out of server logs.
+      console.error("[JwtStrategy] User sync failed", {
+        errorType,
+        ...(code ? { code } : {}),
+        ...(metaTarget ? { metaTarget } : {}),
+      });
+
+      // Database and other internal failures must not be misreported as invalid auth.
+      throw new InternalServerErrorException("User verification failed");
     }
   }
 }

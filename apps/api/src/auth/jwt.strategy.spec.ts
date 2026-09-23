@@ -1,5 +1,5 @@
 import type { User } from "@linyo/database";
-import { UnauthorizedException } from "@nestjs/common";
+import { InternalServerErrorException, UnauthorizedException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthService } from "./auth.service";
@@ -79,12 +79,43 @@ describe("JwtStrategy", () => {
       expect(result).toEqual(mockUser);
     });
 
-    it("should throw UnauthorizedException if user synchronization fails", async () => {
+    it("should preserve authentication errors from user validation", async () => {
       const payload = { sub: "supabase-uuid-123", email: "test@example.com" };
+      const error = new UnauthorizedException("Invalid Supabase JWT payload");
+      vi.mocked(authService.validateOrCreateUser).mockRejectedValueOnce(error);
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-      vi.mocked(authService.validateOrCreateUser).mockRejectedValueOnce(new Error("Sync failed"));
+      try {
+        await expect(strategy.validate(payload)).rejects.toBe(error);
+        expect(consoleError).not.toHaveBeenCalled();
+      } finally {
+        consoleError.mockRestore();
+      }
+    });
 
-      await expect(strategy.validate(payload)).rejects.toThrow(UnauthorizedException);
+    it("should log sanitized synchronization details and return an internal error", async () => {
+      const payload = { sub: "supabase-uuid-123", email: "test@example.com" };
+      const error = Object.assign(new Error("sensitive database connection details"), {
+        code: "P2002",
+        meta: { target: ["email"] },
+      });
+
+      vi.mocked(authService.validateOrCreateUser).mockRejectedValueOnce(error);
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      try {
+        await expect(strategy.validate(payload)).rejects.toThrow(InternalServerErrorException);
+        expect(consoleError).toHaveBeenCalledWith("[JwtStrategy] User sync failed", {
+          errorType: "Error",
+          code: "P2002",
+          metaTarget: ["email"],
+        });
+        expect(JSON.stringify(consoleError.mock.calls)).not.toContain(
+          "sensitive database connection details",
+        );
+      } finally {
+        consoleError.mockRestore();
+      }
     });
   });
 });

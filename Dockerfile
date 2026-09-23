@@ -34,6 +34,15 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 FROM base AS builder
 COPY . .
 
+# Next.js embeds NEXT_PUBLIC_* values during its production build. Coolify
+# supplies these as Docker build arguments for the web target.
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
+
 # Generate Prisma Client
 RUN pnpm --filter @linyo/database prisma:generate
 

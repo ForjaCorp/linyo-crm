@@ -108,6 +108,7 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
 
   private async configureWebhook(instanceName: string): Promise<void> {
     const webhookUrl = process.env.EVOLUTION_WEBHOOK_URL;
+    const webhookSecret = process.env.EVOLUTION_WEBHOOK_SECRET;
 
     if (!webhookUrl) {
       return;
@@ -122,6 +123,7 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
           webhookByEvents: false,
           webhookBase64: false,
           events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE"],
+          ...(webhookSecret ? { headers: { apikey: webhookSecret } } : {}),
         },
       }),
     });

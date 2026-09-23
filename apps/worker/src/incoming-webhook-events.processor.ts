@@ -9,6 +9,7 @@ import {
 } from "@linyo/database";
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { type Job, Worker } from "bullmq";
+import { setWorkerReady } from "./worker-readiness";
 
 export const INCOMING_WEBHOOK_EVENTS_QUEUE_NAME = "incoming-webhook-events";
 export const INCOMING_WEBHOOK_EVENT_JOB_NAME = "process-event";
@@ -150,6 +151,12 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
       this.logger.log(`Processed webhook job ${job.id}`);
     });
 
+    this.worker.on("ready", () => setWorkerReady("incoming-webhooks", true));
+    this.worker.on("error", (error) => {
+      setWorkerReady("incoming-webhooks", false);
+      this.logger.error(`Incoming webhook worker connection error: ${error.message}`, error.stack);
+    });
+
     this.worker.on("failed", (job, error) => {
       this.logger.error(`Failed webhook job ${job?.id ?? "unknown"}: ${error.message}`);
     });
@@ -160,6 +167,7 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
       await this.worker.close();
       this.worker = null;
     }
+    setWorkerReady("incoming-webhooks", false);
   }
 
   async processJob(data: IncomingWebhookEventJobData): Promise<string> {

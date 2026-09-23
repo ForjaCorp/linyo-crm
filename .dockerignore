@@ -10,4 +10,5 @@ dist
 .git
 .gitignore
 coverage
+.turbo
 .DS_Store

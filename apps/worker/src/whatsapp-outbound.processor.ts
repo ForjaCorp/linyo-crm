@@ -7,6 +7,7 @@ import {
 } from "@linyo/whatsapp-provider";
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { type Job, Worker } from "bullmq";
+import { setWorkerReady } from "./worker-readiness";
 
 type WhatsAppOutboundProcessResult =
   | "SENT"
@@ -46,6 +47,12 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
       this.logger.log(`Processed outbound WhatsApp job ${job.id}: ${result}`);
     });
 
+    this.worker.on("ready", () => setWorkerReady("whatsapp-outbound", true));
+    this.worker.on("error", (error) => {
+      setWorkerReady("whatsapp-outbound", false);
+      this.logger.error(`Outbound WhatsApp worker connection error: ${error.message}`, error.stack);
+    });
+
     this.worker.on("failed", (job, error) => {
       this.logger.error(
         `Failed outbound WhatsApp job ${job?.id ?? "unknown"}: ${error.message}`,
@@ -59,6 +66,7 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
       await this.worker.close();
       this.worker = null;
     }
+    setWorkerReady("whatsapp-outbound", false);
   }
 
   async processJob(

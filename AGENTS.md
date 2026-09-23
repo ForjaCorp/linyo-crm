@@ -24,6 +24,11 @@ delivery state; do not infer status from an index or a previous epic.
 
 When a task involves Linear, follow `docs/engineering/06-work-management.md`.
 
+When provisioning, deploying, diagnosing, or recovering the production
+environment, read `docs/engineering/07-production-deployment-runbook.md` before
+acting. It is the current as-built Coolify procedure; planning inventories and
+local Compose files are not production deployment instructions.
+
 When the `.agents/` folder exists, also read the relevant rules, skills and workflows for the task.
 
 ---

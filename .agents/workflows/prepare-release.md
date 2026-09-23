@@ -188,14 +188,20 @@ Do not manually edit release artifacts unless needed and documented.
 Before deploying, verify:
 
 ```txt
-release tag exists
 target environment is clear
 secrets exist in target environment
-database backup exists for production
-migrations are ready
-health check path exists
+production database backup and restore readiness are understood
+migrations are backward-compatible with independently deployed API/Worker versions
+functional smoke tests are ready (Coolify health checks are currently disabled)
 rollback/forward-fix plan is understood
 ```
+
+For the production beta, merging an approved change to `main` starts separate
+Coolify deployments for Web, API, and Worker through the GitHub App webhook.
+Confirm human approval before merging a change that will deploy to production;
+then verify all three resources and run the
+[production deployment runbook](../../docs/engineering/07-production-deployment-runbook.md).
+This topology does not wait for a release tag to deploy a `main` commit.
 
 Production deployment requires human control/approval.
 

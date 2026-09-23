@@ -1,358 +1,155 @@
 # Linyo CRM — EPIC-10 Runtime Contract
 
-This document formalizes the runtime contract for Linyo CRM in production beta environments.
+Status: `active`
+Product: **Linyo**
+Repository: `ForjaCorp/linyo-crm`
+Scope: production beta runtime contract
+As-built snapshot: `2026-09-23`
 
 ---
 
-## 1. Objective
-
-Define the technical requirements, service boundaries, environment variables, database migrations process, and CORS rules for the beta deployment without implementing containerization or provisioning infrastructure.
-
----
-
-## 2. Beta Services and Components
-
-The Linyo CRM application suite consists of the following services:
-
-1. **Web App (`web`)**: Next.js client application (`apps/web`). Accessible to public browser traffic.
-2. **API (`api`)**: NestJS backend application (`apps/api`). Accessible to public browser traffic (CORS-restricted) and public server-to-server webhooks.
-3. **Worker (`worker`)**: NestJS standalone application (`apps/worker`). Private queue worker. No public route.
-4. **Database (`postgres`)**: PostgreSQL database instance. Private networking only.
-5. **Queue / Cache (`redis`)**: Redis queue backend for BullMQ. Private networking only.
-6. **Authentication (`supabase`)**: Supabase Auth authentication service. External SaaS dependency.
-7. **WhatsApp QR Provider (`evolution` - conditional)**: Evolution API service. Required only when inbox/WhatsApp synchronization feature testing is enabled. Private/internal access preferred.
-8. **Object Storage (`R2` - conditional)**: Cloudflare R2 object storage. External cloud dependency.
-
----
-
-## 3. Environment Variables Contract
-
-All configuration in production beta is driven by environment variables. The monorepo contains a template in `.env.example` mapping all variables.
-
-### 3.1 Web App (`apps/web`) env surface
-- `NEXT_PUBLIC_API_URL`: Public backend API URL (e.g. `https://api.linyo.example.com`).
-- `NEXT_PUBLIC_SUPABASE_URL`: Public Supabase URL.
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Public Supabase anonymous client key.
-- `NODE_ENV`: Must be set to `production` in host environments.
-- `PORT`: Frontend port (defaults to `3000`).
-
-### 3.2 API (`apps/api`) env surface
-- `PORT`: Backend listener port (defaults to `4000`).
-- `NODE_ENV`: Must be set to `production`.
-- `DATABASE_URL`: Production PostgreSQL database connection string.
-- `REDIS_URL`: Production Redis queue connection URL.
-- `SUPABASE_JWKS_URL`: URL to fetch Supabase JSON Web Key Set for token signature verification.
-- `SUPABASE_JWT_SECRET`: Fallback Supabase JWT secret.
-- `JWT_SECRET`: Local internal API JWT secret.
-- `API_PUBLIC_URL`: Public API endpoint URL.
-- `API_CORS_ORIGINS`: Comma-separated list of allowed browser domains (e.g. `https://app.linyo.example.com`).
-- `EVOLUTION_API_URL` (conditional): Base URL of Evolution API instance.
-- `EVOLUTION_API_KEY` (conditional): Security API key of Evolution instance.
-- `EVOLUTION_WEBHOOK_URL` (conditional): Callback URL for Evolution API to push webhook events.
-- `EVOLUTION_WEBHOOK_SECRET` (conditional): Secret token for validating Evolution webhook requests.
-- `R2_ENDPOINT` (conditional): Cloudflare R2 endpoint URL.
-- `R2_ACCESS_KEY_ID` (conditional): Access key ID for storage bucket.
-- `R2_SECRET_ACCESS_KEY` (conditional): Secret key for storage bucket.
-- `R2_BUCKET_NAME` (conditional): Target bucket name.
-- `WEBHOOK_SIGNING_SECRET`: Secret key for signing outgoing webhooks.
-
-### 3.3 Worker (`apps/worker`) env surface
-- `NODE_ENV`: Must be set to `production`.
-- `DATABASE_URL`: PostgreSQL connection string.
-- `REDIS_URL`: Redis queue connection string.
-- `EVOLUTION_API_URL` (conditional): Evolution instance API URL.
-- `EVOLUTION_API_KEY` (conditional): Evolution instance key.
-
----
-
-## 4. Public Routing and CORS Rules
-
-### 4.1 Expected Public Routing URL Mapping
-- **`APP_PUBLIC_URL`**: Public URL of the frontend (e.g. `https://app.linyo.example.com`).
-- **`API_PUBLIC_URL`**: Public URL of the API backend (e.g. `https://api.linyo.example.com`).
-- **`NEXT_PUBLIC_API_URL`**: Must point to `API_PUBLIC_URL`.
-- **`EVOLUTION_WEBHOOK_URL`**: Must point to `API_PUBLIC_URL/v1/webhooks/evolution`.
-
-### 4.2 CORS Behavior
-Browser-level Cross-Origin Resource Sharing (CORS) restricts which domains can query the NestJS API.
-- **`API_CORS_ORIGINS` configured**: NestJS API parses the comma-separated origins, trims spaces, and configures them as allowed origins.
-- **`NODE_ENV === "production"` and `API_CORS_ORIGINS` absent**: Browser-based CORS requests are blocked globally (`origin: false`) and a warning is printed to stdout. This prevents unsafe open policies in production.
-- **`NODE_ENV !== "production"` (Local dev) and `API_CORS_ORIGINS` absent**: Standard open development configuration applies.
-
-> [!IMPORTANT]
-> `API_CORS_ORIGINS` must use exact origins, without paths and preferably without trailing slash. Example: `https://app.example.com`, not `https://app.example.com/`.
-> Do not use `*` in beta production.
-
-> [!NOTE]
-> Webhook integrations (incoming webhooks from third-parties, Evolution callbacks) perform **server-to-server** requests. They do not run inside a browser sandboxed context and are therefore completely unaffected by browser CORS policies.
-
----
-
-## 5. Database Migrations Contract
-
-Database migrations in production beta are handled strictly via Prisma.
-
-### 5.1 Migration Execution Command
-To apply database schema changes in production, the following script has been added:
-```bash
-pnpm --filter @linyo/database prisma:migrate:deploy
-```
-This script runs `prisma migrate deploy` to apply already committed migrations in production/beta without using the development-oriented migrate dev flow.
-
-### 5.2 Safety Guardrails
-- **Use `prisma migrate deploy` in beta production to apply committed migrations.**
-- **Do not use `prisma migrate dev` in beta production.** Running `prisma migrate dev` on a production/beta database will fail in non-interactive environments, prompts for database reset, and risks database table resets or data loss.
-
-### 5.3 Pre-Migration Backup Protocol
-A database backup must be taken prior to executing any migrations in the production beta environment. Depending on where the database is hosted, use one of the following approaches:
-
-#### Option A: PostgreSQL running as a container or Coolify service on the VPS
-Create a backup directory on the host and run `pg_dump` via the Docker container. Use placeholders for container name, database user, and database name:
-```bash
-mkdir -p ./backups
-
-docker exec <postgres_container> pg_dump \
-  -U <db_user> \
-  -d <db_name> \
-  -Fc > ./backups/linyo-beta-$(date +%Y%m%d-%H%M%S).dump
-```
-
-#### Option B: Managed external PostgreSQL
-Use standard client backup tools or pg_dump pointing to the database URI:
-```bash
-pg_dump <DATABASE_URL> -Fc > ./backups/linyo-beta-$(date +%Y%m%d-%H%M%S).dump
-```
-
-### 5.4 Deployment Timing
-- The desired operational flow is: database migrations must be executed **prior** to the actual swapping of the API and Worker container versions.
-- If the migration fails, the operator must abort the deployment process and keep the current running version active.
-- The exact behavior of pre-deploy hooks or commands within Coolify must be validated during the first live beta deployment.
-
-### 5.5 Database Rollback & Forward-Fix Protocol
-Database schema updates are not automatically rolled back by Prisma. If a migration failure or application incompatibility requires recovery, apply one of these strategies:
-
-#### Strategy A: Database Restore (Destructive Rollback)
-- **Only consider restoring the database if the deployment failed BEFORE any new production data was written to the database.**
-- Database restoration is a highly destructive operation. It requires establishing a maintenance window or temporarily locking writes.
-- To restore a custom format dump file:
-```bash
-cat ./backups/<backup_file>.dump | docker exec -i <postgres_container> pg_restore \
-  -U <db_user> \
-  -d <db_name> \
-  --clean \
-  --if-exists
-```
-> [!CAUTION]
-> Using the `--clean --if-exists` flags drops database objects before recreating them. This will delete existing tables and data. Use with extreme caution.
-
-#### Strategy B: Forward-Fix (Preferred for Active Environments)
-- If users have already written new or modified records on the updated schema, a database restore is not viable.
-- Roll forward by creating and committing a new Prisma migration that explicitly reverts the broken schema changes or fixes the incompatibility.
-
-### 5.6 Backward-Compatibility Guardrails
-To prevent downtime when migrations run prior to the container upgrades, migrations should remain backward-compatible:
-- Add new columns as **nullable** first, then backfill them, and only make them required in a subsequent release.
-- Avoid renaming columns or tables destructively. Use a transition phase (add new column, copy data, read/write to both, then drop old column).
-- Avoid dropping columns or tables without a verified backup and confirmation that no running container is accessing them.
-- Ensure the existing running API and Worker containers do not break immediately when the database schema changes before the deployment completes.
-
----
-
-## 6. Containerization and Deploy Artifacts
-
-### 6.1 Deployment Strategy
-Linyo CRM uses **Option A: 1 App per Service** as the deployment strategy in Coolify.
-- **Web App (`web`)** and **API Backend (`api`)** are deployed as separate public applications, each with auto-generated SSL certificates mapped by Coolify/Traefik.
-- **Worker (`worker`)** is deployed as an isolated background service with no listener ports or public routing.
-- **PostgreSQL** and **Redis** are kept as private services on the internal network.
-
-### 6.2 Monorepo Multi-stage Dockerfile
-A single multi-stage `./Dockerfile` is located at the root of the repository, accepting the monorepo root as its build context. It exposes three distinct target stages to build and run the services:
-- **`web`**: Next.js client, running `pnpm --filter @linyo/web start` (Port 3000).
-- **`api`**: NestJS API server, running `pnpm --filter @linyo/api start:prod` (Port 4000).
-- **`worker`**: Background queue worker, running `pnpm --filter @linyo/worker start:prod`.
-
-### 6.3 Prisma Client Generation
-The Prisma client is generated during the Docker image build phase (`pnpm --filter @linyo/database prisma:generate`). Database migrations are **not** executed inside the Docker build phase; they must be run as a separate runtime/deploy operation using:
-```bash
-pnpm --filter @linyo/database prisma:migrate:deploy
-```
-
----
-
-## 7. Gaps and Out-of-Scope Gaps
-
-The following capabilities are excluded from the current scope of the runtime contract:
-- Production Docker Compose files.
-- Actual Coolify deployment configuration.
-- Real production database backup configuration.
-- Actual provisioning of beta VPS hosts or DNS domains.
-
----
-
-## 8. Post-Deployment Smoke Test & Operator Checklist
-
-### 8.1 Operator Release Checklist
-Perform these steps for each production beta release:
-1. Announce the maintenance window or warning message to beta users.
-2. Execute a manual database backup (per Section 5.3).
-3. Run migrations using `pnpm --filter @linyo/database prisma:migrate:deploy`.
-4. Deploy the Worker background container.
-5. Deploy the API and Web App containers in Coolify.
-6. Perform the smoke test checklist.
-7. Monitor application and database logs for errors.
-
-### 8.2 Post-Deployment Smoke Test Checklist
-Run these verification checks immediately after deployment to validate the environment:
-- **API Status**: Verify the backend responds through a known existing endpoint, or add a dedicated health endpoint in a future PR before relying on `/v1/health`.
-- **Worker Status**: Check Worker container logs to verify successful database and Redis/BullMQ connections with no repeating connection error loops.
-- **Client Access**: Load the login page, sign in successfully, and verify active workspace loading.
-- **Data Persistence**: Create a new contact, view the contact details, and verify that the contact creation event is recorded in the timeline.
-- **Pipeline Activity**: Create a basic opportunity/deal and move it through the funnel (if pipeline logic is enabled).
-- **Incoming Webhook Ingestion**:
-  1. Post a test payload to `/v1/webhooks/incoming/<token>` using curl.
-  2. Verify that the webhook log records the incoming event.
-  3. Verify that the background worker picked up the event.
-  4. Confirm that the test Contact and corresponding `LeadEvent` were created in the database.
-- **Browser CORS Verification**: Verify that queries from the Web client domain (e.g. `app.example.com`) to the API domain (e.g. `api.example.com`) do not raise CORS errors in the browser console.
-- **Logs Inspection**: Check the Coolify logs panel for both API and Worker to ensure no recurring runtime errors are being thrown.
-
----
-
-## 9. Coolify Service Configuration Checklist
-
-This checklist provides standard procedures for configuring Linyo CRM within a Coolify environment for the beta production release. 
-
-> [!NOTE]
-> All domain names listed below (e.g., `app.<domain>`, `api.<domain>`) are placeholders. The final domain mapping will be decided and configured during live deployment.
-
----
-
-### 9.1 Coolify Application Resources Setup
-
-The monorepo contains a single Dockerfile in the root. The operator must create three separate Application resources in Coolify, all pointing to the same repository:
-
-#### 1. Web App
-- [x] **Resource Type**: Application
-- [x] **Build Context**: `.`
-- [x] **Dockerfile Path**: `./Dockerfile`
-- [x] **Docker Build Target**: `web`
-- [x] **Public Route**: Yes
-- [x] **Suggested Domain**: `https://app.linyo.forjacorp.com`
-- [x] **Port**: `3000`
-
-#### 2. API App
-- [x] **Resource Type**: Application
-- [x] **Build Context**: `.`
-- [x] **Dockerfile Path**: `./Dockerfile`
-- [x] **Docker Build Target**: `api`
-- [x] **Public Route**: Yes
-- [x] **Suggested Domain**: `https://api.linyo.forjacorp.com`
-- [x] **Port**: `4000`
-
-#### 3. Worker App
-- [x] **Resource Type**: Application configured as a private/background runtime
-- [x] **Build Context**: `.`
-- [x] **Dockerfile Path**: `./Dockerfile`
-- [x] **Docker Build Target**: `worker`
-- [x] **Public Route**: No (Private service)
-- [x] **Port**: None (No port should be exposed)
-- [x] **Validation Note**: Coolify's handling of services without an exposed port must be validated during the initial deployment to ensure the container starts and runs continuously without healthy/ready port-check failures.
-
----
-
-### 9.2 Database and Redis Topology Options
-
-Before deploying the applications, the backing databases must be provisioned. Choose one of the following two options:
-
-*   **Option A: Coolify Managed/Private Postgres & Redis**
-    *   Create Postgres and Redis services directly in the Coolify dashboard.
-    *   Ensure they are bound to the same private network as the Web, API, and Worker applications.
-*   **Option B: External Managed Postgres & Redis**
-    *   Use external database providers (e.g., Supabase PostgreSQL, AWS RDS, Upstash Redis).
-
-#### Security and Integrity Guardrails:
-- [ ] **Private Networking**: Ensure PostgreSQL does not expose its port publicly.
-- [ ] **Private Networking**: Ensure Redis does not expose its port publicly.
-- [ ] **Connectivity**: Confirm that both the API App and Worker App can reach `DATABASE_URL` and `REDIS_URL`.
-- [ ] **Backups**: Define a backup strategy and schedule before real users start writing production data.
-
----
-
-### 9.3 Environment Variables by Service
-
-Configure the following environment variables in the Coolify settings panel for each respective service:
-
-#### 1. Web App (`web`)
-- [ ] `NODE_ENV=production`
-- [ ] `PORT=3000`
-- [ ] `NEXT_PUBLIC_API_URL=https://api.<domain>`
-- [ ] `NEXT_PUBLIC_SUPABASE_URL=<supabase_project_url>`
-- [ ] `NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase_anon_key>`
-
-#### 2. API App (`api`)
-- [ ] `NODE_ENV=production`
-- [ ] `PORT=4000`
-- [ ] `DATABASE_URL=<postgres_connection_url>`
-- [ ] `REDIS_URL=<redis_connection_url>`
-- [ ] `SUPABASE_JWKS_URL=<supabase_jwks_url>`
-- [ ] `SUPABASE_JWT_SECRET=<supabase_jwt_secret>`
-- [ ] `JWT_SECRET=<internal_jwt_secret>`
-- [ ] `API_PUBLIC_URL=https://api.<domain>`
-- [ ] `API_CORS_ORIGINS=https://app.<domain>`
-- [ ] `WEBHOOK_SIGNING_SECRET=<webhook_signing_secret>`
-- [ ] **Conditional (Evolution API)**:
-    *   `EVOLUTION_API_URL=<evolution_api_url>`
-    *   `EVOLUTION_API_KEY=<evolution_api_key>`
-    *   `EVOLUTION_WEBHOOK_URL=https://api.<domain>/v1/webhooks/evolution`
-    *   `EVOLUTION_WEBHOOK_SECRET=<evolution_webhook_secret>`
-- [ ] **Conditional (Storage/R2)**:
-    *   `R2_ENDPOINT=<r2_endpoint_url>`
-    *   `R2_ACCESS_KEY_ID=<r2_access_key>`
-    *   `R2_SECRET_ACCESS_KEY=<r2_secret_key>`
-    *   `R2_BUCKET_NAME=<r2_bucket_name>`
-
-#### 3. Worker App (`worker`)
-- [ ] `NODE_ENV=production`
-- [ ] `DATABASE_URL=<postgres_connection_url>`
-- [ ] `REDIS_URL=<redis_connection_url>`
-- [ ] **Conditional (Evolution API)**:
-    *   `EVOLUTION_API_URL=<evolution_api_url>`
-    *   `EVOLUTION_API_KEY=<evolution_api_key>`
-
----
-
-### 9.4 Evolution API Integration Decision
-
-The team has decided to proceed with **Path A: Evolution/WhatsApp Included in First Beta Slice**. Integrating the live WhatsApp inbox is essential for validating the core CRM value proposition.
-
-#### Integration Checklist & Guidelines:
-- [ ] **Mandatory Setup**: Evolution API must be provisioned and configured prior to or alongside the first live beta deployment.
-- [ ] **Mandatory Environment Variables**: `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_WEBHOOK_URL`, and `EVOLUTION_WEBHOOK_SECRET` are strictly required environment variables for the initial beta deployment.
-- [ ] **Webhook Target**: Configure `EVOLUTION_WEBHOOK_URL` to point to:
-    ```txt
-    https://api.<domain>/v1/webhooks/evolution
-    ```
-- [ ] **Public Exposure Isolation**: Review the network isolation model of the Evolution instance carefully. Evolution should only be exposed publicly as much as required to process webhooks and must not be unnecessarily accessible to the public internet.
-- [ ] **Required Smoke Test Scope**: Ensure the post-deployment smoke test validates:
-  - Connection and setup status of the Evolution provider instance.
-  - Inbound webhook intake from Evolution to the API backend.
-  - Real-time WhatsApp message sync to the inbox (if possible).
-  - Outbound message dispatch from the inbox (if possible).
-  - Web and API logs to ensure no webhook routing or authentication errors occur.
-
----
-
-### 9.5 Migration and Smoke Test Checklist
-
-Use this checklist to run operational tasks during deployments. For details, refer to the respective contract sections:
-
-- [ ] **Manual Database Backup**: Perform a database backup (Option A or Option B) prior to running migrations. Refer to the backup protocols in [Section 5.3](#53-pre-migration-backup-protocol).
-- [ ] **Execute Migrations**: Run the production deployment migration command:
-    ```bash
-    pnpm --filter @linyo/database prisma:migrate:deploy
-    ```
-    Refer to [Section 5.1](#51-migration-execution-command).
-- [ ] **Sequence Container Deploys**: Deploy Worker and API after migrations, then deploy Web. If the release changes job payloads or queue behavior, validate the correct API/Worker order before deploying. Refer to the release sequence in [Section 8.1](#81-operator-release-checklist).
-- [ ] **Post-Deploy Smoke Test**: Validate health, auth, contacts creation, and CORS. Refer to the smoke test checks in [Section 8.2](#82-post-deployment-smoke-test-checklist).
-
+## 1. Purpose and source of truth
+
+This document records the production runtime boundaries and safety constraints.
+The [production deployment runbook](07-production-deployment-runbook.md) is the
+operational source of truth for provisioning, Coolify settings, environment
+variables, first deployment, automatic deployments, smoke tests, and recovery.
+Use `.env.example` for local development only; it is not a production template.
+
+The current production deployment runs three independent Dockerfile targets
+from the repository root: Web, API, and Worker. PostgreSQL, Redis, and Evolution
+are private Coolify resources, while Supabase Auth is external. The optional
+`docker-compose.coolify.yml` is an alternative single-stack topology and must
+not be mixed with production's Coolify-generated network aliases.
+
+The repository contains prepared health-check and build-cache changes that are
+not present in the currently deployed images. The runbook records those pending
+rollout steps separately from the production snapshot.
+
+## 2. Service boundaries
+
+| Component | Runtime role | Network/public exposure |
+| --- | --- | --- |
+| `linyo-web` (`web` target) | Next.js client | Public HTTPS on port `3000` |
+| `linyo-api` (`api` target) | NestJS API and Evolution webhook receiver | Public HTTPS on port `4000`; browser CORS allowlisted |
+| `linyo-worker` (`worker` target) | BullMQ jobs and WhatsApp work | Private process; no public port |
+| `linyo-postgres` | CRM data | Private PostgreSQL, port `5432` |
+| `linyo-redis` | BullMQ queues | Private Redis, port `6379` |
+| `linyo-evolution-postgres` | Evolution session/state data | Private PostgreSQL |
+| `linyo-evolution` | Evolution API | Private service, port `8080` |
+| Supabase Auth | User identity and JWT issuer | External HTTPS service |
+
+All Coolify applications and private services must use the same production
+server/destination and be attached to the shared network required by the
+runbook. Coolify resource names are not guaranteed to be DNS aliases. For the
+separate Evolution Service, use its current alias on the shared network and
+update API and Worker after recreating that service.
+
+## 3. Configuration contract
+
+The runbook's Section 7 owns the current per-resource variable matrix. In
+particular:
+
+- Web receives `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`. These are embedded in the Next.js production
+  bundle, so changes require rebuilding and deploying Web.
+- API and Worker use the private CRM `DATABASE_URL` and `REDIS_URL`.
+- API verifies Supabase JWTs using `SUPABASE_JWKS_URL` for asymmetric signing
+  keys, or `SUPABASE_JWT_SECRET` / `JWT_SECRET` as the shared-secret fallback.
+- API and Worker use `EVOLUTION_API_URL` and `EVOLUTION_API_KEY`. API also uses
+  `EVOLUTION_WEBHOOK_URL` and `EVOLUTION_WEBHOOK_SECRET` to configure and
+  authenticate provider callbacks.
+- `API_CORS_ORIGINS` must be the exact browser origin, without a path or
+  trailing slash. Do not use `*` in production.
+- Never place secrets in Git, a browser `NEXT_PUBLIC_*` variable, screenshots,
+  or unredacted logs. The Supabase service-role key is not needed by this
+  browser-auth topology.
+
+Variables such as R2 credentials, `WEBHOOK_SIGNING_SECRET`, and backend
+`SUPABASE_URL`/`SUPABASE_ANON_KEY` are not currently required by the running
+application flow. Add them to production only when code consumes them and the
+runtime contract is updated.
+
+## 4. Authentication, CORS, and webhooks
+
+Supabase Auth issues user tokens. The API validates tokens against the
+configured project's JWKS endpoint when `SUPABASE_JWKS_URL` is present; the
+JWKS endpoint must return keys and the Supabase signing algorithm must be
+asymmetric (RS256 or ES256). For HS256, omit the JWKS URL and configure the
+matching secret in Coolify. The Web URL/key and API JWKS URL must refer to the
+same Supabase project.
+
+In production, the API allows browser requests only from `API_CORS_ORIGINS`.
+An absent or empty allowlist blocks browser-origin requests. CORS does not
+control server-to-server webhook calls. Evolution callbacks must reach the
+public API URL at `/v1/webhooks/evolution` and authenticate with the configured
+webhook secret.
+
+## 5. Database migrations and recovery
+
+Prisma Client is generated during the Docker image build. Migrations are not
+run at build time. The API image's startup command runs
+`pnpm --filter @linyo/database prisma:migrate:deploy` before starting NestJS.
+Do not manually run `prisma migrate dev` against production. If API startup
+fails, inspect the API deployment logs for migration errors before deploying
+other application revisions.
+
+Coolify deploys Web, API, and Worker independently; there is no cross-resource
+release transaction or guaranteed deployment order. Keep migrations
+backward-compatible with currently running API and Worker containers. Prefer
+add/backfill/transition/drop phases over destructive renames or removals.
+Prisma does not automatically roll back an applied migration.
+
+Before risky schema changes, require a verified restorable backup. If users
+have written data after a migration, prefer a forward-fix rather than restoring
+an older snapshot. A restore can discard newer writes and must follow a
+recovery plan. Never use destructive restore flags without explicitly
+establishing the target database and accepting the data-loss consequences.
+
+## 6. Deploy and validation contract
+
+A reviewed change merged to `main` starts separate Coolify deployments for all
+three applications through the GitHub App webhook. GitHub Actions CI validates
+changes but does not call Coolify. Protect `main` and require CI before merge.
+
+After deployment, verify the merge SHA and completion of all three resources,
+then follow the end-to-end smoke checklist in the
+[production deployment runbook](07-production-deployment-runbook.md#10-smoke-tests-and-completion-criteria).
+The API root `GET /` returns `Hello World!`. The prepared source adds `GET
+/healthz` to API and Web, plus a Worker-only readiness listener on
+`127.0.0.1:4100/healthz`. The Worker reports ready only after both BullMQ
+workers connect. The Dockerfile defines image-level health checks for all
+three targets; API's check does not probe PostgreSQL or Redis. These checks are
+not active in the currently deployed images. Until rollout, `running:unknown`
+is not a health assertion; use startup logs and functional smoke tests.
+
+The prepared Dockerfile also scopes Turbo builds to each target and adds
+BuildKit cache mounts for pnpm packages and Turbo task outputs. The Coolify
+baseline and remaining image-size work are recorded in the
+[deployment runbook](07-production-deployment-runbook.md#111-build-performance-and-current-optimization-work).
+No production build has benchmarked these changes yet.
+
+AI agents must follow the production-control and release rules in
+[`.agents/workflows/prepare-release.md`](../../.agents/workflows/prepare-release.md).
+Do not use production MCP access to bypass that workflow.
+
+## 7. Known operational gaps
+
+As of `2026-09-23`:
+
+- Both PostgreSQL databases have enabled daily Coolify dump schedules at
+  `02:00 UTC`, with local retention set to 14 backups/14 days. S3 is disabled.
+  No execution is recorded yet; confirm a successful dump and restore each
+  database into a disposable target.
+- Health checks remain unavailable in the deployed images. Deploy the prepared
+  Dockerfile targets, then verify Web/API `/healthz` and Worker queue readiness.
+- Target-scoped build and cache changes are prepared in the repository, but
+  have not been built or timed by Coolify. API/Worker runtime image size remains
+  the largest measured build cost.
+- Production deploys automatically from `main`; there is no separate staging
+  environment in the current topology.
+- R2 variables are present in the local example, but active application use
+  has not been established.
+
+The deployment runbook contains the current follow-up steps and provider
+configuration references.

@@ -154,6 +154,7 @@ docs/engineering/03-mcp-setup.md
 docs/engineering/04-agent-guidelines.md
 docs/engineering/05-versioning-and-releases.md
 docs/engineering/06-work-management.md
+docs/engineering/07-production-deployment-runbook.md
 ```
 
 ### 2.1 Architecture
@@ -195,6 +196,11 @@ Use this when configuring:
 * R2 buckets;
 * database URLs;
 * MCP access boundaries.
+
+For the current production Coolify setup, follow the [production deployment
+runbook](engineering/07-production-deployment-runbook.md). This environment
+document describes isolation rules and principles; the runbook owns the
+current deploy procedure and as-built topology.
 
 ### 2.3 MCP setup
 
@@ -265,36 +271,45 @@ Use this when:
 * changing backlog scope or delivery status;
 * assigning, prioritizing or planning documented work.
 
-### 2.7 EPIC-10 Beta Deploy Inventory
+### 2.7 Production deployment runbook
+
+[`docs/engineering/07-production-deployment-runbook.md`](engineering/07-production-deployment-runbook.md)
+
+End-to-end guide for provisioning and operating the production beta on Coolify.
+Use it when setting up a fresh environment, deploying code, checking automatic
+deploys, validating product flows, or troubleshooting production. It records
+the current topology, required environment variables, migrations, backups, and
+known operational gaps.
+
+### 2.8 EPIC-10 Beta Deploy Inventory
 
 ```txt
 docs/engineering/epic-10-beta-deploy-inventory.md
 ```
 
-Working inventory for the EPIC-10 beta production deploy effort.
+Historical pre-deployment inventory. It is retained for context and is not an
+operational guide; use the production deployment runbook for current setup.
 
-Use this when mapping:
+Use this only when reviewing the original planning decisions:
 
-* current runtime services;
-* deploy gaps;
-* env requirements;
-* public vs internal service boundaries;
-* migration and Coolify preparation steps.
+* initial runtime inventory;
+* alternatives considered before the beta deployment;
+* historical deployment assumptions.
 
-### 2.8 EPIC-10 Runtime Contract
+### 2.9 EPIC-10 Runtime Contract
 
 ```txt
 docs/engineering/epic-10-runtime-contract.md
 ```
 
-Production runtime contract definition for the EPIC-10 beta deploy effort.
+Current production runtime boundaries, migration behavior, and recovery rules.
 
 Use this when validating:
 
-* environment variable requirements;
-* public domain and routing URLs;
-* API CORS origin setup;
-* production database migration execution.
+* migration and recovery safety;
+* service network boundaries;
+* JWT and CORS behavior;
+* deployment validation constraints.
 
 ---
 

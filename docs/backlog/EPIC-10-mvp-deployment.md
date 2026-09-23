@@ -207,3 +207,20 @@ Antes da execução detalhada, quebrar este épico em tarefas menores como:
 - rotina mínima de backup;
 - checklist de smoke test após publicação;
 - guia operacional curto para atualização e rollback simples.
+
+---
+
+## 13. Acompanhamento operacional — 2026-09-23
+
+- Os agendamentos diários de backup dos dois PostgreSQL foram criados no
+  Coolify. A primeira execução e o teste de restauração ainda estão pendentes.
+- Os health checks de Web, API e Worker foram implementados no código e no
+  Dockerfile. A ativação em produção depende do próximo deploy e da validação
+  dos estados de saúde dos containers.
+- O Dockerfile passou a compilar por alvo e usar caches do BuildKit para pnpm e
+  Turbo. A medição no Coolify e a redução adicional das imagens de runtime
+  continuam pendentes.
+
+O [runbook de produção](../engineering/07-production-deployment-runbook.md)
+mantém os parâmetros atuais, a linha de base de duração e os passos de
+validação.

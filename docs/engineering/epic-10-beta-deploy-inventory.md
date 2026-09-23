@@ -1,21 +1,27 @@
 # Linyo CRM — EPIC-10 Beta Deploy Inventory
 
-Status: `in_progress`  
-Product: **Linyo**  
-Repository: `linyo-crm`  
+Status: `historical planning snapshot`
+Product: **Linyo**
+Repository: `linyo-crm`
 Scope: EPIC-10 Beta Production Deploy
 
 ---
 
+> [!WARNING]
+> This is the pre-deployment planning inventory, not the current operating
+> guide. Its recommendations and open questions were written before the beta
+> deployment and may be stale. For the verified production setup, use the
+> [production deployment runbook](07-production-deployment-runbook.md) and the
+> [runtime contract](epic-10-runtime-contract.md).
+
 ## 1. Objective
 
-This inventory prepares the **EPIC-10 Beta Production Deploy**.
+This inventory records the planning work for the **EPIC-10 Beta Production Deploy**.
 
 Its goal is to map what already exists in the repository and what still needs to be defined before deploying Linyo CRM to the existing VPS using Coolify.
 
-This document does **not** implement deploy.
-
-It exists to reduce guesswork before infrastructure work starts.
+The deployment has since been completed. This file is retained as historical
+context and should not be used to provision or change production.
 
 ---
 

@@ -156,7 +156,7 @@ Rules:
 | Evolution | Docker local | Dev instance | Staging instance | Production instance |
 | MCP access | Allowed | Limited | Avoid | Forbidden |
 | Real customer data | No | No | Avoid/anonymized | Yes |
-| Deploy automation | No | Optional | Recommended | Required later |
+| Deploy automation | No | Optional | Recommended | Coolify auto-deploy from `main` |
 
 ---
 
@@ -533,33 +533,42 @@ Rules:
 
 - do not expose production secrets in PRs;
 - do not print secrets in CI logs;
-- use GitHub environment protection for production later;
-- production deploy should require explicit approval when the team grows.
+- protect `main` and require review/CI because each merge triggers production
+  deployment through Coolify's GitHub App webhook;
+- preserve human approval for production changes in the release workflow.
 
 ---
 
 ## 14. Deployment environments
 
-## 14.1 Early MVP
+## 14.1 Current beta production
 
-Initial deploy target:
-
-```txt
-VPS + Docker Compose
-```
-
-Services:
+Current production beta target:
 
 ```txt
-reverse-proxy
-web
-api
-worker
-postgres
-redis
-evolution-api
-backup
+VPS + Coolify
 ```
+
+As-built resources:
+
+```txt
+linyo-web (Dockerfile target: web; public HTTPS)
+linyo-api (Dockerfile target: api; public HTTPS)
+linyo-worker (Dockerfile target: worker; private, no port)
+linyo-postgres (private PostgreSQL)
+linyo-redis (private Redis)
+linyo-evolution-postgres (private PostgreSQL for Evolution)
+linyo-evolution (separate Coolify Service, private Evolution API)
+Supabase Auth (external)
+```
+
+All Coolify resources use the same production project, environment, server and
+destination. The GitHub App integration deploys each application from `main`.
+The complete setup, runtime variable matrix, first-deploy sequence and smoke
+tests live in the [production deployment runbook](07-production-deployment-runbook.md).
+The repository's `docker-compose.coolify.yml` is a separate single-stack
+alternative; do not combine its service DNS names with the split-resource
+production topology.
 
 ## 14.2 Future improvement
 
@@ -569,7 +578,7 @@ When revenue allows, consider separating:
 managed Postgres or separate DB VPS
 managed Redis or separate Redis
 dedicated Evolution instance
-object storage already external via R2
+R2 when an application feature starts using object storage
 ```
 
 ---
@@ -577,6 +586,13 @@ object storage already external via R2
 ## 15. Backups
 
 Production must have backups.
+
+As of 2026-09-23, both production PostgreSQL databases have enabled Coolify
+dump schedules at `02:00 UTC`, with local retention set to 14 backups/14 days.
+S3 storage is disabled, and neither schedule has an execution recorded yet.
+Confirm the first dumps succeed and restore each database into a disposable
+target before relying on these backups. See the
+[production deployment runbook](07-production-deployment-runbook.md#13-known-operational-gaps-to-close).
 
 Minimum MVP backup requirements:
 
@@ -653,7 +669,7 @@ real
 
 ## 18. Branch/environment relationship
 
-Recommended:
+Recommended target once staging and a release-based production process exist:
 
 ```txt
 local = any branch
@@ -666,10 +682,11 @@ During early MVP:
 
 ```txt
 local = development
-production = manual deploy from main/release tag
+production = Coolify automatic deploy from main after merge
 ```
 
-But the codebase should be prepared for staging later.
+This beta configuration is the current as-built behavior. Add staging before
+adopting the future release-based model.
 
 ---
 
@@ -716,7 +733,7 @@ Use separate R2 buckets for dev and production.
 Use MCPs only for local/dev.
 Never connect agents to production.
 Keep secrets out of Git.
-Start production on VPS with Docker Compose.
-Add staging when the MVP becomes customer-facing.
-Back up production from day one.
+Run production on VPS with Coolify; use the production runbook.
+Add staging before broader production use.
+Confirm the scheduled production backups run and can be restored.
 ```

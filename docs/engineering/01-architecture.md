@@ -172,8 +172,9 @@ Queue: Redis + BullMQ
 Realtime: polling today; WebSocket planned with polling fallback
 WhatsApp QR: Evolution API self-hosted
 Storage: Cloudflare R2
-Deploy: VPS + Docker Compose
-Reverse proxy: Nginx or Traefik
+Beta production deploy: VPS + Coolify (separate Web, API, and Worker Dockerfile apps)
+Local/alternative deployment: Docker Compose
+Reverse proxy: Coolify-managed Traefik in production
 Quality: Biome + TypeScript + Vitest + Playwright
 CI/CD: GitHub Actions
 Releases: Conventional Commits + Release Please
@@ -1251,32 +1252,47 @@ Internal frontend APIs can still use `/v1`, but anything used by customers, Make
 
 ## 18. Deployment architecture
 
-Initial MVP deployment:
+Current beta production deployment:
 
 ```txt
-VPS + Docker Compose
+VPS + Coolify
 ```
 
-Suggested services:
+Coolify applications built from the root multi-stage Dockerfile:
 
 ```txt
-reverse-proxy
-web
-api
-worker
-postgres
-redis
-evolution-api
-backup
+linyo-web      -> Docker target web    -> public HTTPS, port 3000
+linyo-api      -> Docker target api    -> public HTTPS, port 4000
+linyo-worker   -> Docker target worker -> private background process, no port
 ```
 
-Suggested domains:
+Private dependencies are `linyo-postgres`, `linyo-redis`,
+`linyo-evolution-postgres`, and the separate Coolify Service `linyo-evolution`.
+Supabase Auth remains external. All resources use one Coolify destination and
+the shared Docker network. The GitHub App source deploys all three apps from
+`main` after a push.
+
+The root [`docker-compose.coolify.yml`](../../docker-compose.coolify.yml) is an
+alternative single-stack deployment topology. It is separate from the
+production split-resource setup described in the
+[production deployment runbook](07-production-deployment-runbook.md). Do not
+mix the Compose service hostnames with Coolify-generated network aliases.
+
+The prepared Dockerfile adds image-level health checks for all three targets.
+Web and API expose `/healthz`; Worker uses a loopback-only listener on port
+`4100` and reports ready after both BullMQ workers connect. These checks are
+pending production rollout. The runbook records the endpoints and deployment
+verification steps.
+
+Current production domains:
 
 ```txt
-app.linyo.com.br       -> web
-api.linyo.com.br       -> api
-docs.linyo.com.br      -> docs
+app.linyo.forjacorp.com -> web
+api.linyo.forjacorp.com -> api
 ```
+
+The current domain and DNS setup is recorded in the
+[production deployment runbook](07-production-deployment-runbook.md).
 
 Evolution should ideally be accessible only inside the Docker network.
 
@@ -1419,7 +1435,8 @@ Use polling for the current MVP slice; introduce WebSocket with polling fallback
 only in its dedicated future cycle.
 Use Evolution only behind WhatsAppProvider.
 Use Cloudflare R2 for files.
-Use Docker Compose on VPS for MVP deploy.
+Use Coolify for beta production deployment; use Docker Compose for local or
+the documented alternative stack.
 Use Nextra for user docs.
 Use Biome for lint/format.
 Use Release Please for product releases.

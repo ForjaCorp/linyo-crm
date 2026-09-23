@@ -52,7 +52,8 @@ O produto **não** é, no MVP:
 - WhatsApp QR: `Evolution API`
 - Storage: `Cloudflare R2`
 - Docs públicas: `Nextra`
-- Deploy MVP: `VPS` + `Docker Compose`
+- Deploy beta: `VPS` + `Coolify` (três apps Dockerfile); Docker Compose fica
+  disponível para desenvolvimento local e como topologia alternativa
 - Qualidade: `Biome`, `Vitest`, `Playwright` e Playwright MCP para UI
 - CI/CD: `GitHub Actions`
 - Releases: `Conventional Commits` + `Release Please`
@@ -109,6 +110,11 @@ docs/INDEX.md
 docs/backlog/EPIC-00-foundation.md
 ```
 
+Para provisionar ou operar a produção, siga o
+[runbook de deploy no Coolify](docs/engineering/07-production-deployment-runbook.md).
+Ele descreve o ambiente real, os serviços, variáveis, deploy automático e
+validação de ponta a ponta.
+
 O backlog está em:
 
 ```txt
@@ -155,7 +161,8 @@ Regras importantes:
 * MCPs não devem acessar produção.
 * Secrets reais não devem ser commitados.
 * Banco local deve rodar via Docker.
-* Produção inicial será em VPS com Docker Compose.
+* Produção beta roda em VPS com Coolify; o Compose local é isolado e não
+  representa a topologia de produção.
 
 ---
 

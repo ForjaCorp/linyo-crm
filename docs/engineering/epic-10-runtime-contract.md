@@ -22,9 +22,11 @@ are private Coolify resources, while Supabase Auth is external. The optional
 `docker-compose.coolify.yml` is an alternative single-stack topology and must
 not be mixed with production's Coolify-generated network aliases.
 
-The repository contains prepared health-check and build-cache changes that are
-not present in the currently deployed images. The runbook records those pending
-rollout steps separately from the production snapshot.
+Commit `2143a66` is deployed to Web, API, and Worker. Their Dockerfile
+health checks are active and all three reported healthy after the 2026-09-23
+rollout. The target-scoped builds and BuildKit cache mounts are also deployed;
+their measured behavior and remaining limits are recorded in the
+[production deployment runbook](07-production-deployment-runbook.md#111-build-performance-and-cache-benchmark).
 
 ## 2. Service boundaries
 
@@ -115,19 +117,19 @@ changes but does not call Coolify. Protect `main` and require CI before merge.
 After deployment, verify the merge SHA and completion of all three resources,
 then follow the end-to-end smoke checklist in the
 [production deployment runbook](07-production-deployment-runbook.md#10-smoke-tests-and-completion-criteria).
-The API root `GET /` returns `Hello World!`. The prepared source adds `GET
-/healthz` to API and Web, plus a Worker-only readiness listener on
+The API root `GET /` returns `Hello World!`. API and Web expose `GET /healthz`,
+plus a Worker-only readiness listener on
 `127.0.0.1:4100/healthz`. The Worker reports ready only after both BullMQ
 workers connect. The Dockerfile defines image-level health checks for all
-three targets; API's check does not probe PostgreSQL or Redis. These checks are
-not active in the currently deployed images. Until rollout, `running:unknown`
-is not a health assertion; use startup logs and functional smoke tests.
+three targets; API's check does not probe PostgreSQL or Redis. Coolify reported
+all three production apps healthy after deployment of commit `2143a66` on
+2026-09-23. Continue to use functional smoke tests for database, queue, and
+provider behavior beyond these readiness checks.
 
-The prepared Dockerfile also scopes Turbo builds to each target and adds
-BuildKit cache mounts for pnpm packages and Turbo task outputs. The Coolify
-baseline and remaining image-size work are recorded in the
-[deployment runbook](07-production-deployment-runbook.md#111-build-performance-and-current-optimization-work).
-No production build has benchmarked these changes yet.
+The Dockerfile scopes Turbo builds to each target and adds BuildKit cache
+mounts for pnpm packages and Turbo task outputs. The Coolify baseline, forced
+rebuild measurements, and remaining image-size work are recorded in the
+[deployment runbook](07-production-deployment-runbook.md#111-build-performance-and-cache-benchmark).
 
 AI agents must follow the production-control and release rules in
 [`.agents/workflows/prepare-release.md`](../../.agents/workflows/prepare-release.md).
@@ -141,11 +143,10 @@ As of `2026-09-23`:
   `02:00 UTC`, with local retention set to 14 backups/14 days. S3 is disabled.
   No execution is recorded yet; confirm a successful dump and restore each
   database into a disposable target.
-- Health checks remain unavailable in the deployed images. Deploy the prepared
-  Dockerfile targets, then verify Web/API `/healthz` and Worker queue readiness.
-- Target-scoped build and cache changes are prepared in the repository, but
-  have not been built or timed by Coolify. API/Worker runtime image size remains
-  the largest measured build cost.
+- A forced rebuild did not produce Turbo cache hits. Confirm task-cache reuse
+  in a representative non-forced build on a new source SHA.
+- API, Web, and Worker image export/unpack still take about 96–135s. Evaluate
+  smaller runtime images while preserving API migration requirements.
 - Production deploys automatically from `main`; there is no separate staging
   environment in the current topology.
 - R2 variables are present in the local example, but active application use

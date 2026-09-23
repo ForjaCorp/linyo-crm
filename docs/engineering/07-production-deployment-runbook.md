@@ -367,33 +367,58 @@ scope.
   application. Changes to `NEXT_PUBLIC_*` require a Web image rebuild.
 - If the Evolution Service is recreated, re-check its `coolify` network alias,
   update both API and Worker `EVOLUTION_API_URL`, and redeploy both.
-- Until the Dockerfile health checks have been deployed, Coolify's
-  `running:unknown` status is not proof of application health. After rollout,
-  inspect each container's Docker health status and use the route checks above.
+- Coolify health checks are deployed for all three apps. If an app reports
+  `running:unknown`, inspect the current container's Docker health state and
+  request its `/healthz` route where public; readiness checks still do not
+  replace the functional smoke tests above.
 - If a release fails after schema changes have been applied, prefer a forward
   fix. Restore a database backup only under a deliberate recovery plan and
   after assessing writes since the backup; see the [migration recovery
   contract](epic-10-runtime-contract.md#5-database-migrations-and-recovery).
 
-### 11.1 Build performance and current optimization work
+### 11.1 Build performance and cache benchmark
 
-Observed Coolify deployment durations for commit `c440ea9` on 2026-09-23 were
+The pre-optimization Coolify baseline for commit `c440ea9` on 2026-09-23 was
 about 1m29s for Web, 5m04s for API, and 6m24s for Worker. API image export and
 unpack took about 190s; Worker took about 205s. Worker waited about 91s for a
 build slot. The source checkout and Docker context (about 2.36 MB) were not the
 dominant costs.
 
-The current repository changes scope Turbo builds to each Docker target and
-add persistent BuildKit cache mounts for the pnpm store and Turbo cache. A Turbo
-dry run confirmed each target selects its app and workspace dependencies. These
-changes have not yet been built or benchmarked by Coolify, so no time reduction
-is claimed. The deployed images still include the shared build environment.
+Commit `2143a66` scopes Turbo builds to each Docker target and adds persistent
+BuildKit cache mounts for the pnpm store and Turbo task cache. The first
+automatic deployment built new images after those Dockerfile changes. A second
+run on the same SHA used Coolify's `force=true` option to ensure the build steps
+ran again. Coolify documents this as a [force rebuild without the Docker layer
+cache](https://coolify.io/docs/api/endpoints/deployments/deploy-by-tag-or-uuid);
+it is not a normal incremental build. The measured runs were:
 
-The next image-size investigation should evaluate `turbo prune` or `pnpm deploy`
+| App | First deployment | Forced rebuild | First pnpm install | Forced pnpm install | Turbo cache hits (first / forced) | Image export + unpack (first / forced) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Web | 5m36s | 4m55s | 94.8s | 33.1s | 0/1 / 0/1 | 125.0s / 135.2s |
+| API | 5m22s | 4m28s | 70.1s | 29.7s | 0/4 / 0/4 | 115.5s / 120.1s |
+| Worker | 9m17s | 8m49s | 22.4s | 39.5s | 3/4 / 0/4 | 107.6s / 96.1s |
+
+The Worker totals include queue time: it waited 5m34s before its first build
+and 4m35s before the forced rebuild. The forced rebuild shortened total time
+by 41s for Web, 54s for API, and 28s for Worker, but this is not a controlled
+warm-layer comparison because the forced runs bypassed Docker's instruction
+cache and overlapped on the two available build slots.
+
+The pnpm install step was faster for Web and API on the forced run, while
+Worker was slower. Turbo reported no cached tasks for any target in the forced
+run, despite a 3/4 hit rate for Worker in the first run. Treat the package
+store result as a partial improvement; persistent Turbo task-cache reuse is
+not confirmed. A normal deployment of the same SHA can reuse its already-built
+image and therefore does not measure a new build. A representative warm-layer
+benchmark needs a new source SHA with unchanged dependency manifests and a
+non-forced deployment.
+
+Image export and unpack still took 96–135s per app and remain a major cost. The
+next image-size investigation should evaluate `turbo prune` or `pnpm deploy`
 for API/Worker and Next.js standalone output for Web. Preserve the Prisma CLI
 and migration files required by the API startup command. Do not raise Coolify's
 current two concurrent builds until image export time and server resource use
-have been measured after these changes. Review Coolify `watch_paths` separately
+have been measured after image slimming. Review Coolify `watch_paths` separately
 before using them to skip deployments; all shared package, lockfile, and
 Dockerfile changes must still trigger affected apps.
 
@@ -409,7 +434,7 @@ Dockerfile changes must still trigger affected apps.
 | Evolution returns HTTP 401 | Match API/Worker `EVOLUTION_API_KEY` with Evolution `AUTHENTICATION_API_KEY`. |
 | WhatsApp connects but receives no messages | Verify `EVOLUTION_WEBHOOK_URL`, API public HTTPS reachability, `EVOLUTION_WEBHOOK_SECRET`, and API logs for `/v1/webhooks/evolution`. |
 | Worker queues do not process | Check Worker startup logs, `DATABASE_URL`, authenticated `REDIS_URL`, and Redis availability. |
-| Coolify shows `running:unknown` | Confirm the resource is using an image with the Dockerfile `HEALTHCHECK`; inspect the container health state and request its `/healthz` route where public. Until the updated image is deployed, use startup logs and functional smoke tests. |
+| Coolify shows `running:unknown` | Confirm the container includes the Dockerfile `HEALTHCHECK`; inspect Docker health state and request `/healthz` where public. Use startup logs and functional smoke tests for dependencies outside the readiness check. |
 
 ## 13. Known operational gaps to close
 
@@ -420,11 +445,9 @@ These are remaining gaps in the current production snapshot:
   offsite backup storage is not configured.
 - Decide whether Redis queue data needs a separate backup/recovery policy;
   Coolify's PostgreSQL backup schedules do not cover Redis.
-- Deploy and confirm the image-level health checks for Web, API, and Worker.
-  Until then, the production containers still lack those checks.
-- Benchmark the target-scoped build/cache changes in Coolify and evaluate
-  smaller runtime images; the production Docker builds have not used these
-  changes yet.
+- Confirm persistent Turbo task-cache behavior in a normal, non-forced build
+  on a new source SHA, then reduce runtime image size to address the remaining
+  export/unpack time.
 - Provision a separate staging environment before adopting changes that need
   pre-production validation.
 
@@ -441,4 +464,5 @@ These are remaining gaps in the current production snapshot:
 - [Coolify domains and TLS](https://coolify.io/docs/core/networking/domains).
 - [Coolify scheduled backups](https://coolify.io/docs/databases/backups).
 - [Coolify health checks](https://coolify.io/docs/applications/configuration/health-checks).
+- [Docker BuildKit cache mounts](https://docs.docker.com/build/cache/optimize/).
 - [Supabase JWT/JWKS verification](https://supabase.com/docs/guides/auth/jwts).

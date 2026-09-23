@@ -1278,11 +1278,11 @@ production split-resource setup described in the
 [production deployment runbook](07-production-deployment-runbook.md). Do not
 mix the Compose service hostnames with Coolify-generated network aliases.
 
-The prepared Dockerfile adds image-level health checks for all three targets.
-Web and API expose `/healthz`; Worker uses a loopback-only listener on port
-`4100` and reports ready after both BullMQ workers connect. These checks are
-pending production rollout. The runbook records the endpoints and deployment
-verification steps.
+The production Dockerfile defines image-level health checks for all three
+targets. Web and API expose `/healthz`; Worker uses a loopback-only listener on
+port `4100` and reports ready after both BullMQ workers connect. Coolify
+reported all three apps healthy after deployment of commit `2143a66`; the
+runbook records the checks and measured build behavior.
 
 Current production domains:
 

@@ -214,12 +214,13 @@ Antes da execução detalhada, quebrar este épico em tarefas menores como:
 
 - Os agendamentos diários de backup dos dois PostgreSQL foram criados no
   Coolify. A primeira execução e o teste de restauração ainda estão pendentes.
-- Os health checks de Web, API e Worker foram implementados no código e no
-  Dockerfile. A ativação em produção depende do próximo deploy e da validação
-  dos estados de saúde dos containers.
-- O Dockerfile passou a compilar por alvo e usar caches do BuildKit para pnpm e
-  Turbo. A medição no Coolify e a redução adicional das imagens de runtime
-  continuam pendentes.
+- Os health checks de Web, API e Worker foram implantados e os três apps
+  reportaram `healthy` após o deploy de `2143a66`.
+- A compilação por alvo e o cache do BuildKit foram medidos no Coolify. O
+  rebuild forçado reduziu a instalação de dependências em Web e API, mas não
+  registrou hits do Turbo e ainda exportou/extraiu imagens em 96–135 s. A
+  medição de cache de camadas em um build normal e a redução das imagens de
+  runtime permanecem como próximos passos.
 
 O [runbook de produção](../engineering/07-production-deployment-runbook.md)
 mantém os parâmetros atuais, a linha de base de duração e os passos de

@@ -192,7 +192,8 @@ target environment is clear
 secrets exist in target environment
 production database backup and restore readiness are understood
 migrations are backward-compatible with independently deployed API/Worker versions
-functional smoke tests are ready (Coolify health checks are currently disabled)
+Coolify health checks are enabled; functional smoke tests cover dependencies
+that those checks do not probe
 rollback/forward-fix plan is understood
 ```
 

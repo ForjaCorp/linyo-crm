@@ -1,6 +1,6 @@
 import { type WhatsAppAccount, prisma } from "@linyo/database";
 import { WHATSAPP_PROVIDER, type WhatsAppProvider } from "@linyo/whatsapp-provider";
-import { NotFoundException } from "@nestjs/common";
+import { NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WhatsappAccountsService } from "./whatsapp-accounts.service";
@@ -75,6 +75,26 @@ describe("WhatsappAccountsService", () => {
         }),
       );
       expect(result).toEqual({ id: "acc-1" });
+    });
+
+    it("should return a user-safe unavailable error when Evolution cannot be reached", async () => {
+      const networkError = Object.assign(new TypeError("fetch failed"), {
+        cause: Object.assign(new Error("getaddrinfo EAI_AGAIN linyo-evolution"), {
+          code: "EAI_AGAIN",
+        }),
+      });
+      providerMock.createOrConnectInstance.mockRejectedValueOnce(networkError);
+
+      await expect(service.createOrConnectInstance("ws-1", { name: "Test" })).rejects.toMatchObject(
+        {
+          status: 503,
+          response: {
+            message:
+              "O serviço de conexão do WhatsApp está temporariamente indisponível. Tente novamente em alguns instantes.",
+          },
+        },
+      );
+      expect(prisma.whatsAppAccount.create).not.toHaveBeenCalled();
     });
   });
 

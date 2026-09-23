@@ -1,11 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@linyo/database";
 import { WHATSAPP_PROVIDER, type WhatsAppProvider } from "@linyo/whatsapp-provider";
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { CreateWhatsAppAccountDto } from "./dto/create-whatsapp-account.dto";
 
 @Injectable()
 export class WhatsappAccountsService {
+  private readonly logger = new Logger(WhatsappAccountsService.name);
+
   constructor(@Inject(WHATSAPP_PROVIDER) private readonly whatsappProvider: WhatsAppProvider) {}
 
   private isIdempotentDisconnectError(error: unknown): boolean {
@@ -27,7 +35,25 @@ export class WhatsappAccountsService {
     // correr risco de colisão de nomes idênticos entre tenants diferentes no mesmo provedor.
     const evolutionInstanceId = randomUUID();
 
-    const providerResult = await this.whatsappProvider.createOrConnectInstance(evolutionInstanceId);
+    let providerResult: Awaited<ReturnType<WhatsAppProvider["createOrConnectInstance"]>>;
+
+    try {
+      providerResult = await this.whatsappProvider.createOrConnectInstance(evolutionInstanceId);
+    } catch (error) {
+      const errorType = error instanceof Error ? error.name : typeof error;
+      const cause = error instanceof Error ? error.cause : undefined;
+      const causeCode =
+        cause && typeof cause === "object" && "code" in cause && typeof cause.code === "string"
+          ? cause.code
+          : undefined;
+
+      this.logger.error(
+        `WhatsApp provider instance creation failed (${errorType}${causeCode ? `, causeCode=${causeCode}` : ""})`,
+      );
+      throw new ServiceUnavailableException(
+        "O serviço de conexão do WhatsApp está temporariamente indisponível. Tente novamente em alguns instantes.",
+      );
+    }
 
     return prisma.whatsAppAccount.create({
       data: {

@@ -2003,4 +2003,5 @@ Webhooks de saída são assíncronos.
 Falha de webhook não trava ação principal.
 WhatsApp desconectado deve falhar envios claramente.
 Produto não promete recuperar mensagens durante desconexão.
+Falha ao iniciar uma conexão WhatsApp deve mostrar uma mensagem útil em PT-BR, sem expor erros internos do servidor ou do provedor.
 ```

@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import { isWhatsAppConnected } from "@/lib/whatsapp-status";
 import { Loader2, QrCode, RefreshCw, Wifi, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -45,8 +46,9 @@ export function WhatsAppConnection() {
         // data might be { items: [] } or []
         const list = Array.isArray(data) ? data : data.items || [];
         if (list.length > 0) {
-          setAccount(list[0]);
-          accountStatusRef.current = list[0].status;
+          const selectedAccount = list.find(isWhatsAppConnected) ?? list[0];
+          setAccount(selectedAccount);
+          accountStatusRef.current = selectedAccount.status;
         }
       }
     } catch {
@@ -88,7 +90,7 @@ export function WhatsAppConnection() {
         const data = await res.json();
         const nextQrCode = data.qrCode || null;
 
-        if (accountStatusRef.current === "CONNECTED" || accountStatusRef.current === "ERROR") {
+        if (isWhatsAppConnected(accountStatusRef.current) || accountStatusRef.current === "ERROR") {
           return false;
         }
 
@@ -148,7 +150,7 @@ export function WhatsAppConnection() {
         setAccount(updatedAccount);
         accountStatusRef.current = updatedAccount.status;
 
-        if (updatedAccount.status === "CONNECTED") {
+        if (isWhatsAppConnected(updatedAccount.status)) {
           invalidateQrCode();
           stopStatusPolling();
           stopQrRefreshPolling();
@@ -191,7 +193,7 @@ export function WhatsAppConnection() {
       return;
     }
 
-    if (accountStatus === "CONNECTED") {
+    if (isWhatsAppConnected(accountStatus)) {
       invalidateQrCode();
       stopStatusPolling();
       stopQrRefreshPolling();
@@ -246,7 +248,7 @@ export function WhatsAppConnection() {
   useEffect(() => {
     stopStatusPolling();
 
-    if (!isReady || !accountId || accountStatus === "CONNECTED") {
+    if (!isReady || !accountId || isWhatsAppConnected(accountStatus)) {
       return;
     }
 
@@ -263,7 +265,7 @@ export function WhatsAppConnection() {
           return;
         }
 
-        if (updatedAccount?.status !== "CONNECTED") {
+        if (!isWhatsAppConnected(updatedAccount?.status)) {
           scheduleNextPoll();
         }
       }, WHATSAPP_STATUS_POLL_INTERVAL_MS);
@@ -428,7 +430,7 @@ export function WhatsAppConnection() {
         <p className="mb-3 w-full text-center text-xs text-red-400 font-semibold">{error}</p>
       )}
 
-      {account.status !== "CONNECTED" && qrCodeBase64 ? (
+      {!isWhatsAppConnected(account.status) && qrCodeBase64 ? (
         <div className="mb-4 rounded-xl bg-brand-white p-3.5 shadow-md border border-border-brand">
           <img
             src={
@@ -440,7 +442,7 @@ export function WhatsAppConnection() {
             className="h-44 w-44 object-contain"
           />
         </div>
-      ) : account.status !== "CONNECTED" ? (
+      ) : !isWhatsAppConnected(account.status) ? (
         <div className="mb-4 flex flex-col h-44 w-44 items-center justify-center rounded-xl border border-border-brand bg-brand-purple-dark/65 p-4 text-center">
           <Loader2 className="h-6 w-6 animate-spin text-brand-orange mb-3" />
           <p className="text-[11px] text-brand-white-muted leading-relaxed">
@@ -456,7 +458,7 @@ export function WhatsAppConnection() {
         </div>
       )}
 
-      {account.status !== "CONNECTED" && (
+      {!isWhatsAppConnected(account.status) && (
         <p className="mb-5 text-center text-xs text-brand-white-muted leading-relaxed">
           Abra o WhatsApp no celular, vá em{" "}
           <strong className="text-brand-white">Aparelhos Conectados</strong> e escaneie o QR Code.
@@ -474,7 +476,7 @@ export function WhatsAppConnection() {
           <span>{isRefreshing ? "Atualizando..." : "Atualizar Status"}</span>
         </button>
 
-        {account.status === "CONNECTED" && (
+        {isWhatsAppConnected(account.status) && (
           <button
             type="button"
             onClick={() => void handleDisconnect()}

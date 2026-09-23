@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import { isWhatsAppConnected } from "@/lib/whatsapp-status";
 import {
   AlertTriangle,
   ArrowRight,
@@ -36,9 +37,7 @@ export default function DashboardPage() {
         let isConnected = false;
         if (waRes.ok) {
           const waData = await waRes.json();
-          if (waData && waData.status === "CONNECTED") {
-            isConnected = true;
-          }
+          isConnected = isWhatsAppConnected(waData);
         }
 
         // 2. Fetch Pipeline Board for Deals Count

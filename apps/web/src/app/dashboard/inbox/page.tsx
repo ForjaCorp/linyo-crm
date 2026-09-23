@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/context/auth-context";
 import { playNotificationSound, useLocalSettings } from "@/lib/settings";
+import { isWhatsAppConnected } from "@/lib/whatsapp-status";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -466,7 +467,7 @@ function InboxContent() {
 
   const handleSendStartMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    const connectedAccount = whatsappAccounts.find((acc) => acc.status === "CONNECTED");
+    const connectedAccount = whatsappAccounts.find(isWhatsAppConnected);
     if (!startModeContact || !connectedAccount) return;
 
     const trimmedText = newMessageText.trim();
@@ -1314,16 +1315,14 @@ function InboxContent() {
                   <span>O contato não possui telefone cadastrado. O envio está desabilitado.</span>
                 </div>
               )}
-              {startModeContact.phoneE164 &&
-                !whatsappAccounts.some((acc) => acc.status === "CONNECTED") && (
-                  <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-xs text-red-400 max-w-sm flex items-center gap-2 font-medium">
-                    <AlertTriangle className="h-4 w-4 shrink-0" />
-                    <span>
-                      Nenhuma conta de WhatsApp conectada neste workspace. O envio está
-                      desabilitado.
-                    </span>
-                  </div>
-                )}
+              {startModeContact.phoneE164 && !isWhatsAppConnected(whatsappAccounts) && (
+                <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-xs text-red-400 max-w-sm flex items-center gap-2 font-medium">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>
+                    Nenhuma conta de WhatsApp conectada neste workspace. O envio está desabilitado.
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Nova Conversa Composer */}
@@ -1345,7 +1344,7 @@ function InboxContent() {
                     disabled={
                       isSending ||
                       !startModeContact.phoneE164 ||
-                      !whatsappAccounts.some((acc) => acc.status === "CONNECTED")
+                      !isWhatsAppConnected(whatsappAccounts)
                     }
                     placeholder="Digite a primeira mensagem..."
                     className="min-w-0 flex-1 rounded-xl border border-border-brand bg-brand-purple-dark/80 px-4 text-sm text-brand-white placeholder-brand-purple-muted outline-none focus:border-brand-orange disabled:opacity-50 transition-colors h-10"
@@ -1356,7 +1355,7 @@ function InboxContent() {
                       isSending ||
                       !newMessageText.trim() ||
                       !startModeContact.phoneE164 ||
-                      !whatsappAccounts.some((acc) => acc.status === "CONNECTED")
+                      !isWhatsAppConnected(whatsappAccounts)
                     }
                     className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition shrink-0 cursor-pointer"
                     title="Enviar mensagem"

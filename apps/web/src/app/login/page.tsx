@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import { getAuthErrorMessage } from "@/lib/auth-error-message";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -55,8 +56,7 @@ export default function LoginPage() {
         router.push("/select-workspace");
       }
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Ocorreu um erro. Tente novamente.";
-      setError(errorMsg);
+      setError(getAuthErrorMessage(err, isSignUp));
     } finally {
       setLoading(false);
     }

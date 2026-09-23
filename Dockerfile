@@ -59,7 +59,7 @@ CMD ["pnpm", "--filter", "@linyo/web", "start"]
 FROM builder AS api
 ENV NODE_ENV=production
 EXPOSE 4000
-CMD ["pnpm", "--filter", "@linyo/api", "start:prod"]
+CMD ["sh", "-c", "pnpm --filter @linyo/database prisma:migrate:deploy && exec pnpm --filter @linyo/api start:prod"]
 
 # Stage: worker (BullMQ worker)
 FROM builder AS worker

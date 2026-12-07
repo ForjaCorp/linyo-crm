@@ -171,6 +171,17 @@ export default function LoginPage() {
           </div>
         </form>
 
+        {!isSignUp && (
+          <div className="text-center -mt-2">
+            <a
+              href="/esqueci-senha"
+              className="text-sm font-medium text-brand-white-muted hover:text-brand-orange hover:underline"
+            >
+              Esqueceu sua senha?
+            </a>
+          </div>
+        )}
+
         <div className="text-center mt-4">
           <button
             type="button"

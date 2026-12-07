@@ -224,6 +224,12 @@ manager
 seller
 ```
 
+Somente `admin` pode convidar, listar ou gerenciar membros do workspace. O
+convite é um link sem envio automático de e-mail, vale por 7 dias e exige que a
+pessoa entre com o e-mail convidado. O token é de uso único. Um workspace deve
+manter ao menos um administrador ativo; o último administrador não pode ser
+removido nem rebaixado.
+
 ### 5.3 Admin
 
 Pode:

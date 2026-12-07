@@ -1913,6 +1913,15 @@ No futuro, pode existir fila com retry automático.
 
 ---
 
+## Gestão de membros do workspace
+
+1. Um administrador informa e-mail e papel na tela de configurações.
+2. A API valida a permissão e cria um token aleatório, armazenando somente o hash e a validade de 7 dias.
+3. A interface mostra o link uma única vez para o administrador copiar e enviar por conta própria.
+4. A pessoa abre o link e entra no Linyo; o aceite exige que o e-mail autenticado corresponda ao convite.
+5. A API consome o token uma única vez e ativa a associação no workspace indicado pelo convite.
+6. Administradores podem listar membros, alterar papéis e remover membros. A API bloqueia operações sobre membros de outro workspace e protege o último administrador ativo.
+
 # 13. Eventos de domínio envolvidos
 
 Eventos principais que atravessam os fluxos:

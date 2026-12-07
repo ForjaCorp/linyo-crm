@@ -6,6 +6,7 @@ import { ContactsModule } from "./contacts/contacts.module";
 import { ConversationsModule } from "./conversations/conversations.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { DealsModule } from "./deals/deals.module";
+import { ImportsModule } from "./imports/imports.module";
 import { IntegrationsModule } from "./integrations/integrations.module";
 import { LeadEventsModule } from "./lead-events/lead-events.module";
 import { LeadsModule } from "./leads/leads.module";
@@ -33,6 +34,7 @@ import { WorkspacesModule } from "./workspaces/workspaces.module";
     ConversationsModule,
     MessagesModule,
     IntegrationsModule,
+    ImportsModule,
     WhatsappModule,
   ],
   controllers: [AppController],

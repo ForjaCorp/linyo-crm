@@ -1,6 +1,6 @@
 # EPIC-07 — Importação de Planilhas
 
-Status: `planned`  
+Status: `done`
 Prioridade: `medium`  
 Fase: MVP  
 Depende de: `EPIC-02 — Contatos, Leads e Oportunidades`
@@ -102,6 +102,13 @@ Este épico estará concluído quando:
 - contatos duplicados são tratados conforme regras de deduplicação comercial;
 - tela de histórico de importações exibe a lista, progresso e logs de erro;
 - testes cobrem o parser da planilha, regras de deduplicação na importação e tratamento de erros de linhas.
+
+### Entrega
+
+- Upload limitado a 10 MiB, 50 mil linhas e 100 colunas; CSV e XLSX ficam temporariamente no R2.
+- A prévia apresenta o mapeamento, a deduplicação e a validação das linhas antes da confirmação.
+- O histórico atualiza o progresso por consulta periódica e permite baixar um CSV de erros com células neutralizadas contra fórmulas.
+- Isolamento por workspace coberto por testes unitários e por integração no banco.
 
 ---
 

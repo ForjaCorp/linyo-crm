@@ -60,6 +60,9 @@ importers:
       '@linyo/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@linyo/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@linyo/whatsapp-provider':
         specifier: workspace:*
         version: link:../../packages/whatsapp-provider
@@ -106,9 +109,6 @@ importers:
       '@linyo/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@linyo/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@nestjs/cli':
         specifier: ^11.0.24
         version: 11.0.24(@swc/core@1.15.33)(@types/node@24.12.4)(lightningcss@1.32.0)(prettier@3.8.3)
@@ -234,6 +234,9 @@ importers:
       '@linyo/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@linyo/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@linyo/whatsapp-provider':
         specifier: workspace:*
         version: link:../../packages/whatsapp-provider
@@ -256,9 +259,6 @@ importers:
       '@linyo/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@linyo/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@nestjs/cli':
         specifier: ^11.0.24
         version: 11.0.24(@swc/core@1.15.33)(@types/node@24.12.4)(lightningcss@1.32.0)(prettier@3.8.3)

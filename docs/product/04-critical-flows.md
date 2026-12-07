@@ -403,6 +403,8 @@ telefone
 19. Interface mostra resultado.
 ```
 
+O upload aceita arquivos CSV/XLSX de até 10 MiB e 50 mil linhas. A interface de importação é exclusiva para administradores. O arquivo original fica temporariamente no R2 e é removido após o worker concluir. O relatório baixável de linhas com erro ou duplicadas neutraliza valores iniciados por caracteres de fórmula.
+
 ---
 
 ## 4.5 Prévia antes de importar

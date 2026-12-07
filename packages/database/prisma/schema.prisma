@@ -102,31 +102,47 @@ enum IncomingWebhookEventStatus {
   DUPLICATE
 }
 
+enum ImportJobStatus {
+  UPLOADED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ImportJobRowStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  ERROR
+  DUPLICATE
+}
+
 model User {
-  id             String            @id @default(uuid()) @db.Uuid
-  supabaseUserId String            @unique @map("supabase_user_id")
-  name           String
-  email          String            @unique
-  avatarUrl      String?           @map("avatar_url")
-  status         String            @default("active") // active, invited, disabled
-  createdAt      DateTime          @default(now()) @map("created_at")
-  updatedAt      DateTime          @updatedAt @map("updated_at")
-  memberships    WorkspaceMember[]
+  id               String            @id @default(uuid()) @db.Uuid
+  supabaseUserId   String            @unique @map("supabase_user_id")
+  name             String
+  email            String            @unique
+  avatarUrl        String?           @map("avatar_url")
+  status           String            @default("active") // active, invited, disabled
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  memberships      WorkspaceMember[]
   workspaceInvites WorkspaceInvite[] @relation("WorkspaceInviteCreator")
 
-  ownedContacts         Contact[]       @relation("ContactOwner")
-  createdContacts       Contact[]       @relation("ContactCreator")
-  ownedDeals            Deal[]          @relation("DealOwner")
-  createdDeals          Deal[]          @relation("DealCreator")
-  discardedDeals        Deal[]          @relation("DealDiscardedBy")
-  actedTimelineEvents   TimelineEvent[] @relation("TimelineActor")
-  assignedConversations Conversation[]  @relation("ConversationAssignee")
-  sentMessages          Message[]       @relation("MessageSender")
+  ownedContacts           Contact[]         @relation("ContactOwner")
+  createdContacts         Contact[]         @relation("ContactCreator")
+  ownedDeals              Deal[]            @relation("DealOwner")
+  createdDeals            Deal[]            @relation("DealCreator")
+  discardedDeals          Deal[]            @relation("DealDiscardedBy")
+  actedTimelineEvents     TimelineEvent[]   @relation("TimelineActor")
+  assignedConversations   Conversation[]    @relation("ConversationAssignee")
+  sentMessages            Message[]         @relation("MessageSender")
   createdIncomingWebhooks IncomingWebhook[] @relation("IncomingWebhookCreator")
   updatedIncomingWebhooks IncomingWebhook[] @relation("IncomingWebhookUpdater")
-  assignedTasks          Task[]              @relation("TaskAssignee")
-  createdTasks           Task[]              @relation("TaskCreator")
-  createdNotes           Note[]              @relation("NoteCreator")
+  assignedTasks           Task[]            @relation("TaskAssignee")
+  createdTasks            Task[]            @relation("TaskCreator")
+  createdNotes            Note[]            @relation("NoteCreator")
+  uploadedImportJobs      ImportJob[]       @relation("ImportUploadedBy")
 
   @@map("users")
 }
@@ -144,21 +160,23 @@ model Workspace {
   members     WorkspaceMember[]
   invites     WorkspaceInvite[]
 
-  contacts        Contact[]
-  leadEvents      LeadEvent[]
-  deals           Deal[]
-  dealTouchpoints DealTouchpoint[]
-  pipelines        Pipeline[]
-  pipelineStages   PipelineStage[]
-  lostReasons      LostReason[]
-  timelineEvents   TimelineEvent[]
-  whatsappAccounts WhatsAppAccount[]
-  conversations    Conversation[]
-  messages         Message[]
-  incomingWebhooks IncomingWebhook[]
+  contacts              Contact[]
+  leadEvents            LeadEvent[]
+  deals                 Deal[]
+  dealTouchpoints       DealTouchpoint[]
+  pipelines             Pipeline[]
+  pipelineStages        PipelineStage[]
+  lostReasons           LostReason[]
+  timelineEvents        TimelineEvent[]
+  whatsappAccounts      WhatsAppAccount[]
+  conversations         Conversation[]
+  messages              Message[]
+  incomingWebhooks      IncomingWebhook[]
   incomingWebhookEvents IncomingWebhookEvent[]
   tasks                 Task[]
   notes                 Note[]
+  importJobs            ImportJob[]
+  tags                  Tag[]
 
   @@map("workspaces")
 }
@@ -199,45 +217,47 @@ model WorkspaceInvite {
 }
 
 model Contact {
-  id                     String           @id @default(uuid()) @db.Uuid
-  workspaceId            String           @map("workspace_id") @db.Uuid
+  id                     String    @id @default(uuid()) @db.Uuid
+  workspaceId            String    @map("workspace_id") @db.Uuid
   name                   String
-  phoneE164              String           @map("phone_e164")
+  phoneE164              String    @map("phone_e164")
   email                  String?
-  avatarUrl              String?          @map("avatar_url")
-  ownerId                String?          @map("owner_id") @db.Uuid
-  createdById            String?          @map("created_by_id") @db.Uuid
-  originalSource         String?          @map("original_source")
-  lastSource             String?          @map("last_source")
-  firstLeadEventId       String?          @map("first_lead_event_id") @db.Uuid
-  lastLeadEventId        String?          @map("last_lead_event_id") @db.Uuid
-  lastInteractionChannel String?          @map("last_interaction_channel")
-  lastInteractionAt      DateTime?        @map("last_interaction_at")
-  whatsappOptIn          Boolean          @default(false) @map("whatsapp_opt_in")
-  optInSource            String?          @map("opt_in_source")
-  optInAt                DateTime?        @map("opt_in_at")
-  optOut                 Boolean          @default(false) @map("opt_out")
-  optOutAt               DateTime?        @map("opt_out_at")
-  createdAt              DateTime         @default(now()) @map("created_at")
-  updatedAt              DateTime         @updatedAt @map("updated_at")
-  deletedAt              DateTime?        @map("deleted_at")
+  avatarUrl              String?   @map("avatar_url")
+  ownerId                String?   @map("owner_id") @db.Uuid
+  createdById            String?   @map("created_by_id") @db.Uuid
+  originalSource         String?   @map("original_source")
+  lastSource             String?   @map("last_source")
+  firstLeadEventId       String?   @map("first_lead_event_id") @db.Uuid
+  lastLeadEventId        String?   @map("last_lead_event_id") @db.Uuid
+  lastInteractionChannel String?   @map("last_interaction_channel")
+  lastInteractionAt      DateTime? @map("last_interaction_at")
+  whatsappOptIn          Boolean   @default(false) @map("whatsapp_opt_in")
+  optInSource            String?   @map("opt_in_source")
+  optInAt                DateTime? @map("opt_in_at")
+  optOut                 Boolean   @default(false) @map("opt_out")
+  optOutAt               DateTime? @map("opt_out_at")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+  deletedAt              DateTime? @map("deleted_at")
 
-  workspace              Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  owner                  User?            @relation("ContactOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  createdBy              User?            @relation("ContactCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  firstLeadEvent         LeadEvent?       @relation("ContactFirstLeadEvent", fields: [firstLeadEventId], references: [id], onDelete: SetNull)
-  lastLeadEvent          LeadEvent?       @relation("ContactLastLeadEvent", fields: [lastLeadEventId], references: [id], onDelete: SetNull)
+  workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner          User?      @relation("ContactOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdBy      User?      @relation("ContactCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  firstLeadEvent LeadEvent? @relation("ContactFirstLeadEvent", fields: [firstLeadEventId], references: [id], onDelete: SetNull)
+  lastLeadEvent  LeadEvent? @relation("ContactLastLeadEvent", fields: [lastLeadEventId], references: [id], onDelete: SetNull)
 
-  leadEvents             LeadEvent[]      @relation("ContactLeadEvents")
-  deals                  Deal[]
-  dealTouchpoints        DealTouchpoint[]
-  timelineEvents         TimelineEvent[]
-  conversations          Conversation[]
-  messages               Message[]
-  incomingWebhookEvents  IncomingWebhookEvent[]
-  tasks                  Task[]
-  notes                  Note[]
+  leadEvents            LeadEvent[]            @relation("ContactLeadEvents")
+  deals                 Deal[]
+  dealTouchpoints       DealTouchpoint[]
+  timelineEvents        TimelineEvent[]
+  conversations         Conversation[]
+  messages              Message[]
+  incomingWebhookEvents IncomingWebhookEvent[]
+  tasks                 Task[]
+  notes                 Note[]
+  tags                  ContactTag[]
 
+  @@unique([workspaceId, id])
   @@index([workspaceId, phoneE164])
   @@index([workspaceId, email])
   @@index([workspaceId, ownerId])
@@ -246,67 +266,67 @@ model Contact {
 }
 
 model LeadEvent {
-  id                         String           @id @default(uuid()) @db.Uuid
-  workspaceId                String           @map("workspace_id") @db.Uuid
-  contactId                  String           @map("contact_id") @db.Uuid
-  dealId                     String?          @map("deal_id") @db.Uuid
-  ingestionMethod            IngestionMethod  @map("ingestion_method")
-  eventType                  String           @map("event_type")
-  sourcePlatform             SourcePlatform   @default(UNKNOWN) @map("source_platform")
-  sourceChannel              SourceChannel    @default(UNKNOWN) @map("source_channel")
-  sourcePlatformRaw          String?          @map("source_platform_raw")
-  sourceChannelRaw           String?          @map("source_channel_raw")
-  sourceDetail               String?          @map("source_detail")
-  utmSource                  String?          @map("utm_source")
-  utmMedium                  String?          @map("utm_medium")
-  utmCampaign                String?          @map("utm_campaign")
-  utmContent                 String?          @map("utm_content")
-  utmTerm                    String?          @map("utm_term")
-  campaignId                 String?          @map("campaign_id")
-  campaignName               String?          @map("campaign_name")
-  adsetId                    String?          @map("adset_id")
-  adsetName                  String?          @map("adset_name")
-  adgroupId                  String?          @map("adgroup_id")
-  adgroupName                String?          @map("adgroup_name")
-  adId                       String?          @map("ad_id")
-  adName                     String?          @map("ad_name")
-  creativeId                 String?          @map("creative_id")
-  creativeName               String?          @map("creative_name")
-  keyword                    String?          @map("keyword")
-  placement                  String?          @map("placement")
-  device                     String?          @map("device")
-  network                    String?          @map("network")
-  clickId                    String?          @map("click_id")
-  gclid                      String?          @map("gclid")
-  fbclid                     String?          @map("fbclid")
-  liFatId                    String?          @map("li_fat_id")
-  formId                     String?          @map("form_id")
-  formName                   String?          @map("form_name")
-  externalLeadId             String?          @map("external_lead_id")
-  landingPageUrl             String?          @map("landing_page_url")
-  referrerUrl                String?          @map("referrer_url")
-  ctwaClid                   String?          @map("ctwa_clid")
-  ctwaPayload                Json?            @map("ctwa_payload")
-  conversionData             Json?            @map("conversion_data")
-  entryPointConversionSource String?          @map("entry_point_conversion_source")
-  entryPointConversionApp    String?          @map("entry_point_conversion_app")
-  externalAdReply            String?          @map("external_ad_reply")
-  adReferralRaw              Json?            @map("ad_referral_raw")
-  rawPayload                 Json?            @map("raw_payload")
-  occurredAt                 DateTime         @map("occurred_at")
-  createdAt                  DateTime         @default(now()) @map("created_at")
+  id                         String          @id @default(uuid()) @db.Uuid
+  workspaceId                String          @map("workspace_id") @db.Uuid
+  contactId                  String          @map("contact_id") @db.Uuid
+  dealId                     String?         @map("deal_id") @db.Uuid
+  ingestionMethod            IngestionMethod @map("ingestion_method")
+  eventType                  String          @map("event_type")
+  sourcePlatform             SourcePlatform  @default(UNKNOWN) @map("source_platform")
+  sourceChannel              SourceChannel   @default(UNKNOWN) @map("source_channel")
+  sourcePlatformRaw          String?         @map("source_platform_raw")
+  sourceChannelRaw           String?         @map("source_channel_raw")
+  sourceDetail               String?         @map("source_detail")
+  utmSource                  String?         @map("utm_source")
+  utmMedium                  String?         @map("utm_medium")
+  utmCampaign                String?         @map("utm_campaign")
+  utmContent                 String?         @map("utm_content")
+  utmTerm                    String?         @map("utm_term")
+  campaignId                 String?         @map("campaign_id")
+  campaignName               String?         @map("campaign_name")
+  adsetId                    String?         @map("adset_id")
+  adsetName                  String?         @map("adset_name")
+  adgroupId                  String?         @map("adgroup_id")
+  adgroupName                String?         @map("adgroup_name")
+  adId                       String?         @map("ad_id")
+  adName                     String?         @map("ad_name")
+  creativeId                 String?         @map("creative_id")
+  creativeName               String?         @map("creative_name")
+  keyword                    String?         @map("keyword")
+  placement                  String?         @map("placement")
+  device                     String?         @map("device")
+  network                    String?         @map("network")
+  clickId                    String?         @map("click_id")
+  gclid                      String?         @map("gclid")
+  fbclid                     String?         @map("fbclid")
+  liFatId                    String?         @map("li_fat_id")
+  formId                     String?         @map("form_id")
+  formName                   String?         @map("form_name")
+  externalLeadId             String?         @map("external_lead_id")
+  landingPageUrl             String?         @map("landing_page_url")
+  referrerUrl                String?         @map("referrer_url")
+  ctwaClid                   String?         @map("ctwa_clid")
+  ctwaPayload                Json?           @map("ctwa_payload")
+  conversionData             Json?           @map("conversion_data")
+  entryPointConversionSource String?         @map("entry_point_conversion_source")
+  entryPointConversionApp    String?         @map("entry_point_conversion_app")
+  externalAdReply            String?         @map("external_ad_reply")
+  adReferralRaw              Json?           @map("ad_referral_raw")
+  rawPayload                 Json?           @map("raw_payload")
+  occurredAt                 DateTime        @map("occurred_at")
+  createdAt                  DateTime        @default(now()) @map("created_at")
 
-  workspace                  Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  contact                    Contact          @relation("ContactLeadEvents", fields: [contactId], references: [id], onDelete: Cascade)
-  deal                       Deal?            @relation("DealLeadEvents", fields: [dealId], references: [id], onDelete: SetNull)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contact   Contact   @relation("ContactLeadEvents", fields: [contactId], references: [id], onDelete: Cascade)
+  deal      Deal?     @relation("DealLeadEvents", fields: [dealId], references: [id], onDelete: SetNull)
 
-  firstEventContacts         Contact[]        @relation("ContactFirstLeadEvent")
-  lastEventContacts          Contact[]        @relation("ContactLastLeadEvent")
-  createdFromDeals           Deal[]           @relation("DealCreatedFromLeadEvent")
-  firstTouchDeals            Deal[]           @relation("DealFirstTouchLeadEvent")
-  lastTouchDeals             Deal[]           @relation("DealLastTouchLeadEvent")
-  dealTouchpoints            DealTouchpoint[]
-  incomingWebhookEvents      IncomingWebhookEvent[]
+  firstEventContacts    Contact[]              @relation("ContactFirstLeadEvent")
+  lastEventContacts     Contact[]              @relation("ContactLastLeadEvent")
+  createdFromDeals      Deal[]                 @relation("DealCreatedFromLeadEvent")
+  firstTouchDeals       Deal[]                 @relation("DealFirstTouchLeadEvent")
+  lastTouchDeals        Deal[]                 @relation("DealLastTouchLeadEvent")
+  dealTouchpoints       DealTouchpoint[]
+  incomingWebhookEvents IncomingWebhookEvent[]
 
   @@index([workspaceId, contactId, occurredAt])
   @@index([workspaceId, dealId, occurredAt])
@@ -318,24 +338,24 @@ model LeadEvent {
 }
 
 model IncomingWebhook {
-  id              String                  @id @default(uuid()) @db.Uuid
-  workspaceId     String                  @map("workspace_id") @db.Uuid
-  name            String
-  status          IncomingWebhookStatus   @default(ACTIVE)
-  tokenHash       String                  @unique @map("token_hash")
-  tokenLast4      String                  @map("token_last4") @db.VarChar(4)
-  parserType      IncomingWebhookParserType @default(JSON_MAPPING) @map("parser_type")
-  fieldMappingJson Json                   @map("field_mapping_json")
-  createdById     String                  @map("created_by_id") @db.Uuid
-  updatedById     String?                 @map("updated_by_id") @db.Uuid
-  createdAt       DateTime                @default(now()) @map("created_at")
-  updatedAt       DateTime                @updatedAt @map("updated_at")
-  deletedAt       DateTime?               @map("deleted_at")
+  id               String                    @id @default(uuid()) @db.Uuid
+  workspaceId      String                    @map("workspace_id") @db.Uuid
+  name             String
+  status           IncomingWebhookStatus     @default(ACTIVE)
+  tokenHash        String                    @unique @map("token_hash")
+  tokenLast4       String                    @map("token_last4") @db.VarChar(4)
+  parserType       IncomingWebhookParserType @default(JSON_MAPPING) @map("parser_type")
+  fieldMappingJson Json                      @map("field_mapping_json")
+  createdById      String                    @map("created_by_id") @db.Uuid
+  updatedById      String?                   @map("updated_by_id") @db.Uuid
+  createdAt        DateTime                  @default(now()) @map("created_at")
+  updatedAt        DateTime                  @updatedAt @map("updated_at")
+  deletedAt        DateTime?                 @map("deleted_at")
 
-  workspace       Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  createdBy       User                    @relation("IncomingWebhookCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy       User?                   @relation("IncomingWebhookUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
-  events          IncomingWebhookEvent[]
+  workspace Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User                   @relation("IncomingWebhookCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User?                  @relation("IncomingWebhookUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  events    IncomingWebhookEvent[]
 
   @@index([workspaceId, status])
   @@index([workspaceId, createdAt])
@@ -343,28 +363,28 @@ model IncomingWebhook {
 }
 
 model IncomingWebhookEvent {
-  id                   String                    @id @default(uuid()) @db.Uuid
-  workspaceId          String                    @map("workspace_id") @db.Uuid
-  incomingWebhookId    String                    @map("incoming_webhook_id") @db.Uuid
-  externalEventId      String?                   @map("external_event_id")
-  dedupeKey            String                    @map("dedupe_key")
-  status               IncomingWebhookEventStatus @default(RECEIVED)
-  receivedAt           DateTime                  @map("received_at")
-  processedAt          DateTime?                 @map("processed_at")
-  payloadJson          Json                      @map("payload_json")
-  headersJson          Json?                     @map("headers_json")
-  normalizedPayloadJson Json?                    @map("normalized_payload_json")
-  errorCode            String?                   @map("error_code")
-  errorMessage         String?                   @map("error_message") @db.Text
-  attemptCount         Int                       @default(0) @map("attempt_count")
-  contactId            String?                   @map("contact_id") @db.Uuid
-  leadEventId          String?                   @map("lead_event_id") @db.Uuid
-  createdAt            DateTime                  @default(now()) @map("created_at")
+  id                    String                     @id @default(uuid()) @db.Uuid
+  workspaceId           String                     @map("workspace_id") @db.Uuid
+  incomingWebhookId     String                     @map("incoming_webhook_id") @db.Uuid
+  externalEventId       String?                    @map("external_event_id")
+  dedupeKey             String                     @map("dedupe_key")
+  status                IncomingWebhookEventStatus @default(RECEIVED)
+  receivedAt            DateTime                   @map("received_at")
+  processedAt           DateTime?                  @map("processed_at")
+  payloadJson           Json                       @map("payload_json")
+  headersJson           Json?                      @map("headers_json")
+  normalizedPayloadJson Json?                      @map("normalized_payload_json")
+  errorCode             String?                    @map("error_code")
+  errorMessage          String?                    @map("error_message") @db.Text
+  attemptCount          Int                        @default(0) @map("attempt_count")
+  contactId             String?                    @map("contact_id") @db.Uuid
+  leadEventId           String?                    @map("lead_event_id") @db.Uuid
+  createdAt             DateTime                   @default(now()) @map("created_at")
 
-  workspace            Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  incomingWebhook      IncomingWebhook           @relation(fields: [incomingWebhookId], references: [id], onDelete: Restrict)
-  contact              Contact?                  @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  leadEvent            LeadEvent?                @relation(fields: [leadEventId], references: [id], onDelete: SetNull)
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  incomingWebhook IncomingWebhook @relation(fields: [incomingWebhookId], references: [id], onDelete: Restrict)
+  contact         Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  leadEvent       LeadEvent?      @relation(fields: [leadEventId], references: [id], onDelete: SetNull)
 
   @@unique([incomingWebhookId, dedupeKey])
   @@index([workspaceId, status, receivedAt])
@@ -372,69 +392,149 @@ model IncomingWebhookEvent {
   @@map("incoming_webhook_events")
 }
 
+model ImportJob {
+  id               String          @id @default(uuid()) @db.Uuid
+  workspaceId      String          @map("workspace_id") @db.Uuid
+  uploadedByUserId String          @map("uploaded_by_user_id") @db.Uuid
+  fileKey          String          @map("file_key")
+  fileName         String          @map("file_name")
+  status           ImportJobStatus @default(UPLOADED)
+  totalRows        Int             @map("total_rows")
+  processedRows    Int             @default(0) @map("processed_rows")
+  successCount     Int             @default(0) @map("success_count")
+  errorCount       Int             @default(0) @map("error_count")
+  duplicateCount   Int             @default(0) @map("duplicate_count")
+  columnMapping    Json            @map("column_mapping")
+  createDeals      Boolean         @default(false) @map("create_deals")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  startedAt        DateTime?       @map("started_at")
+  finishedAt       DateTime?       @map("finished_at")
+
+  workspace  Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  uploadedBy User           @relation("ImportUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  rows       ImportJobRow[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, status, createdAt])
+  @@map("import_jobs")
+}
+
+model ImportJobRow {
+  id           String             @id @default(uuid()) @db.Uuid
+  workspaceId  String             @map("workspace_id") @db.Uuid
+  importJobId  String             @map("import_job_id") @db.Uuid
+  rowNumber    Int                @map("row_number")
+  status       ImportJobRowStatus @default(PENDING)
+  rawData      Json               @map("raw_data")
+  mappedData   Json?              @map("mapped_data")
+  contactId    String?            @map("contact_id") @db.Uuid
+  leadEventId  String?            @map("lead_event_id") @db.Uuid
+  dealId       String?            @map("deal_id") @db.Uuid
+  errorMessage String?            @map("error_message")
+  processedAt  DateTime?          @map("processed_at")
+
+  importJob ImportJob @relation(fields: [workspaceId, importJobId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, importJobId, rowNumber])
+  @@index([workspaceId, importJobId, status])
+  @@map("import_job_rows")
+}
+
+model Tag {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  name        String
+  color       String    @default("#64748B")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contacts  ContactTag[]
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, name])
+  @@map("tags")
+}
+
+model ContactTag {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  contactId   String   @map("contact_id") @db.Uuid
+  tagId       String   @map("tag_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  contact Contact @relation(fields: [workspaceId, contactId], references: [workspaceId, id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [workspaceId, tagId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([contactId, tagId])
+  @@index([workspaceId, contactId])
+  @@map("contact_tags")
+}
+
 model Deal {
-  id                         String           @id @default(uuid()) @db.Uuid
-  workspaceId                String           @map("workspace_id") @db.Uuid
-  contactId                  String           @map("contact_id") @db.Uuid
-  pipelineId                 String           @map("pipeline_id") @db.Uuid
-  pipelineStageId            String           @map("pipeline_stage_id") @db.Uuid
-  title                      String
-  value                      Decimal?         @db.Decimal(10, 2)
-  currency                   String           @default("BRL")
-  status                     DealStatus       @default(OPEN)
-  ownerId                    String?          @map("owner_id") @db.Uuid
-  createdById                String?          @map("created_by_id") @db.Uuid
-  createdFromLeadEventId     String?          @map("created_from_lead_event_id") @db.Uuid
-  firstTouchLeadEventId      String?          @map("first_touch_lead_event_id") @db.Uuid
-  lastTouchLeadEventId       String?          @map("last_touch_lead_event_id") @db.Uuid
-  sourcePlatform             SourcePlatform   @default(UNKNOWN) @map("source_platform")
-  sourceChannel              SourceChannel    @default(UNKNOWN) @map("source_channel")
-  sourcePlatformRaw          String?          @map("source_platform_raw")
-  sourceChannelRaw           String?          @map("source_channel_raw")
-  sourceDetail               String?          @map("source_detail")
-  utmSource                  String?          @map("utm_source")
-  utmMedium                  String?          @map("utm_medium")
-  utmCampaign                String?          @map("utm_campaign")
-  utmContent                 String?          @map("utm_content")
-  utmTerm                    String?          @map("utm_term")
-  campaignId                 String?          @map("campaign_id")
-  campaignName               String?          @map("campaign_name")
-  adsetId                    String?          @map("adset_id")
-  adsetName                  String?          @map("adset_name")
-  adgroupId                  String?          @map("adgroup_id")
-  adgroupName                String?          @map("adgroup_name")
-  adId                       String?          @map("ad_id")
-  adName                     String?          @map("ad_name")
-  creativeId                 String?          @map("creative_id")
-  creativeName               String?          @map("creative_name")
-  wonAt                      DateTime?        @map("won_at")
-  lostAt                     DateTime?        @map("lost_at")
-  lostReasonId               String?          @map("lost_reason_id") @db.Uuid
-  lostReasonNote             String?          @map("lost_reason_note")
-  discardedAt                DateTime?        @map("discarded_at")
-  discardReason              DealDiscardReason? @map("discard_reason")
-  discardedById              String?          @map("discarded_by_id") @db.Uuid
-  createdAt                  DateTime         @default(now()) @map("created_at")
-  updatedAt                  DateTime         @updatedAt @map("updated_at")
-  deletedAt                  DateTime?        @map("deleted_at")
+  id                     String             @id @default(uuid()) @db.Uuid
+  workspaceId            String             @map("workspace_id") @db.Uuid
+  contactId              String             @map("contact_id") @db.Uuid
+  pipelineId             String             @map("pipeline_id") @db.Uuid
+  pipelineStageId        String             @map("pipeline_stage_id") @db.Uuid
+  title                  String
+  value                  Decimal?           @db.Decimal(10, 2)
+  currency               String             @default("BRL")
+  status                 DealStatus         @default(OPEN)
+  ownerId                String?            @map("owner_id") @db.Uuid
+  createdById            String?            @map("created_by_id") @db.Uuid
+  createdFromLeadEventId String?            @map("created_from_lead_event_id") @db.Uuid
+  firstTouchLeadEventId  String?            @map("first_touch_lead_event_id") @db.Uuid
+  lastTouchLeadEventId   String?            @map("last_touch_lead_event_id") @db.Uuid
+  sourcePlatform         SourcePlatform     @default(UNKNOWN) @map("source_platform")
+  sourceChannel          SourceChannel      @default(UNKNOWN) @map("source_channel")
+  sourcePlatformRaw      String?            @map("source_platform_raw")
+  sourceChannelRaw       String?            @map("source_channel_raw")
+  sourceDetail           String?            @map("source_detail")
+  utmSource              String?            @map("utm_source")
+  utmMedium              String?            @map("utm_medium")
+  utmCampaign            String?            @map("utm_campaign")
+  utmContent             String?            @map("utm_content")
+  utmTerm                String?            @map("utm_term")
+  campaignId             String?            @map("campaign_id")
+  campaignName           String?            @map("campaign_name")
+  adsetId                String?            @map("adset_id")
+  adsetName              String?            @map("adset_name")
+  adgroupId              String?            @map("adgroup_id")
+  adgroupName            String?            @map("adgroup_name")
+  adId                   String?            @map("ad_id")
+  adName                 String?            @map("ad_name")
+  creativeId             String?            @map("creative_id")
+  creativeName           String?            @map("creative_name")
+  wonAt                  DateTime?          @map("won_at")
+  lostAt                 DateTime?          @map("lost_at")
+  lostReasonId           String?            @map("lost_reason_id") @db.Uuid
+  lostReasonNote         String?            @map("lost_reason_note")
+  discardedAt            DateTime?          @map("discarded_at")
+  discardReason          DealDiscardReason? @map("discard_reason")
+  discardedById          String?            @map("discarded_by_id") @db.Uuid
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
+  deletedAt              DateTime?          @map("deleted_at")
 
-  workspace                  Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  contact                    Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  pipeline                   Pipeline         @relation(fields: [pipelineId], references: [id], onDelete: Restrict)
-  stage                      PipelineStage    @relation(fields: [pipelineStageId], references: [id], onDelete: Restrict)
-  owner                      User?            @relation("DealOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  createdBy                  User?            @relation("DealCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  discardedBy                User?            @relation("DealDiscardedBy", fields: [discardedById], references: [id], onDelete: SetNull)
-  createdFromLeadEvent       LeadEvent?       @relation("DealCreatedFromLeadEvent", fields: [createdFromLeadEventId], references: [id], onDelete: SetNull)
-  firstTouchLeadEvent        LeadEvent?       @relation("DealFirstTouchLeadEvent", fields: [firstTouchLeadEventId], references: [id], onDelete: SetNull)
-  lastTouchLeadEvent         LeadEvent?       @relation("DealLastTouchLeadEvent", fields: [lastTouchLeadEventId], references: [id], onDelete: SetNull)
-  lostReason                 LostReason?      @relation(fields: [lostReasonId], references: [id], onDelete: SetNull)
+  workspace            Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contact              Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  pipeline             Pipeline      @relation(fields: [pipelineId], references: [id], onDelete: Restrict)
+  stage                PipelineStage @relation(fields: [pipelineStageId], references: [id], onDelete: Restrict)
+  owner                User?         @relation("DealOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdBy            User?         @relation("DealCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  discardedBy          User?         @relation("DealDiscardedBy", fields: [discardedById], references: [id], onDelete: SetNull)
+  createdFromLeadEvent LeadEvent?    @relation("DealCreatedFromLeadEvent", fields: [createdFromLeadEventId], references: [id], onDelete: SetNull)
+  firstTouchLeadEvent  LeadEvent?    @relation("DealFirstTouchLeadEvent", fields: [firstTouchLeadEventId], references: [id], onDelete: SetNull)
+  lastTouchLeadEvent   LeadEvent?    @relation("DealLastTouchLeadEvent", fields: [lastTouchLeadEventId], references: [id], onDelete: SetNull)
+  lostReason           LostReason?   @relation(fields: [lostReasonId], references: [id], onDelete: SetNull)
 
-  leadEvents                 LeadEvent[]      @relation("DealLeadEvents")
-  dealTouchpoints            DealTouchpoint[]
-  timelineEvents             TimelineEvent[]
-  tasks                      Task[]
-  notes                      Note[]
+  leadEvents      LeadEvent[]      @relation("DealLeadEvents")
+  dealTouchpoints DealTouchpoint[]
+  timelineEvents  TimelineEvent[]
+  tasks           Task[]
+  notes           Note[]
 
   @@index([workspaceId, pipelineStageId, status])
   @@index([workspaceId, ownerId, status])
@@ -457,10 +557,10 @@ model DealTouchpoint {
   occurredAt     DateTime       @map("occurred_at")
   createdAt      DateTime       @default(now()) @map("created_at")
 
-  workspace      Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  deal           Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
-  contact        Contact        @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  leadEvent      LeadEvent      @relation(fields: [leadEventId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deal      Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  leadEvent LeadEvent @relation(fields: [leadEventId], references: [id], onDelete: Cascade)
 
   @@unique([dealId, leadEventId])
   @@index([workspaceId, dealId, occurredAt])
@@ -470,17 +570,17 @@ model DealTouchpoint {
 }
 
 model Pipeline {
-  id          String          @id @default(uuid()) @db.Uuid
-  workspaceId String          @map("workspace_id") @db.Uuid
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
   name        String
-  isDefault   Boolean         @default(false) @map("is_default")
-  createdAt   DateTime        @default(now()) @map("created_at")
-  updatedAt   DateTime        @updatedAt @map("updated_at")
-  deletedAt   DateTime?       @map("deleted_at")
+  isDefault   Boolean   @default(false) @map("is_default")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
 
-  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  stages      PipelineStage[]
-  deals       Deal[]
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  stages    PipelineStage[]
+  deals     Deal[]
 
   @@map("pipelines")
 }
@@ -497,9 +597,9 @@ model PipelineStage {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  pipeline    Pipeline  @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
-  deals       Deal[]
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pipeline  Pipeline  @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  deals     Deal[]
 
   @@unique([pipelineId, key])
   @@map("pipeline_stages")
@@ -515,31 +615,31 @@ model LostReason {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  deals       Deal[]
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deals     Deal[]
 
   @@unique([workspaceId, key])
   @@map("lost_reasons")
 }
 
 model TimelineEvent {
-  id             String    @id @default(uuid()) @db.Uuid
-  workspaceId    String    @map("workspace_id") @db.Uuid
-  contactId      String?   @map("contact_id") @db.Uuid
-  dealId         String?   @map("deal_id") @db.Uuid
-  conversationId String?   @map("conversation_id") @db.Uuid
-  actorType      String    @map("actor_type") // user, contact, system, automation
-  actorUserId    String?   @map("actor_user_id") @db.Uuid
-  eventType      String    @map("event_type")
+  id             String   @id @default(uuid()) @db.Uuid
+  workspaceId    String   @map("workspace_id") @db.Uuid
+  contactId      String?  @map("contact_id") @db.Uuid
+  dealId         String?  @map("deal_id") @db.Uuid
+  conversationId String?  @map("conversation_id") @db.Uuid
+  actorType      String   @map("actor_type") // user, contact, system, automation
+  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  eventType      String   @map("event_type")
   title          String
   description    String?
   metadata       Json?
-  createdAt      DateTime  @default(now()) @map("created_at")
+  createdAt      DateTime @default(now()) @map("created_at")
 
-  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  contact        Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  deal           Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  actor          User?     @relation("TimelineActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contact   Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  actor     User?     @relation("TimelineActor", fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, contactId, createdAt])
   @@map("timeline_events")
@@ -562,12 +662,12 @@ model Task {
   updatedAt        DateTime  @updatedAt @map("updated_at")
   deletedAt        DateTime? @map("deleted_at")
 
-  workspace      Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  contact        Contact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  deal           Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
-  assignee       User?         @relation("TaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
-  creator        User          @relation("TaskCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contact      Contact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  deal         Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  assignee     User?         @relation("TaskAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  creator      User          @relation("TaskCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
 
   @@index([workspaceId, assignedToUserId, status, dueAt])
   @@index([workspaceId, contactId, createdAt])
@@ -691,12 +791,12 @@ model Conversation {
 }
 
 model Message {
-  id                String           @id @default(uuid()) @db.Uuid
-  workspaceId       String           @map("workspace_id") @db.Uuid
-  whatsappAccountId String           @map("whatsapp_account_id") @db.Uuid
-  conversationId    String           @map("conversation_id") @db.Uuid
-  contactId         String?          @map("contact_id") @db.Uuid
-  
+  id                String  @id @default(uuid()) @db.Uuid
+  workspaceId       String  @map("workspace_id") @db.Uuid
+  whatsappAccountId String  @map("whatsapp_account_id") @db.Uuid
+  conversationId    String  @map("conversation_id") @db.Uuid
+  contactId         String? @map("contact_id") @db.Uuid
+
   providerMessageId String?          @map("provider_message_id")
   direction         MessageDirection
   messageType       MessageType      @map("message_type")
@@ -704,14 +804,14 @@ model Message {
   mediaUrl          String?          @map("media_url")
   status            MessageStatus    @default(PENDING)
   failureReason     String?          @map("failure_reason") @db.Text
-  
-  senderUserId      String?          @map("sender_user_id") @db.Uuid
-  rawPayload        Json?            @map("raw_payload")
-  
-  occurredAt        DateTime         @default(now()) @map("occurred_at")
-  createdAt         DateTime         @default(now()) @map("created_at")
-  updatedAt         DateTime         @updatedAt @map("updated_at")
-  deletedAt         DateTime?        @map("deleted_at")
+
+  senderUserId String? @map("sender_user_id") @db.Uuid
+  rawPayload   Json?   @map("raw_payload")
+
+  occurredAt DateTime  @default(now()) @map("occurred_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
 
   workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   whatsappAccount WhatsAppAccount @relation(fields: [whatsappAccountId], references: [id], onDelete: Cascade)
@@ -719,8 +819,7 @@ model Message {
   contact         Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
   senderUser      User?           @relation("MessageSender", fields: [senderUserId], references: [id], onDelete: SetNull)
 
-  @@unique([whatsappAccountId, providerMessageId]) 
-  
+  @@unique([whatsappAccountId, providerMessageId])
   @@index([workspaceId, conversationId, occurredAt])
   @@index([workspaceId, status])
   @@map("messages")

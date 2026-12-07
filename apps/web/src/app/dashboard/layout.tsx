@@ -6,6 +6,7 @@ import {
   Building,
   ChevronDown,
   Home,
+  ListTodo,
   LogOut,
   MessageSquare,
   Plug,
@@ -35,6 +36,7 @@ export default function DashboardLayout({
     { href: "/dashboard/pipeline", label: "Funil", icon: BarChart2 },
     { href: "/dashboard/inbox", label: "Conversas", icon: MessageSquare },
     { href: "/dashboard/contacts", label: "Contatos", icon: Users },
+    { href: "/dashboard/tasks", label: "Tarefas", icon: ListTodo },
     { href: "/dashboard/leads/new", label: "Novo Lead", icon: Plus },
     { href: "/dashboard/settings", label: "Configurações", mobileLabel: "Ajustes", icon: Settings },
   ];

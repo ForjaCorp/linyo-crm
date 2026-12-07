@@ -1306,6 +1306,8 @@ cancelled
 - Tarefa pode estar ligada a contato, deal ou conversa.
 - Tarefa vencida pode ser calculada por `due_at < now()` e `status = pending`.
 - Conclusão de tarefa gera timeline.
+- `status` usa `pending`, `completed` ou `cancelled`; atraso é calculado quando `due_at` já passou e o status continua `pending`.
+- Responsável, contato, oportunidade e conversa devem pertencer ao mesmo workspace da tarefa.
 
 ---
 

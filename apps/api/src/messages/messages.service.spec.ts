@@ -31,6 +31,9 @@ vi.mock("@linyo/database", () => ({
     conversation: {
       findFirst: vi.fn(),
     },
+    timelineEvent: {
+      create: vi.fn(),
+    },
   },
 }));
 
@@ -73,6 +76,17 @@ describe("MessagesService", () => {
         throw new Error("Expected created message");
       }
       expect(result.message.id).toBe("msg-db-1");
+      expect(vi.mocked(prisma.timelineEvent.create)).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          workspaceId: "ws-1",
+          contactId: "cont-1",
+          conversationId: "conv-1",
+          eventType: "message.received",
+          title: "Mensagem recebida",
+          description: "Hello",
+          metadata: { messageId: "msg-db-1" },
+        }),
+      });
     });
 
     it("should persist custom direction and status when provided", async () => {
@@ -98,6 +112,13 @@ describe("MessagesService", () => {
           }),
         }),
       );
+      expect(vi.mocked(prisma.timelineEvent.create)).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          eventType: "message.sent",
+          title: "Mensagem enviada",
+          actorType: "user",
+        }),
+      });
     });
 
     it("should return created: false when P2002 on providerMessageId (idempotency)", async () => {
@@ -206,6 +227,9 @@ describe("MessagesService", () => {
       vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
         id: "msg-1",
         workspaceId: "ws-1",
+        contactId: "cont-1",
+        conversationId: "conv-1",
+        content: "Olá!",
         providerMessageId: null,
         rawPayload: null,
       } as unknown as Message);
@@ -229,6 +253,15 @@ describe("MessagesService", () => {
         }),
       );
       expect(result.status).toBe("SENT");
+      expect(vi.mocked(prisma.timelineEvent.create)).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          workspaceId: "ws-1",
+          contactId: "cont-1",
+          conversationId: "conv-1",
+          eventType: "message.sent",
+          actorType: "system",
+        }),
+      });
     });
   });
 
@@ -239,6 +272,9 @@ describe("MessagesService", () => {
       vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
         id: "msg-1",
         workspaceId: "ws-1",
+        contactId: "cont-1",
+        conversationId: "conv-1",
+        content: "Olá!",
         rawPayload: null,
       } as unknown as Message);
       vi.mocked(prisma.message.update).mockResolvedValueOnce({
@@ -258,6 +294,16 @@ describe("MessagesService", () => {
         }),
       );
       expect(result.status).toBe("FAILED");
+      expect(vi.mocked(prisma.timelineEvent.create)).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          workspaceId: "ws-1",
+          contactId: "cont-1",
+          conversationId: "conv-1",
+          eventType: "message.failed",
+          title: "Falha no envio da mensagem",
+          description: "Falha no envio",
+        }),
+      });
     });
   });
 

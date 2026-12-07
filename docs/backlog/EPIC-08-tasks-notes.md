@@ -1,6 +1,6 @@
 # EPIC-08 — Tarefas, Notas e Timeline
 
-Status: `planned`  
+Status: `in_progress`
 Prioridade: `medium`  
 Fase: MVP  
 Depende de: `EPIC-02 — Contatos, Leads e Oportunidades`
@@ -116,3 +116,7 @@ Antes de iniciar este épico, detalhar tarefas como:
 - query otimizada de timeline com paginação;
 - componentes da interface de timeline, nota e tarefa;
 - lista de tarefas consolidada para o vendedor.
+
+## 11. Implementação atual
+
+API, notas de texto, tarefas, atribuição a membros, vencimento, conclusão e timeline paginada com filtros estão implementados. A interface está disponível no detalhe do contato e na lista de tarefas do painel. A epic permanece `in_progress` porque anexos em notas dependem do storage de arquivos, ainda não configurado; sincronização de calendário, recorrência e notificações externas seguem fora do escopo.

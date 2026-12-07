@@ -1235,6 +1235,8 @@ gerar timeline
 
 A importação por planilha serve para alimentar o CRM, não para disparar mensagens em massa.
 
+No MVP, o upload aceita CSV e XLSX de até 10 MiB e 50 mil linhas. O arquivo é temporário no R2 e removido após o processamento. A prévia informa linhas válidas, contatos novos e existentes, duplicidades e erros. O relatório CSV de erros neutraliza valores que poderiam ser interpretados como fórmulas por planilhas.
+
 ### 20.1 Modelo base
 
 Colunas recomendadas:

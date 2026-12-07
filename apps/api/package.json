@@ -20,6 +20,7 @@
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.1.28",
     "@linyo/database": "workspace:*",
+    "@linyo/shared": "workspace:*",
     "@linyo/whatsapp-provider": "workspace:*",
     "bullmq": "^5.57.0",
     "dotenv": "^17.4.2",
@@ -33,7 +34,6 @@
   },
   "devDependencies": {
     "@linyo/config": "workspace:*",
-    "@linyo/shared": "workspace:*",
     "@nestjs/cli": "^11.0.24",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.1.28",

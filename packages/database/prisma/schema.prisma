@@ -102,6 +102,21 @@ enum IncomingWebhookEventStatus {
   DUPLICATE
 }
 
+enum ImportJobStatus {
+  UPLOADED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ImportJobRowStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  ERROR
+  DUPLICATE
+}
+
 model User {
   id             String            @id @default(uuid()) @db.Uuid
   supabaseUserId String            @unique @map("supabase_user_id")
@@ -123,6 +138,8 @@ model User {
   sentMessages          Message[]       @relation("MessageSender")
   createdIncomingWebhooks IncomingWebhook[] @relation("IncomingWebhookCreator")
   updatedIncomingWebhooks IncomingWebhook[] @relation("IncomingWebhookUpdater")
+  uploadedImportJobs ImportJob[] @relation("ImportUploadedBy")
+  createdNotes Note[] @relation("NoteCreatedBy")
 
   @@map("users")
 }
@@ -152,6 +169,8 @@ model Workspace {
   messages         Message[]
   incomingWebhooks IncomingWebhook[]
   incomingWebhookEvents IncomingWebhookEvent[]
+  importJobs ImportJob[]
+  tags Tag[]
 
   @@map("workspaces")
 }
@@ -209,8 +228,11 @@ model Contact {
   conversations          Conversation[]
   messages               Message[]
   incomingWebhookEvents  IncomingWebhookEvent[]
+  tags ContactTag[]
+  notes Note[]
 
   @@index([workspaceId, phoneE164])
+  @@unique([workspaceId, id])
   @@index([workspaceId, email])
   @@index([workspaceId, ownerId])
   @@index([workspaceId, lastInteractionAt])
@@ -342,6 +364,103 @@ model IncomingWebhookEvent {
   @@index([workspaceId, status, receivedAt])
   @@index([workspaceId, externalEventId])
   @@map("incoming_webhook_events")
+}
+
+model ImportJob {
+  id                String         @id @default(uuid()) @db.Uuid
+  workspaceId       String         @map("workspace_id") @db.Uuid
+  uploadedByUserId  String         @map("uploaded_by_user_id") @db.Uuid
+  fileKey           String         @map("file_key")
+  fileName          String         @map("file_name")
+  status            ImportJobStatus @default(UPLOADED)
+  totalRows         Int            @map("total_rows")
+  processedRows     Int            @default(0) @map("processed_rows")
+  successCount      Int            @default(0) @map("success_count")
+  errorCount        Int            @default(0) @map("error_count")
+  duplicateCount    Int            @default(0) @map("duplicate_count")
+  columnMapping     Json           @map("column_mapping")
+  createDeals       Boolean        @default(false) @map("create_deals")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  startedAt         DateTime?      @map("started_at")
+  finishedAt        DateTime?      @map("finished_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  uploadedBy User @relation("ImportUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  rows ImportJobRow[]
+
+  @@index([workspaceId, status, createdAt])
+  @@unique([workspaceId, id])
+  @@map("import_jobs")
+}
+
+model ImportJobRow {
+  id            String            @id @default(uuid()) @db.Uuid
+  workspaceId   String            @map("workspace_id") @db.Uuid
+  importJobId   String            @map("import_job_id") @db.Uuid
+  rowNumber     Int               @map("row_number")
+  status        ImportJobRowStatus @default(PENDING)
+  rawData       Json              @map("raw_data")
+  mappedData    Json?             @map("mapped_data")
+  contactId     String?           @map("contact_id") @db.Uuid
+  leadEventId   String?           @map("lead_event_id") @db.Uuid
+  dealId        String?           @map("deal_id") @db.Uuid
+  errorMessage  String?           @map("error_message")
+  processedAt   DateTime?         @map("processed_at")
+
+  importJob ImportJob @relation(fields: [workspaceId, importJobId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, importJobId, rowNumber])
+  @@index([workspaceId, importJobId, status])
+  @@map("import_job_rows")
+}
+
+model Tag {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  name        String
+  color       String   @default("#64748B")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contacts ContactTag[]
+
+  @@index([workspaceId, name])
+  @@unique([workspaceId, id])
+  @@map("tags")
+}
+
+model ContactTag {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  contactId   String   @map("contact_id") @db.Uuid
+  tagId       String   @map("tag_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  contact Contact @relation(fields: [workspaceId, contactId], references: [workspaceId, id], onDelete: Cascade)
+  tag Tag @relation(fields: [workspaceId, tagId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([contactId, tagId])
+  @@index([workspaceId, contactId])
+  @@map("contact_tags")
+}
+
+model Note {
+  id              String   @id @default(uuid()) @db.Uuid
+  workspaceId     String   @map("workspace_id") @db.Uuid
+  contactId       String   @map("contact_id") @db.Uuid
+  createdByUserId String   @map("created_by_user_id") @db.Uuid
+  content         String   @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  contact Contact @relation(fields: [workspaceId, contactId], references: [workspaceId, id], onDelete: Cascade)
+  createdBy User @relation("NoteCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId, contactId, createdAt])
+  @@map("notes")
 }
 
 model Deal {

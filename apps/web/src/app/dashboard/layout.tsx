@@ -39,6 +39,10 @@ export default function DashboardLayout({
     { href: "/dashboard/settings", label: "Configurações", mobileLabel: "Ajustes", icon: Settings },
   ];
 
+  if (activeWorkspace?.role === "ADMIN") {
+    navigationItems.push({ href: "/dashboard/imports", label: "Importar planilhas", icon: Users });
+  }
+
   if (activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER") {
     navigationItems.push({ href: "/dashboard/integrations", label: "Integrações", icon: Plug });
   }

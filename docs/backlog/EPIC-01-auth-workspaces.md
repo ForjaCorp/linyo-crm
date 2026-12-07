@@ -150,6 +150,8 @@ Este épico estará concluído quando:
 - usuário pode selecionar workspace ativo;
 - backend bloqueia acesso a workspace onde usuário não é membro;
 - roles `admin`, `manager`, `seller` existem;
+- administrador pode convidar membros por link de uso único com validade de 7 dias, listar, remover e alterar papéis;
+- convite exige e-mail autenticado correspondente e o último administrador não pode ser removido ou rebaixado;
 - guards de workspace/role estão implementados;
 - frontend protege rotas autenticadas;
 - testes básicos de autorização existem;

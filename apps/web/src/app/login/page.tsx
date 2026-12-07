@@ -18,7 +18,12 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      router.replace("/select-workspace");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.replace(
+        next && new URL(next, location.origin).origin === location.origin
+          ? next
+          : "/select-workspace",
+      );
     }
   }, [user, isLoading, router]);
 
@@ -53,7 +58,12 @@ export default function LoginPage() {
           password,
         });
         if (signInError) throw signInError;
-        router.push("/select-workspace");
+        const next = new URLSearchParams(window.location.search).get("next");
+        router.push(
+          next && new URL(next, location.origin).origin === location.origin
+            ? next
+            : "/select-workspace",
+        );
       }
     } catch (err) {
       setError(getAuthErrorMessage(err, isSignUp));

@@ -317,6 +317,33 @@ disabled
 unique(workspace_id, user_id)
 ```
 
+## 4.4 `workspace_invites`
+
+Convites de entrada em um workspace, vinculados ao e-mail e ao papel concedido.
+
+### Campos
+
+```txt
+id
+workspace_id
+email
+role
+token_hash
+expires_at
+accepted_at
+revoked_at
+created_by_id
+created_at
+```
+
+### Regras
+
+- O token bruto aparece apenas na criação do link; o banco guarda somente seu hash.
+- O convite expira em 7 dias e só pode ser aceito uma vez.
+- O usuário autenticado precisa ter o mesmo e-mail do convite.
+- Workspace e criador são registrados para restringir e auditar a concessão.
+- Convites são invalidados quando um novo convite é emitido para o mesmo e-mail no workspace.
+
 ---
 
 # 5. Contatos e origem

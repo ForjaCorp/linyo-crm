@@ -2,6 +2,7 @@
   "name": "linyo-crm",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "description": "Linyo CRM for teams that sell through WhatsApp",
   "scripts": {
     "dev": "turbo dev",

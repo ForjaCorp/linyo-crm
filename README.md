@@ -1,289 +1,86 @@
-# Linyo CRM
+# Linyo: open-source, multi-tenant WhatsApp CRM for small sales teams
 
-**Linyo** é um CRM simples para equipes que vendem pelo WhatsApp.
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+![Next.js](https://img.shields.io/badge/Next.js-black.svg)
+![NestJS](https://img.shields.io/badge/NestJS-e0234e.svg)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169e1.svg)
 
-O objetivo do produto é centralizar conversas, organizar leads em um funil comercial e permitir integrações simples via webhooks, sem a complexidade e o custo de CRMs tradicionais.
+**Linyo is a free, open-source (AGPL-3.0), self-hostable CRM for businesses that sell through WhatsApp.**
+It puts a shared WhatsApp inbox, contacts and a sales pipeline in one place, and one installation serves
+several companies, each in its own workspace. English · [Português (Brasil)](README.pt-BR.md)
 
-> Status: MVP em desenvolvimento ativo de funcionalidades.
+> **Status:** MVP under active development (`v0.x`). The product interface is in Brazilian Portuguese.
 
----
+## At a glance
 
-## Visão do produto
+| | |
+|---|---|
+| **What it is** | A web CRM with a shared WhatsApp inbox and a sales pipeline |
+| **Who it is for** | Small teams and agencies that close sales in WhatsApp conversations |
+| **Cost / license** | Free to self-host, [AGPL-3.0](LICENSE) |
+| **WhatsApp connection** | QR code, through [Evolution API](https://github.com/EvolutionAPI/evolution-api). Not the official WhatsApp Business API |
+| **Multi-tenancy** | Workspaces with Admin, Manager and Seller roles |
+| **Stack** | Next.js, NestJS, BullMQ, PostgreSQL, Prisma, Redis, Supabase Auth; pnpm + Turborepo |
 
-O Linyo nasce para negócios que vendem principalmente pelo WhatsApp e precisam de mais organização sem adotar uma ferramenta pesada.
+## What can Linyo do?
 
-O MVP é focado em:
+- **Shared WhatsApp inbox** for the whole team, with conversation owners.
+- **Contacts and deals**, with a history timeline for each lead.
+- **Sales pipeline** on a kanban board.
+- **Manual lead entry** and **incoming webhooks** to receive leads from forms, landing pages or automation tools.
 
-- WhatsApp via QR Code;
-- inbox de conversas;
-- contatos e oportunidades;
-- funil comercial;
-- histórico do lead;
-- responsáveis por atendimento;
-- criação manual de leads;
-- importação por planilha;
-- entrada de leads via webhook;
-- webhooks de saída;
-- tarefas, notas e tags;
-- dashboard básico.
+**Not available yet:** spreadsheet import, tasks, notes, tags, reports dashboard, outgoing webhooks and billing.
+Bulk messaging and advanced chatbots are out of scope. The backlog in [docs/backlog](docs/backlog/README.md)
+(Portuguese) has the current state.
 
-O produto **não** é, no MVP:
+## How do I self-host Linyo?
 
-- ferramenta de disparo em massa;
-- chatbot avançado;
-- CRM enterprise;
-- plataforma omnichannel;
-- integração oficial com WhatsApp API;
-- ferramenta completa de campanhas.
+You need Node.js 24.14+, pnpm, Docker and a [Supabase](https://supabase.com) project (used for authentication).
 
----
-
-## Stack utilizada
-
-- Monorepo: `pnpm` + `Turborepo`
-- Frontend: `Next.js`
-- Backend: `NestJS`
-- Worker: `NestJS`/Node + `BullMQ`
-- Banco: `Postgres`
-- ORM: `Prisma`
-- Auth: `Supabase Auth`
-- Fila: `Redis` + `BullMQ`
-- Realtime atual: polling; `WebSocket` planejado com fallback por polling
-- WhatsApp QR: `Evolution API`
-- Storage: `Cloudflare R2`
-- Docs públicas: `Nextra`
-- Deploy beta: `VPS` + `Coolify` (três apps Dockerfile); Docker Compose fica
-  disponível para desenvolvimento local e como topologia alternativa
-- Qualidade: `Biome`, `Vitest`, `Playwright` e Playwright MCP para UI
-- CI/CD: `GitHub Actions`
-- Releases: `Conventional Commits` + `Release Please`
-
----
-
-## Estrutura do projeto
-
-```txt
-linyo-crm/
-  apps/
-    api/
-    web/
-    worker/
-    docs/
-
-  packages/
-    config/
-    database/
-    shared/
-    ui/
-    whatsapp-provider/
-
-  infra/
-    docker/
-    nginx/
-    scripts/
-
-  docs/
-    product/
-    engineering/
-    backlog/
-
-  .agents/
-    rules/
-    skills/
-    workflows/
+```bash
+git clone https://github.com/ForjaCorp/linyo-crm.git
+cd linyo-crm
+pnpm install
+cp .env.example .env
+docker compose -f infra/docker/docker-compose.local.yml up -d
+pnpm --filter @linyo/database prisma:migrate
+pnpm build
+pnpm dev
 ```
 
----
+Before `pnpm dev`, fill in the Supabase values in `.env`. The web app runs on `http://localhost:3000` and the API on
+`http://localhost:4000`. For production, [docker-compose.coolify.yml](docker-compose.coolify.yml) describes the full
+stack, and the [deployment runbook](docs/engineering/07-production-deployment-runbook.md) documents the Coolify setup.
 
-## Documentação interna
+## Development
 
-A documentação do projeto fica em:
-
-```txt
-docs/
+```bash
+pnpm check       # lint and format (Biome)
+pnpm typecheck
+pnpm test        # Vitest
+pnpm test:e2e    # Playwright, with local fake services
 ```
 
-Comece por:
+Start with [docs/INDEX.md](docs/INDEX.md); AI coding agents read [AGENTS.md](AGENTS.md).
 
-```txt
-docs/INDEX.md
-docs/backlog/EPIC-00-foundation.md
-```
+## FAQ
 
-Para provisionar ou operar a produção, siga o
-[runbook de deploy no Coolify](docs/engineering/07-production-deployment-runbook.md).
-Ele descreve o ambiente real, os serviços, variáveis, deploy automático e
-validação de ponta a ponta.
+**Is there an open-source CRM for WhatsApp?** Yes. Linyo is one, under AGPL-3.0, and you can run it on your own server.
 
-O backlog está em:
+**Does Linyo use the official WhatsApp API?** No. It connects by QR code through Evolution API. Unofficial
+connections can be restricted or banned by WhatsApp, so avoid unsolicited or bulk messages.
 
-```txt
-docs/backlog/
-```
+**Can I sell hosted Linyo to my own clients?** Yes. AGPL-3.0 allows commercial use. If you modify Linyo and offer it
+over a network, you must make your modified source available to its users.
 
----
+**Can I use the Linyo or Forja Corp. brand?** No. See below.
 
-## Agentes de IA
+## License and trademarks
 
-Este projeto é pensado para ser desenvolvido com auxílio de agentes de IA,
-independentemente do LLM, CLI ou IDE. Codex e Antigravity são apenas exemplos.
+The code is licensed under [AGPL-3.0](LICENSE). The license does **not** cover the "Linyo" and "Forja Corp." names
+and logos, or the brand artwork in `apps/web/public/forja-assets/` (the fonts there keep their own licenses).
+Replace them if you distribute or host your own version.
 
-Antes de qualquer alteração, agentes devem ler:
-
-```txt
-AGENTS.md
-docs/INDEX.md
-docs/backlog/EPIC-00-foundation.md
-```
-
-As regras específicas ficam em:
-
-```txt
-.agents/
-```
-
----
-
-## Ambientes
-
-O projeto separa ambientes desde o início:
-
-```txt
-local
-dev
-staging
-production
-```
-
-Regras importantes:
-
-* MCPs podem acessar apenas ambiente local/dev.
-* MCPs não devem acessar produção.
-* Secrets reais não devem ser commitados.
-* Banco local deve rodar via Docker.
-* Produção beta roda em VPS com Coolify; o Compose local é isolado e não
-  representa a topologia de produção.
-
----
-
-## Versionamento
-
-O Linyo usa:
-
-```txt
-SemVer
-Conventional Commits
-Release Please
-```
-
-Durante o MVP, o produto ficará em versões `v0.x.x`.
-
-A primeira versão comercial estável será `v1.0.0`.
-
----
-
-## Como rodar localmente
-
-Certifique-se de ter o Node.js v24+, o `pnpm` e o Docker instalados.
-
-1. **Instalar dependências**:
-   ```bash
-   pnpm install
-   ```
-
-2. **Configurar variáveis de ambiente**:
-   Crie o arquivo `.env` na raiz baseado no exemplo:
-   ```bash
-   cp .env.example .env
-   ```
-   *(Ajuste chaves específicas de serviços externos como Supabase e R2 caso necessário, embora os valores padrão funcionem com a infraestrutura local em Docker).*
-
-3. **Subir os serviços locais (Postgres, Redis e Evolution API)**:
-   ```bash
-   docker compose -f infra/docker/docker-compose.local.yml up -d
-   ```
-
-4. **Rodar as migrações do banco de dados (Prisma)**:
-   ```bash
-   pnpm --filter @linyo/database prisma:migrate
-   ```
-
-5. **Compilar os pacotes internos**:
-   ```bash
-   pnpm build
-   ```
-   Este passo garante que pacotes compartilhados (como `@linyo/whatsapp-provider` e `@linyo/database`) usados pela API, worker e web estejam compilados antes do modo desenvolvimento.
-
-6. **Executar em desenvolvimento local**:
-   ```bash
-   pnpm dev
-   ```
-
-7. **Rodar checagens de formatação e lint (Biome)**:
-   ```bash
-   pnpm check
-   ```
-
-8. **Corrigir automaticamente formatação e lint (Biome)**:
-   ```bash
-   pnpm check:fix
-   ```
-
-9. **Validar tipos do TypeScript**:
-   ```bash
-   pnpm typecheck
-   ```
-
-10. **Executar os testes**:
-   ```bash
-   pnpm test
-   ```
-
-11. **Executar a suíte de integração do banco**:
-    ```bash
-    pnpm --filter @linyo/database test:integration
-    ```
-    Ela usa o Postgres local e valida regras que exigem o banco, como a
-    unicidade de telefones ativos dentro do workspace.
-
-12. **Executar os testes E2E do CRM e do portal de documentação**:
-    ```bash
-    pnpm exec playwright install chromium # apenas na primeira execução
-    pnpm test:e2e
-    ```
-    A suíte usa serviços falsos locais para autenticação, API e WhatsApp; ela não acessa dados ou serviços reais.
-
-13. **Gerar o relatório de cobertura dos testes Vitest**:
-    ```bash
-    pnpm test:coverage
-    ```
-
-
----
-
-## Status atual do MVP
-
-* [x] Repositório criado e estruturado
-* [x] Backlog inicial e planejamento de epics estruturado
-* [x] Documentação conceitual base criada
-* [x] Estrutura de configuração de agentes `.agents` criada
-* [x] Monorepo inicializado (`pnpm` + `Turborepo`)
-* [x] Aplicações base e pacotes criados (`api`, `web`, `worker`, `docs`)
-* [x] Ambiente de desenvolvimento e serviços Docker locais configurados
-* [x] Pipeline de CI configurado via GitHub Actions
-* [x] Auth, workspaces e permissões
-* [x] Contatos, leads, deals, timeline e funil
-* [x] WhatsApp QR, inbox compartilhado e worker de mensagens
-* [x] Incoming webhooks com processamento assíncrono
-* [ ] Importação de planilhas, tarefas, notas, tags e dashboard
-* [ ] Outgoing webhooks e WebSocket
-
-O status detalhado e canônico fica no cabeçalho de cada arquivo em
-[`docs/backlog/`](docs/backlog/README.md). Não use esta lista para decidir se
-uma tarefa específica já foi entregue.
-
----
-
-## Licença
-
-Projeto privado.
+Linyo uses [Evolution API](https://github.com/EvolutionAPI/evolution-api), which has
+[its own license terms](https://github.com/EvolutionAPI/evolution-api/blob/2.3.7/LICENSE).
+Linyo is not affiliated with WhatsApp or Meta.

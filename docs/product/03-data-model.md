@@ -908,7 +908,7 @@ blocked
 ### Regras
 
 - Cliente vê apenas “WhatsApp via QR Code”.
-- Cliente não precisa saber que por baixo existe Evolution.
+- O uso da Evolution API é informado nas configurações e na documentação (exigência da licença dela).
 - No MVP, pode haver limite de um número por workspace.
 - Não salvar QR Code como dado permanente.
 - Salvar ID externo da instância no provedor.

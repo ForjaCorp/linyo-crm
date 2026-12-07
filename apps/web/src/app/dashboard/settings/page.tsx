@@ -319,6 +319,17 @@ export default function SettingsPage() {
             <div className="rounded-xl overflow-hidden border border-border-brand/40 bg-brand-purple-dark/20 p-2">
               <WhatsAppConnection />
             </div>
+            <p className="text-[11px] text-brand-purple-muted leading-relaxed">
+              A conexão com o WhatsApp utiliza a{" "}
+              <a href="https://github.com/EvolutionAPI/evolution-api" className="underline">
+                Evolution API
+              </a>
+              . O Linyo é software livre (AGPL-3.0):{" "}
+              <a href="https://github.com/ForjaCorp/linyo-crm" className="underline">
+                código-fonte
+              </a>
+              .
+            </p>
           </div>
         </div>
       </div>

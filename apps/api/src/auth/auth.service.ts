@@ -53,6 +53,10 @@ export class AuthService {
       }
     }
 
+    if (user.status !== "active") {
+      throw new UnauthorizedException("User is not active");
+    }
+
     return user;
   }
 }

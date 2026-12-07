@@ -209,12 +209,17 @@ Regras:
 * A autenticação será feita via Supabase Auth.
 * O backend do Linyo controla workspaces, papéis e permissões.
 * O mesmo usuário pode participar de múltiplos workspaces.
+* Apenas usuários locais com status `active` podem autenticar na API.
 * **Resiliência de Sessão (Auth Retry)**: Em caso de erros transitórios HTTP 401 de autenticação da API (por exemplo, token Supabase expirado no momento do request), a camada de rede do frontend (`apiFetch`) tenta renovar silenciosamente a sessão Supabase e repetir a chamada original uma única vez antes de redirecionar para login ou exibir falhas de segurança.
 
 
 ### 5.2 Membro de workspace
 
 A relação entre usuário e workspace define o papel daquele usuário naquele workspace.
+
+O backend só autoriza membros ativos em workspaces com status `active` ou
+`trialing`. Workspaces `suspended` e `cancelled`, assim como workspaces excluídos,
+não permitem acesso aos dados do CRM.
 
 Papéis do MVP:
 

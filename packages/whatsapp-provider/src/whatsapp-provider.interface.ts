@@ -25,11 +25,22 @@ export interface SendTextMessageParams {
   text: string;
 }
 
+export interface WhatsAppRecentMessage {
+  key?: Record<string, unknown>;
+  message?: Record<string, unknown>;
+  messageTimestamp?: number | string;
+  messageType?: string;
+  pushName?: string;
+  [key: string]: unknown;
+}
+
 export interface WhatsAppProvider {
   getConnectionStatus(instanceId: string): Promise<WhatsAppConnectionStatus>;
   createOrConnectInstance(instanceName: string): Promise<WhatsAppInstanceConnection>;
   getQRCode(instanceId: string): Promise<WhatsAppQRCode>;
   disconnectInstance(instanceName: string): Promise<void>;
+  resetInstance(instanceName: string): Promise<WhatsAppInstanceConnection>;
+  getRecentMessages(instanceId: string, limit: number): Promise<WhatsAppRecentMessage[]>;
   sendTextMessage(params: SendTextMessageParams): Promise<WhatsAppMessageResult>;
 }
 

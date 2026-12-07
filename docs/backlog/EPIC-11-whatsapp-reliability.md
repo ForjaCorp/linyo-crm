@@ -1,6 +1,6 @@
 # EPIC-11 — Confiabilidade WhatsApp
 
-Status: `planned`
+Status: `done`
 Prioridade: `high`
 Fase: Pós-MVP
 Depende de: `EPIC-04 — Integração WhatsApp (Evolution API)` e `EPIC-06 — Integrações e Webhooks`
@@ -63,9 +63,9 @@ Aumentar a resiliência operacional do canal WhatsApp depois do MVP validado, co
 
 | ID | Tarefa | Status | Observação / Justificativa |
 |---|---|---|---|
-| **11.1** | Backfill de mensagens durante downtime | `planned` | Recuperar mensagens recentes sem duplicar e sem alterar unread indevidamente. |
-| **11.2** | Reset/recreate explícito de instância | `planned` | Separar logout de reset limpo para troca de número. |
-| **11.3** | Reconciliação/monitoramento de status Evolution | `planned` | Detectar divergências sem rebaixar status funcionalmente válido. |
+| **11.1** | Backfill de mensagens durante downtime | `done` | Ação autenticada e escopada ao workspace; consulta até 100 mensagens das últimas 24h e reutiliza o fluxo idempotente de webhook. |
+| **11.2** | Reset/recreate explícito de instância | `done` | Endpoint e ação na interface apagam e recriam a sessão, mantendo o registro da conta; logout segue separado. |
+| **11.3** | Reconciliação/monitoramento de status Evolution | `done` | Worker consulta todas as contas, com leitura e atualização escopadas por workspace, registra contagens e preserva estados válidos diante de relatos transitórios. |
 
 ---
 

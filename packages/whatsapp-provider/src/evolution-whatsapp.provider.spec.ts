@@ -244,6 +244,41 @@ describe("EvolutionWhatsAppProvider", () => {
     });
   });
 
+  describe("reliability operations", () => {
+    it("deletes and recreates the existing Evolution instance when resetting", async () => {
+      vi.mocked(global.fetch)
+        .mockResolvedValueOnce({ ok: true, status: 204, text: async () => "" } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ instance: { instanceName: "test-instance", status: "connecting" } }),
+        } as Response)
+        .mockResolvedValueOnce({ ok: true, status: 204, text: async () => "" } as Response);
+      await expect(provider.resetInstance("test-instance")).resolves.toMatchObject({
+        instanceId: "test-instance",
+        status: "CONNECTING",
+      });
+      expect(global.fetch).toHaveBeenNthCalledWith(
+        1,
+        "http://localhost:8080/instance/delete/test-instance",
+        expect.objectContaining({ method: "DELETE" }),
+      );
+    });
+
+    it("extracts recent message records from Evolution response", async () => {
+      vi.mocked(global.fetch).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ messages: { records: [{ key: { id: "m1" } }] } }),
+      } as Response);
+      await expect(provider.getRecentMessages("test-instance", 100)).resolves.toEqual([
+        { key: { id: "m1" } },
+      ]);
+      expect(global.fetch).toHaveBeenCalledWith(
+        "http://localhost:8080/chat/findMessages/test-instance",
+        expect.objectContaining({ method: "POST" }),
+      );
+    });
+  });
+
   describe("sendTextMessage", () => {
     it("should send text and return messageId and rawPayload", async () => {
       vi.mocked(global.fetch).mockResolvedValueOnce({

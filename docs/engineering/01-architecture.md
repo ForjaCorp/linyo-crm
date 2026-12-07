@@ -1463,3 +1463,9 @@ connect local MCPs to production
 expose Evolution publicly without protection
 start product features before foundation is usable
 ```
+
+## 14. WhatsApp recovery and status reconciliation
+
+The API exposes workspace-scoped manual recovery and instance reset actions. Recovery asks the provider for at most 100 recent messages, applies a 24-hour cutoff, and reuses the inbound webhook handler to retain message idempotency and CRM side-effect rules. Provider history retrieval and instance deletion remain behind `WhatsAppProvider`.
+
+The worker periodically reconciles Evolution accounts with each query scoped to one workspace. It preserves `CONNECTED` during transient `CONNECTING`/`DISCONNECTED` reports and does not promote a persisted `DISCONNECTED` account from one provider `CONNECTED` report. Provider failures are logged without changing account state.

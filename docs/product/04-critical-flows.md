@@ -2029,3 +2029,10 @@ Falha ao iniciar uma conexão WhatsApp deve mostrar uma mensagem útil em PT-BR,
 6. Atraso é indicado visualmente quando o vencimento passou e a tarefa ainda está pendente; não há notificação externa.
 
 Toda leitura e alteração valida `workspace_id`. Um contato, oportunidade, conversa ou responsável de outro workspace é rejeitado. Anexos em notas aguardam a implantação do storage de arquivos prevista no EPIC-00.
+
+## Recuperação e troca de sessão WhatsApp
+
+1. Um administrador ou gerente pode solicitar a recuperação manual de mensagens recentes. O sistema consulta até 100 registros, descarta os anteriores a 24 horas e os processa pelo mesmo fluxo idempotente dos webhooks.
+2. Mensagens duplicadas não alteram conversa, histórico ou contador de não lidas. Mensagens `fromMe` são registradas como enviadas e não criam efeitos comerciais nem incrementam não lidas.
+3. Para trocar o número, o usuário usa a ação de recriar conexão. O provedor apaga e recria a sessão; o registro da conta e seu workspace permanecem.
+4. A rotina do worker compara o estado persistido ao estado do provedor e só corrige divergências estáveis. Falhas de consulta e estados transitórios não rebaixam uma conexão já funcional.

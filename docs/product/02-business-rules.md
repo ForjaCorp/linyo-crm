@@ -1775,3 +1775,11 @@ WhatsApp desconectado deve ser visível.
 Mensagem falha deve ser registrada.
 Complexidade técnica não deve aparecer para vendedor comum.
 ```
+
+## Confiabilidade da conexão WhatsApp
+
+- A recuperação manual consulta no máximo 100 mensagens, limitadas às últimas 24 horas.
+- Mensagens repetidas são ignoradas pelo identificador do provedor.
+- Mensagens `fromMe` recuperadas entram no histórico como enviadas e não aumentam `unread_count` nem acionam efeitos comerciais.
+- O reset remove a sessão do provedor e recria a instância mantendo a conta e o workspace no Linyo; desconectar continua sendo apenas logout.
+- A reconciliação preserva `CONNECTED` diante de relatos transitórios `CONNECTING` ou `DISCONNECTED`, e não promove `DISCONNECTED` apenas por uma resposta `CONNECTED` isolada.

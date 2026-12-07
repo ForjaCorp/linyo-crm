@@ -3,6 +3,7 @@ import { WHATSAPP_PROVIDER, type WhatsAppProvider } from "@linyo/whatsapp-provid
 import { NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { WebhooksService } from "./webhooks.service";
 import { WhatsappAccountsService } from "./whatsapp-accounts.service";
 
 vi.mock("@linyo/database", () => ({
@@ -20,6 +21,7 @@ describe("WhatsappAccountsService", () => {
   let service: WhatsappAccountsService;
   // biome-ignore lint/suspicious/noExplicitAny: mock
   let providerMock: any;
+  let webhooksMock: { handleInboundMessage: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -28,10 +30,17 @@ describe("WhatsappAccountsService", () => {
       getConnectionStatus: vi.fn(),
       getQRCode: vi.fn(),
       disconnectInstance: vi.fn(),
+      resetInstance: vi.fn(),
+      getRecentMessages: vi.fn(),
     };
+    webhooksMock = { handleInboundMessage: vi.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [WhatsappAccountsService, { provide: WHATSAPP_PROVIDER, useValue: providerMock }],
+      providers: [
+        WhatsappAccountsService,
+        { provide: WHATSAPP_PROVIDER, useValue: providerMock },
+        { provide: WebhooksService, useValue: webhooksMock },
+      ],
     }).compile();
 
     service = module.get<WhatsappAccountsService>(WhatsappAccountsService);
@@ -368,6 +377,87 @@ describe("WhatsappAccountsService", () => {
 
       await expect(service.disconnectAccount("ws-1", "acc-1")).rejects.toThrow("boom");
       expect(prisma.whatsAppAccount.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("resetAccount", () => {
+    it("does not reset an account outside the active workspace", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce(
+        null as unknown as WhatsAppAccount,
+      );
+      await expect(service.resetAccount("ws-1", "acc-other")).rejects.toThrow(NotFoundException);
+      expect(providerMock.resetInstance).not.toHaveBeenCalled();
+    });
+
+    it("recreates the provider session while retaining the account record", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+        id: "acc-1",
+        workspaceId: "ws-1",
+        evolutionInstanceId: "inst-1",
+      } as unknown as WhatsAppAccount);
+      providerMock.resetInstance.mockResolvedValueOnce({
+        instanceId: "inst-1",
+        status: "CONNECTING",
+      });
+      vi.mocked(prisma.whatsAppAccount.update).mockResolvedValueOnce({
+        id: "acc-1",
+        status: "CONNECTING",
+      } as unknown as WhatsAppAccount);
+      await service.resetAccount("ws-1", "acc-1");
+      expect(providerMock.resetInstance).toHaveBeenCalledWith("inst-1");
+      expect(prisma.whatsAppAccount.update).toHaveBeenCalledWith({
+        where: { id: "acc-1", workspaceId: "ws-1" },
+        data: { status: "CONNECTING" },
+      });
+    });
+  });
+
+  describe("backfillRecentMessages", () => {
+    it("scopes account lookup to workspace and routes recent data through webhook processing", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+        id: "acc-1",
+        workspaceId: "ws-1",
+        evolutionInstanceId: "inst-1",
+      } as unknown as WhatsAppAccount);
+      providerMock.getRecentMessages.mockResolvedValueOnce([]);
+      await expect(service.backfillRecentMessages("ws-1", "acc-1")).resolves.toMatchObject({
+        fetched: 0,
+        processed: 0,
+        windowHours: 24,
+      });
+      expect(prisma.whatsAppAccount.findFirst).toHaveBeenCalledWith({
+        where: { id: "acc-1", workspaceId: "ws-1" },
+      });
+      expect(providerMock.getRecentMessages).toHaveBeenCalledWith("inst-1", 100);
+    });
+
+    it("passes recent messages through the existing handler including fromMe history", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+        id: "acc-1",
+        workspaceId: "ws-1",
+        evolutionInstanceId: "inst-1",
+      } as unknown as WhatsAppAccount);
+      providerMock.getRecentMessages.mockResolvedValueOnce([
+        {
+          key: { id: "msg-1", remoteJid: "5511999999999@s.whatsapp.net", fromMe: true },
+          message: { conversation: "sent" },
+          messageTimestamp: Math.floor(Date.now() / 1000),
+        },
+      ]);
+      await service.backfillRecentMessages("ws-1", "acc-1");
+      expect(webhooksMock.handleInboundMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ providerMessageId: "msg-1", fromMe: true, content: "sent" }),
+      );
+    });
+
+    it("rejects an account from another workspace without querying provider history", async () => {
+      vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce(
+        null as unknown as WhatsAppAccount,
+      );
+      await expect(service.backfillRecentMessages("ws-1", "acc-other")).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(providerMock.getRecentMessages).not.toHaveBeenCalled();
     });
   });
 });

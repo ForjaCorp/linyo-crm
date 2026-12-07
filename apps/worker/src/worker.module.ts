@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import { ImportsProcessor } from "./imports.processor";
 import { IncomingWebhookEventsProcessorService } from "./incoming-webhook-events.processor";
 import { WhatsappOutboundProcessorService } from "./whatsapp-outbound.processor";
+import { WhatsappStatusReconciliationService } from "./whatsapp-status-reconciliation.service";
 import { WorkerService } from "./worker.service";
 
 @Module({
@@ -12,6 +13,7 @@ import { WorkerService } from "./worker.service";
     WhatsappOutboundProcessorService,
     IncomingWebhookEventsProcessorService,
     ImportsProcessor,
+    WhatsappStatusReconciliationService,
     {
       provide: WHATSAPP_PROVIDER,
       useClass: EvolutionWhatsAppProvider,

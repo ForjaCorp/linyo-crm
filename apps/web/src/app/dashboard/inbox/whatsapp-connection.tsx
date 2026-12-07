@@ -26,9 +26,12 @@ export function WhatsAppConnection() {
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const [isBackfilling, setIsBackfilling] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const qrRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightStatusRequestRef = useRef(false);
@@ -348,6 +351,50 @@ export function WhatsAppConnection() {
     await refreshAccountStatus({ manual: true });
   };
 
+  const handleReset = async () => {
+    if (
+      !account ||
+      !window.confirm("Isso vai apagar a sessão atual e gerar um novo QR Code. Deseja continuar?")
+    )
+      return;
+    setIsResetting(true);
+    setError(null);
+    try {
+      const res = await apiFetch(`/v1/whatsapp/accounts/${account.id}/reset`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Não foi possível recriar a conexão.");
+      setAccount(data);
+      accountStatusRef.current = data.status;
+      invalidateQrCode();
+      void fetchQRCode(data.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível recriar a conexão.");
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
+  const handleBackfill = async () => {
+    if (!account) return;
+    setIsBackfilling(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiFetch(`/v1/whatsapp/accounts/${account.id}/backfill`, {
+        method: "POST",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Não foi possível recuperar as mensagens.");
+      setNotice(
+        `Recuperação concluída: ${data.processed} mensagem(ns) processada(s) nas últimas 24 horas.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível recuperar as mensagens.");
+    } finally {
+      setIsBackfilling(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="p-6 text-center text-xs text-brand-white-muted font-medium font-sans flex items-center justify-center gap-2">
@@ -465,6 +512,8 @@ export function WhatsAppConnection() {
         </p>
       )}
 
+      {notice && <p className="mb-3 w-full text-center text-xs text-emerald-400">{notice}</p>}
+
       <div className="w-full space-y-2">
         <button
           type="button"
@@ -477,16 +526,34 @@ export function WhatsAppConnection() {
         </button>
 
         {isWhatsAppConnected(account.status) && (
-          <button
-            type="button"
-            onClick={() => void handleDisconnect()}
-            disabled={isDisconnecting}
-            className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-2 text-xs font-semibold text-red-400 shadow-sm hover:border-red-500/30 hover:bg-red-500/10 disabled:opacity-50 transition cursor-pointer group"
-          >
-            <WifiOff className="h-3.5 w-3.5 transition-transform group-hover:scale-105" />
-            <span>{isDisconnecting ? "Desconectando..." : "Desconectar"}</span>
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => void handleBackfill()}
+              disabled={isBackfilling}
+              className="w-full rounded-xl border border-border-brand bg-brand-purple/40 px-4 py-2 text-xs font-semibold text-brand-white disabled:opacity-50"
+            >
+              {isBackfilling ? "Recuperando mensagens..." : "Recuperar mensagens recentes"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDisconnect()}
+              disabled={isDisconnecting}
+              className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-2 text-xs font-semibold text-red-400 shadow-sm hover:border-red-500/30 hover:bg-red-500/10 disabled:opacity-50 transition cursor-pointer group"
+            >
+              <WifiOff className="h-3.5 w-3.5 transition-transform group-hover:scale-105" />
+              <span>{isDisconnecting ? "Desconectando..." : "Desconectar"}</span>
+            </button>
+          </>
         )}
+        <button
+          type="button"
+          onClick={() => void handleReset()}
+          disabled={isResetting}
+          className="w-full rounded-xl border border-red-500/20 px-4 py-2 text-xs font-semibold text-red-400 disabled:opacity-50"
+        >
+          {isResetting ? "Recriando conexão..." : "Trocar número / recriar conexão"}
+        </button>
       </div>
     </div>
   );

@@ -98,6 +98,19 @@ export class MessagesService {
         },
       });
 
+      await client.timelineEvent.create({
+        data: {
+          workspaceId: data.workspaceId,
+          contactId: data.contactId,
+          conversationId: data.conversationId,
+          actorType: data.direction === "OUTBOUND" ? "user" : "contact",
+          eventType: data.direction === "OUTBOUND" ? "message.sent" : "message.received",
+          title: data.direction === "OUTBOUND" ? "Mensagem enviada" : "Mensagem recebida",
+          description: data.content,
+          metadata: { messageId: message.id },
+        },
+      });
+
       return { created: true, message };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -184,10 +197,23 @@ export class MessagesService {
         : {}),
     };
 
-    return client.message.update({
+    const updated = await client.message.update({
       where: { id: message.id },
       data,
     });
+    await client.timelineEvent.create({
+      data: {
+        workspaceId,
+        contactId: message.contactId,
+        conversationId: message.conversationId,
+        actorType: "system",
+        eventType: "message.sent",
+        title: "Mensagem enviada",
+        description: message.content,
+        metadata: { messageId: message.id },
+      },
+    });
+    return updated;
   }
 
   /**
@@ -218,10 +244,23 @@ export class MessagesService {
         : {}),
     };
 
-    return client.message.update({
+    const updated = await client.message.update({
       where: { id: message.id },
       data,
     });
+    await client.timelineEvent.create({
+      data: {
+        workspaceId,
+        contactId: message.contactId,
+        conversationId: message.conversationId,
+        actorType: "system",
+        eventType: "message.failed",
+        title: "Falha no envio da mensagem",
+        description: failureReason,
+        metadata: { messageId: message.id },
+      },
+    });
+    return updated;
   }
 
   /**

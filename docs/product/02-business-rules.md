@@ -1620,29 +1620,30 @@ Timeline é parte central do valor do CRM.
 
 O dashboard do MVP deve ser simples.
 
-Indicadores:
+Indicadores comerciais no painel inicial:
 
 ```txt
 novos leads
-conversas abertas
-conversas sem responsável
 oportunidades abertas
-oportunidades por etapa
-vendas ganhas
-valor vendido
+oportunidades abertas por etapa
+vendas ganhas e valor ganho
+vendas perdidas e valor perdido
+taxa de conversão = vendas ganhas / (vendas ganhas + vendas perdidas)
 motivos de perda
-tempo desde última interação
 leads por origem
 ```
 
-Filtros:
+Os indicadores de leads, ganhos, perdas, conversão, valores, motivos de perda e
+origem usam o período selecionado. A distribuição por etapa representa o funil
+aberto no momento. Os valores somam o valor registrado nas oportunidades; um
+valor ausente conta como zero. Todos os resultados pertencem ao workspace ativo.
+
+Filtros de período disponíveis:
 
 ```txt
-período
-responsável
-origem
-etapa
-tag
+últimos 7 dias
+últimos 30 dias
+mês atual
 ```
 
 BI avançado fica fora do MVP.

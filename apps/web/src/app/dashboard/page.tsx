@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { DashboardReports } from "./dashboard-reports";
 
 export default function DashboardPage() {
   const { apiFetch, crmUser, user, activeWorkspace } = useAuth();
@@ -219,6 +220,8 @@ export default function DashboardPage() {
           </button>
         </div>
       </div>
+
+      <DashboardReports />
 
       {/* Quick Actions & Workspace Checklist Grid */}
       <div className="grid gap-6 md:grid-cols-5">

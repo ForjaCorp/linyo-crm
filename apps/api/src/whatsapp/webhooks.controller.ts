@@ -6,6 +6,7 @@ import {
   Logger,
   Post,
   Req,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import type { Request } from "express";
@@ -23,12 +24,14 @@ export class WebhooksController {
   async handleWebhook(@Req() req: Request, @Body() payload: unknown) {
     const secret = process.env.EVOLUTION_WEBHOOK_SECRET;
 
-    if (secret) {
-      const authHeader =
-        req.headers["x-webhook-secret"] || req.headers.authorization || req.headers.apikey;
-      if (authHeader !== secret && authHeader !== `Bearer ${secret}`) {
-        throw new UnauthorizedException("Invalid webhook secret");
-      }
+    if (!secret) {
+      throw new ServiceUnavailableException("Evolution webhook authentication is not configured");
+    }
+
+    const authHeader =
+      req.headers["x-webhook-secret"] || req.headers.authorization || req.headers.apikey;
+    if (authHeader !== secret && authHeader !== `Bearer ${secret}`) {
+      throw new UnauthorizedException("Invalid webhook secret");
     }
 
     const parsed = parseEvolutionPayload(payload);

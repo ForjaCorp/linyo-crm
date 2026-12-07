@@ -2005,3 +2005,16 @@ WhatsApp desconectado deve falhar envios claramente.
 Produto não promete recuperar mensagens durante desconexão.
 Falha ao iniciar uma conexão WhatsApp deve mostrar uma mensagem útil em PT-BR, sem expor erros internos do servidor ou do provedor.
 ```
+
+---
+
+# 16. Notas, tarefas e histórico do contato
+
+1. O vendedor abre o contato e consulta a timeline, que carrega os eventos mais recentes primeiro e permite filtrar por notas, tarefas, WhatsApp ou sistema.
+2. Para registrar uma nota, informa o texto; o backend valida o vínculo no workspace ativo, grava a nota e o evento `note.created` juntos.
+3. Para criar um acompanhamento, informa título e, opcionalmente, vencimento e responsável membro ativo do workspace; sem responsável escolhido, a tarefa fica com quem a criou.
+4. A lista de tarefas mostra as pendentes do vendedor responsável. Administradores e gerentes podem consultar todas as tarefas do workspace.
+5. Ao concluir ou alterar uma tarefa, o backend grava a mudança e um evento de timeline na mesma transação.
+6. Atraso é indicado visualmente quando o vencimento passou e a tarefa ainda está pendente; não há notificação externa.
+
+Toda leitura e alteração valida `workspace_id`. Um contato, oportunidade, conversa ou responsável de outro workspace é rejeitado. Anexos em notas aguardam a implantação do storage de arquivos prevista no EPIC-00.

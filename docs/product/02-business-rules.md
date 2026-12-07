@@ -1541,6 +1541,8 @@ Regras:
 * nota pode estar ligada a contato, oportunidade ou conversa;
 * nota deve entrar na timeline;
 * nota deve registrar autor e data.
+* notas podem ser editadas ou removidas pelo autor; administradores do workspace também podem fazer isso;
+* remoção é lógica e mantém os eventos já gravados na timeline.
 
 ---
 
@@ -1574,6 +1576,9 @@ Regras:
 * tarefa vencida pode ser calculada por data;
 * tarefa concluída deve gerar timeline;
 * tarefa pode ser criada manualmente;
+* tarefa pertence ao workspace e pode ser atribuída a um membro ativo desse workspace;
+* vendedores veem as tarefas atribuídas a si; administradores e gerentes veem as tarefas do workspace;
+* alterações e conclusão de tarefa geram eventos imutáveis na timeline;
 * automações criando tarefas ficam para evolução posterior, mas o modelo deve permitir.
 
 ---

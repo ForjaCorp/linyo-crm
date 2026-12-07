@@ -11,6 +11,7 @@ import { LeadsModule } from "./leads/leads.module";
 import { LostReasonsModule } from "./lost-reasons/lost-reasons.module";
 import { MessagesModule } from "./messages/messages.module";
 import { PipelinesModule } from "./pipelines/pipelines.module";
+import { TasksNotesModule } from "./tasks-notes/tasks-notes.module";
 import { TimelineModule } from "./timeline/timeline.module";
 import { WhatsappModule } from "./whatsapp/whatsapp.module";
 import { WorkspacesModule } from "./workspaces/workspaces.module";
@@ -22,6 +23,7 @@ import { WorkspacesModule } from "./workspaces/workspaces.module";
     ContactsModule,
     LeadEventsModule,
     TimelineModule,
+    TasksNotesModule,
     DealsModule,
     LeadsModule,
     PipelinesModule,

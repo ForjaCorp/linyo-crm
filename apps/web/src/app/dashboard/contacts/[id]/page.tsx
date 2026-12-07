@@ -1,5 +1,6 @@
 "use client";
 
+import { ContactActivity } from "@/components/ContactActivity";
 import { useAuth } from "@/context/auth-context";
 import { ArrowLeft, Calendar, Clock, Globe, Loader2, Mail, Phone, User } from "lucide-react";
 import Link from "next/link";
@@ -169,6 +170,7 @@ export default function ContactDetailPage() {
           </div>
         )}
       </div>
+      {contact && !error ? <ContactActivity contactId={contact.id} /> : null}
     </div>
   );
 }

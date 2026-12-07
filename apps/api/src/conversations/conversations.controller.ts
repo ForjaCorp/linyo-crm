@@ -11,6 +11,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -44,6 +45,42 @@ interface RequestWithMembership {
 @Roles(WorkspaceRole.ADMIN, WorkspaceRole.MANAGER, WorkspaceRole.SELLER)
 export class ConversationsController {
   constructor(private readonly conversationsService: ConversationsService) {}
+
+  @Get("quick-replies")
+  listQuickReplies(@ActiveWorkspace() workspace: Workspace) {
+    return this.conversationsService.listQuickReplies(workspace.id);
+  }
+
+  @Post("quick-replies")
+  @Roles(WorkspaceRole.ADMIN, WorkspaceRole.MANAGER)
+  createQuickReply(
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Body() body: { name?: string; content?: string },
+  ) {
+    if (
+      typeof body?.name !== "string" ||
+      typeof body?.content !== "string" ||
+      !body.name.trim() ||
+      !body.content.trim() ||
+      body.name.length > 100 ||
+      body.content.length > 4000
+    ) {
+      throw new BadRequestException("Informe um nome e um conteúdo de até 4.000 caracteres");
+    }
+    return this.conversationsService.createQuickReply({
+      workspaceId: workspace.id,
+      userId: user.id,
+      name: body.name,
+      content: body.content,
+    });
+  }
+
+  @Delete("quick-replies/:id")
+  @Roles(WorkspaceRole.ADMIN, WorkspaceRole.MANAGER)
+  deleteQuickReply(@Param("id") id: string, @ActiveWorkspace() workspace: Workspace) {
+    return this.conversationsService.deleteQuickReply(id, workspace.id);
+  }
 
   /**
    * GET /v1/conversations

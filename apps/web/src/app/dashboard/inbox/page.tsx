@@ -30,6 +30,19 @@ interface Contact {
   avatarUrl: string | null;
 }
 
+interface ContactTag {
+  id: string;
+  name: string;
+  color: string;
+  applied: boolean;
+}
+
+interface QuickReply {
+  id: string;
+  name: string;
+  content: string;
+}
+
 interface Assignee {
   id: string;
   name: string;
@@ -105,7 +118,7 @@ export default function InboxPage() {
 }
 
 function InboxContent() {
-  const { apiFetch, crmUser, isReady } = useAuth();
+  const { apiFetch, crmUser, activeWorkspace, isReady } = useAuth();
   const { settings, isLoaded } = useLocalSettings();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -156,6 +169,12 @@ function InboxContent() {
   const [newMessageText, setNewMessageText] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [sendingError, setSendingError] = useState<string | null>(null);
+  const [contactTags, setContactTags] = useState<ContactTag[]>([]);
+  const [quickReplies, setQuickReplies] = useState<QuickReply[]>([]);
+  const [newQuickReplyName, setNewQuickReplyName] = useState("");
+  const [newQuickReplyContent, setNewQuickReplyContent] = useState("");
+  const [isCreatingQuickReply, setIsCreatingQuickReply] = useState(false);
+  const [quickReplyError, setQuickReplyError] = useState<string | null>(null);
 
   const [isQualifying, setIsQualifying] = useState(false);
   const [qualifyMessage, setQualifyMessage] = useState<{
@@ -871,6 +890,72 @@ function InboxContent() {
 
   const activeConversation = conversations.find((c) => c.id === activeConversationId);
 
+  useEffect(() => {
+    if (!activeConversation) {
+      setContactTags([]);
+      return;
+    }
+    let current = true;
+    void apiFetch(`/v1/contacts/${activeConversation.contact.id}/tags`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((items) => {
+        if (current) setContactTags(items);
+      })
+      .catch(() => {
+        if (current) setContactTags([]);
+      });
+    return () => {
+      current = false;
+    };
+  }, [activeConversation?.contact.id, apiFetch, activeConversation]);
+
+  useEffect(() => {
+    void apiFetch("/v1/conversations/quick-replies")
+      .then((res) => (res.ok ? res.json() : []))
+      .then(setQuickReplies)
+      .catch(() => setQuickReplies([]));
+  }, [apiFetch]);
+
+  const toggleContactTag = async (tag: ContactTag) => {
+    if (!activeConversation) return;
+    const next = contactTags.map((item) =>
+      item.id === tag.id ? { ...item, applied: !item.applied } : item,
+    );
+    setContactTags(next);
+    try {
+      const res = await apiFetch(`/v1/contacts/${activeConversation.contact.id}/tags`, {
+        method: "PUT",
+        body: JSON.stringify({
+          tagIds: next.filter((item) => item.applied).map((item) => item.id),
+        }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      setContactTags(contactTags);
+    }
+  };
+
+  const createQuickReply = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsCreatingQuickReply(true);
+    setQuickReplyError(null);
+    try {
+      const res = await apiFetch("/v1/conversations/quick-replies", {
+        method: "POST",
+        body: JSON.stringify({ name: newQuickReplyName, content: newQuickReplyContent }),
+      });
+      if (!res.ok) throw new Error();
+      const created = await res.json();
+      setQuickReplies((items) => [...items, created].sort((a, b) => a.name.localeCompare(b.name)));
+      setNewQuickReplyName("");
+      setNewQuickReplyContent("");
+    } catch {
+      setQuickReplyError("Não foi possível salvar a resposta rápida.");
+    } finally {
+      setIsCreatingQuickReply(false);
+    }
+  };
+
   // Tab Filtering in Frontend
   const filteredConversations = conversations.filter((conv) => {
     if (activeTab === "open") {
@@ -1217,6 +1302,67 @@ function InboxContent() {
                     <span>{sendingError}</span>
                   </div>
                 )}
+                {quickReplies.length > 0 && (
+                  <select
+                    aria-label="Inserir resposta rápida"
+                    value=""
+                    onChange={(event) => {
+                      const reply = quickReplies.find((item) => item.id === event.target.value);
+                      if (reply)
+                        setNewMessageText((value) =>
+                          value ? `${value} ${reply.content}` : reply.content,
+                        );
+                    }}
+                    className="h-8 rounded-lg border border-border-brand/50 bg-brand-purple-dark px-2 text-xs text-brand-white"
+                  >
+                    <option value="">Inserir resposta rápida</option>
+                    {quickReplies.map((reply) => (
+                      <option key={reply.id} value={reply.id}>
+                        {reply.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {(activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER") && (
+                  <details className="text-xs text-brand-white-muted">
+                    <summary className="cursor-pointer">Criar resposta rápida</summary>
+                    <form
+                      onSubmit={(event) => void createQuickReply(event)}
+                      className="mt-2 flex flex-wrap gap-2"
+                    >
+                      <input
+                        aria-label="Nome da resposta rápida"
+                        value={newQuickReplyName}
+                        onChange={(event) => setNewQuickReplyName(event.target.value)}
+                        required
+                        maxLength={100}
+                        placeholder="Nome"
+                        className="h-8 rounded-lg border border-border-brand bg-brand-purple-dark px-2"
+                      />
+                      <input
+                        aria-label="Texto da resposta rápida"
+                        value={newQuickReplyContent}
+                        onChange={(event) => setNewQuickReplyContent(event.target.value)}
+                        required
+                        maxLength={4000}
+                        placeholder="Mensagem"
+                        className="h-8 min-w-48 flex-1 rounded-lg border border-border-brand bg-brand-purple-dark px-2"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isCreatingQuickReply}
+                        className="rounded-lg bg-brand-orange px-3 font-semibold text-white disabled:opacity-50"
+                      >
+                        Salvar
+                      </button>
+                    </form>
+                    {quickReplyError && (
+                      <p role="alert" className="mt-1 text-red-400">
+                        {quickReplyError}
+                      </p>
+                    )}
+                  </details>
+                )}
                 <div className="flex items-center gap-2">
                   <input
                     ref={composerInputRef}
@@ -1491,6 +1637,33 @@ function InboxContent() {
                   )}
                 </div>
               </div>
+
+              {activeConversation && contactTags.length > 0 && (
+                <div>
+                  <span className="block text-brand-purple-muted font-bold uppercase tracking-wider mb-2 text-[10px]">
+                    Tags
+                  </span>
+                  <div className="space-y-2">
+                    {contactTags.map((tag) => (
+                      <label
+                        key={tag.id}
+                        className="flex items-center gap-2 text-xs text-brand-white cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={tag.applied}
+                          onChange={() => void toggleContactTag(tag)}
+                        />
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: tag.color }}
+                        />
+                        {tag.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {activeConversation && (
                 <>

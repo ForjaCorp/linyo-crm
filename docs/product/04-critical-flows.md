@@ -1113,6 +1113,10 @@ Se conversa está sem responsável e vendedor responde:
 atribuir conversa ao vendedor automaticamente
 ```
 
+## 7.5 Respostas rápidas e tags no Inbox
+
+Respostas rápidas são listadas no workspace ativo e podem ser inseridas no campo de mensagem. Admins e managers podem criá-las ou removê-las pela API. Tags exibidas na ficha do contato são lidas e atualizadas apenas quando contato e tags pertencem ao workspace ativo.
+
 ---
 
 ## 7.4 Validações antes de enviar

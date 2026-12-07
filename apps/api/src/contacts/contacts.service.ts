@@ -98,6 +98,47 @@ export interface ContactDetailParams {
 export class ContactsService {
   private readonly logger = new Logger(ContactsService.name);
 
+  async listContactTags(workspaceId: string, contactId: string) {
+    const contact = await prisma.contact.findFirst({
+      where: { id: contactId, workspaceId, deletedAt: null },
+    });
+    if (!contact) throw new NotFoundException("Contato não encontrado");
+    return prisma.tag
+      .findMany({
+        where: { workspaceId, deletedAt: null },
+        include: { contacts: { where: { workspaceId, contactId } } },
+        orderBy: { name: "asc" },
+      })
+      .then((tags) =>
+        tags.map(({ contacts, ...tag }) => ({ ...tag, applied: contacts.length > 0 })),
+      );
+  }
+
+  async setContactTags(workspaceId: string, contactId: string, tagIds: string[]) {
+    const uniqueIds = [...new Set(tagIds)];
+    return prisma.$transaction(async (tx) => {
+      const contact = await tx.contact.findFirst({
+        where: { id: contactId, workspaceId, deletedAt: null },
+      });
+      if (!contact) throw new NotFoundException("Contato não encontrado");
+      const tags = await tx.tag.findMany({
+        where: { id: { in: uniqueIds }, workspaceId, deletedAt: null },
+        select: { id: true },
+      });
+      if (tags.length !== uniqueIds.length)
+        throw new NotFoundException("Uma ou mais tags não foram encontradas neste workspace");
+      await tx.contactTag.deleteMany({ where: { workspaceId, contactId } });
+      if (uniqueIds.length)
+        await tx.contactTag.createMany({
+          data: uniqueIds.map((tagId) => ({ workspaceId, contactId, tagId })),
+        });
+      return tx.tag.findMany({
+        where: { workspaceId, id: { in: uniqueIds } },
+        orderBy: { name: "asc" },
+      });
+    });
+  }
+
   async listContacts(params: ContactListParams): Promise<ContactListResult> {
     const page = this.normalizePage(params.page);
     const pageSize = this.normalizePageSize(params.pageSize);

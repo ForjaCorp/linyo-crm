@@ -61,6 +61,8 @@ vi.mock("@linyo/database", async (importOriginal) => {
         findMany: vi.fn(),
         updateMany: vi.fn(),
       },
+      tag: { findMany: vi.fn() },
+      contactTag: { deleteMany: vi.fn(), createMany: vi.fn() },
       $transaction: vi.fn(),
     },
   };
@@ -134,6 +136,26 @@ describe("ContactsService", () => {
     });
 
     expect(result.id).toBe("contact-uuid");
+  });
+
+  it("rejects contact tags from another workspace", async () => {
+    const tx = {
+      contact: { findFirst: vi.fn().mockResolvedValue({ id: "contact-a" }) },
+      tag: { findMany: vi.fn().mockResolvedValue([]) },
+      contactTag: { deleteMany: vi.fn(), createMany: vi.fn() },
+    };
+    vi.mocked(prisma.$transaction).mockImplementationOnce(
+      async (callback) => callback(tx as never) as never,
+    );
+
+    await expect(
+      service.setContactTags("workspace-a", "contact-a", ["tag-from-b"]),
+    ).rejects.toThrow("Uma ou mais tags não foram encontradas neste workspace");
+    expect(tx.tag.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ["tag-from-b"] }, workspaceId: "workspace-a", deletedAt: null },
+      select: { id: true },
+    });
+    expect(tx.contactTag.deleteMany).not.toHaveBeenCalled();
   });
 
   it("should safely update an existing contact without overwriting filled fields like name/email", async () => {

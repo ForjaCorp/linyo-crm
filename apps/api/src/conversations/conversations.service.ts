@@ -63,6 +63,37 @@ export class ConversationsService {
     @Inject(forwardRef(() => WhatsappOutboundQueueService))
     private readonly whatsappOutboundQueueService: WhatsappOutboundQueueService,
   ) {}
+
+  async listQuickReplies(workspaceId: string) {
+    return prisma.messageTemplate.findMany({
+      where: { workspaceId, isActive: true, deletedAt: null },
+      orderBy: { name: "asc" },
+    });
+  }
+
+  async createQuickReply(input: {
+    workspaceId: string;
+    userId: string;
+    name: string;
+    content: string;
+  }) {
+    return prisma.messageTemplate.create({
+      data: {
+        workspaceId: input.workspaceId,
+        createdByUserId: input.userId,
+        name: input.name.trim(),
+        content: input.content.trim(),
+      },
+    });
+  }
+
+  async deleteQuickReply(id: string, workspaceId: string) {
+    const result = await prisma.messageTemplate.updateMany({
+      where: { id, workspaceId, deletedAt: null },
+      data: { isActive: false, deletedAt: new Date() },
+    });
+    if (result.count === 0) throw new NotFoundException("Resposta rápida não encontrada");
+  }
   /**
    * Upserts a Conversation by (whatsappAccountId, contactId) using a safe find-or-create pattern.
    *

@@ -1185,6 +1185,7 @@ Regras:
 * respostas rápidas pertencem ao workspace;
 * podem ser criadas por admin ou manager;
 * vendedores podem usar respostas rápidas;
+* somente admin e manager podem criar ou remover respostas rápidas;
 * podem conter variáveis simples futuramente.
 
 Exemplo:

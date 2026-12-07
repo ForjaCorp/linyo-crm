@@ -58,6 +58,13 @@ const defaultApiHandler: ApiHandler = async (route) => {
     return json(route, { items: [] });
   }
 
+  if (
+    url.pathname.startsWith("/v1/conversations/quick-replies") ||
+    /\/v1\/contacts\/[^/]+\/tags$/.test(url.pathname)
+  ) {
+    return json(route, []);
+  }
+
   if (url.pathname === "/workspaces/members") {
     return json(route, { members: [], invites: [] });
   }

@@ -1563,6 +1563,7 @@ official_whatsapp_template
 - No MVP, são apenas respostas rápidas internas.
 - Não são templates oficiais da Meta.
 - Podem ter variáveis simples futuramente.
+- Respostas rápidas são isoladas por workspace e criadas por admin ou manager.
 
 ---
 

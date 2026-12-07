@@ -6,6 +6,7 @@ import {
   Get,
   Param,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -34,6 +35,23 @@ interface RequestWithMembership {
 @Roles(WorkspaceRole.ADMIN, WorkspaceRole.MANAGER, WorkspaceRole.SELLER)
 export class ContactsController {
   constructor(private readonly contactsService: ContactsService) {}
+
+  @Get(":id/tags")
+  listContactTags(@Param("id") contactId: string, @ActiveWorkspace() workspace: Workspace) {
+    return this.contactsService.listContactTags(workspace.id, contactId);
+  }
+
+  @Put(":id/tags")
+  async setContactTags(
+    @Param("id") contactId: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @Body() body: { tagIds?: unknown },
+  ) {
+    if (!Array.isArray(body?.tagIds) || body.tagIds.some((id) => typeof id !== "string")) {
+      throw new BadRequestException("tagIds deve ser uma lista de identificadores");
+    }
+    return this.contactsService.setContactTags(workspace.id, contactId, body.tagIds);
+  }
 
   @Get()
   async listContacts(

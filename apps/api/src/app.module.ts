@@ -4,6 +4,7 @@ import { AppService } from "./app.service";
 import { AuthModule } from "./auth/auth.module";
 import { ContactsModule } from "./contacts/contacts.module";
 import { ConversationsModule } from "./conversations/conversations.module";
+import { DashboardModule } from "./dashboard/dashboard.module";
 import { DealsModule } from "./deals/deals.module";
 import { IntegrationsModule } from "./integrations/integrations.module";
 import { LeadEventsModule } from "./lead-events/lead-events.module";
@@ -23,6 +24,7 @@ import { WorkspacesModule } from "./workspaces/workspaces.module";
     LeadEventsModule,
     TimelineModule,
     DealsModule,
+    DashboardModule,
     LeadsModule,
     PipelinesModule,
     LostReasonsModule,

@@ -2,19 +2,20 @@
   min-height: 100vh;
   color: var(--color-ink);
   background: var(--color-canvas);
-  overflow: hidden;
 }
 .header,
 .hero,
 .problem,
 .features,
+.objections,
+.faq,
 .bottomCta,
 .footer {
   width: min(1160px, calc(100% - 48px));
   margin-inline: auto;
 }
 .header {
-  min-height: 76px;
+  min-height: 78px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -23,18 +24,13 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   font: 600 27px / 1 var(--font-heading);
   letter-spacing: -1px;
 }
 .brandMark {
-  display: inline-flex;
   width: 38px;
   height: 38px;
-}
-.brandMark svg {
-  width: 100%;
-  height: 100%;
 }
 .nav,
 .headerActions {
@@ -65,7 +61,7 @@
   gap: 10px;
   padding: 0 20px;
   border-radius: 16px 16px 16px 4px;
-  color: var(--color-on-action);
+  color: var(--color-ink);
   background: var(--color-action);
   font-size: 16px;
   font-weight: 600;
@@ -75,15 +71,14 @@
   background: var(--color-action-hover);
 }
 .hero {
-  min-height: 570px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: .9fr 1.1fr;
   align-items: center;
-  gap: 36px;
-  padding-block: 60px;
+  gap: 48px;
+  padding-block: 72px 84px;
 }
 .heroCopy {
-  max-width: 560px;
+  max-width: 510px;
 }
 .eyebrow,
 .sectionLabel {
@@ -97,8 +92,7 @@
   gap: 10px;
   margin: 0 0 20px;
 }
-.eyebrow span,
-.liveDot {
+.eyebrow span {
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -106,17 +100,17 @@
 }
 .hero h1 {
   margin: 0;
-  font: 600 clamp(42px, 5vw, 62px) / 1.06 var(--font-heading);
+  font: 600 clamp(40px, 4.8vw, 60px) / 1.06 var(--font-heading);
   letter-spacing: -2px;
   text-wrap: balance;
 }
 .hero h1 em,
+.problem h2 em,
 .featureIntro h2 em {
   color: var(--color-ink-soft);
   font-style: normal;
 }
 .heroDescription {
-  max-width: 480px;
   margin: 20px 0 24px;
   color: var(--color-ink-soft);
   font-size: 18px;
@@ -128,166 +122,38 @@
   gap: 20px;
   flex-wrap: wrap;
 }
-.secondaryCta,
-.textCta {
+.secondaryCta {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   color: var(--color-ink);
   font-size: 16px;
   text-decoration: underline;
 }
-.noPromise {
+.note {
   margin: 16px 0 0;
   color: var(--color-ink-soft);
   font-size: 14px;
 }
-.visual {
+.heroImage {
+  margin: 0;
   min-width: 0;
-  min-height: 390px;
-  display: grid;
-  place-items: center;
 }
-.visualGlow,
-.orbit,
-.floatNote {
-  display: none;
-}
-.board {
-  width: min(100%, 560px);
-  padding: 22px;
+.heroImage img {
+  display: block;
+  width: 100%;
+  height: auto;
   border: 1px solid var(--color-line);
   border-radius: 20px 20px 20px 4px;
   background: var(--color-surface);
 }
-.boardTop,
-.boardBottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.boardTop {
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--color-line);
-}
-.boardTitle,
-.boardBadge,
-.boardBottom span,
-.columnHeading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.boardTitle {
-  font: 600 18px var(--font-heading);
-}
-.boardBadge {
-  color: var(--color-ink-soft);
-  font-size: 14px;
-}
-.boardBadge span {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--color-success);
-}
-.columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding-block: 18px;
-}
-.column {
-  min-width: 0;
-}
-.columnHeading {
-  min-height: 34px;
-  color: var(--color-ink-soft);
-  font-size: 14px;
-  font-weight: 600;
-}
-.columnHeading > span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-action);
-}
-.columnHeading b {
-  margin-left: auto;
-  color: var(--color-ink);
-}
-.deal {
-  min-height: 76px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 10px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px 14px 14px 4px;
-  background: var(--color-canvas);
-}
-.deal > div {
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-.deal strong,
-.deal small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.deal strong,
-.deal small,
-.deal i {
-  font-size: 14px;
-}
-.deal small {
-  color: var(--color-ink-soft);
-}
-.deal i {
-  flex: 0 0 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--color-highlight);
-  font-style: normal;
-}
-.avatarTwo {
-  background: var(--color-line) !important;
-}
-.avatarThree {
-  background: var(--color-action) !important;
-}
-.avatarFour {
-  background: var(--color-success) !important;
-  color: var(--color-surface);
-}
-.dots {
-  display: none;
-}
-.messageCard {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.heroImage figcaption {
   margin-top: 10px;
-  padding: 10px;
-  border-radius: 14px 14px 14px 4px;
-  background: var(--color-highlight);
-  font-size: 14px;
-}
-.boardBottom {
-  min-height: 42px;
-  border-top: 1px solid var(--color-line);
   color: var(--color-ink-soft);
   font-size: 14px;
 }
 .problem {
-  padding-block: 54px;
+  padding-block: 64px;
   border-top: 1px solid var(--color-line);
 }
 .sectionLabel {
@@ -295,48 +161,135 @@
 }
 .problem h2,
 .featureIntro h2,
+.faq h2,
+.objections h2,
 .bottomCta h2 {
+  max-width: 900px;
   margin: 0;
   font: 600 clamp(30px, 4vw, 46px) / 1.12 var(--font-heading);
   letter-spacing: -1px;
 }
 .problem > p:last-child,
 .featureIntro > p:not(.sectionLabel) {
-  max-width: 700px;
+  max-width: 730px;
   color: var(--color-ink-soft);
   font-size: 18px;
   line-height: 1.6;
 }
 .features {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 48px;
-  padding-block: 58px;
+  grid-template-columns: .8fr 1.2fr;
+  gap: 64px;
+  padding-block: 64px;
   border-top: 1px solid var(--color-line);
 }
+.featureIntro {
+  align-self: start;
+  position: sticky;
+  top: 32px;
+}
 .featureIntro > p:not(.sectionLabel) {
-  max-width: 480px;
+  max-width: 420px;
 }
-.benefitList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.benefitList li {
-  min-height: 70px;
+.featureList {
   display: grid;
-  grid-template-columns: 42px 1fr 20px;
+  gap: 28px;
+}
+.feature {
+  padding: 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 18px 18px 18px 4px;
+  background: var(--color-surface);
+}
+.featureHeading {
+  display: flex;
   align-items: center;
-  gap: 14px;
-  border-bottom: 1px solid var(--color-line);
-  font-size: 16px;
+  gap: 10px;
 }
-.benefitList li svg {
-  color: var(--color-success);
+.featureHeading > span {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-highlight);
+  color: var(--color-ink);
 }
-.benefitNumber {
+.feature h3,
+.objectionGrid h3 {
+  margin: 0;
+  font: 600 20px var(--font-heading);
+}
+.feature p,
+.objectionGrid p {
   color: var(--color-ink-soft);
-  font: 600 18px var(--font-heading);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.feature img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 12px 12px 12px 3px;
+}
+.objections {
+  padding-block: 64px;
+  border-top: 1px solid var(--color-line);
+}
+.objectionGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 28px;
+}
+.objectionGrid article {
+  padding: 22px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--color-surface);
+}
+.objectionGrid article > svg {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 16px;
+  color: var(--color-ink);
+}
+.objectionGrid h3 {
+  font-size: 18px;
+}
+.whatsappNote {
+  max-width: 850px;
+  margin: 24px 0 0;
+  color: var(--color-ink-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.faq {
+  padding-block: 64px;
+  border-top: 1px solid var(--color-line);
+}
+.faq > div {
+  max-width: 860px;
+  margin-top: 26px;
+}
+.faq details {
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--color-line);
+}
+.faq summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 600;
+}
+.faq details p {
+  max-width: 740px;
+  color: var(--color-ink-soft);
+  font-size: 16px;
+  line-height: 1.6;
 }
 .bottomCta {
   display: flex;
@@ -352,13 +305,11 @@
   color: var(--color-on-chrome);
 }
 .bottomCta h2 {
+  max-width: 670px;
   font-size: 34px;
 }
-.ctaDecoration {
-  display: none;
-}
 .footer {
-  min-height: 104px;
+  min-height: 112px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -378,6 +329,8 @@
   .hero,
   .problem,
   .features,
+  .objections,
+  .faq,
   .bottomCta,
   .footer {
     width: min(calc(100% - 32px), 560px);
@@ -396,48 +349,58 @@
   }
   .hero {
     grid-template-columns: 1fr;
-    gap: 24px;
-    padding-block: 44px;
+    gap: 28px;
+    padding-block: 42px 50px;
   }
   .hero h1 {
-    font-size: clamp(38px, 11vw, 52px);
+    font-size: clamp(38px, 10.5vw, 50px);
   }
   .heroDescription {
     font-size: 16px;
   }
-  .visual {
-    min-height: 0;
+  .heroImage img {
+    border-radius: 16px 16px 16px 4px;
   }
-  .board {
-    padding: 14px;
-  }
-  .columns {
-    gap: 8px;
-  }
-  .deal {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 8px;
-  }
-  .deal > div {
-    width: 100%;
-  }
-  .boardBottom {
-    align-items: flex-start;
-    padding-top: 10px;
+  .problem,
+  .features,
+  .objections,
+  .faq {
+    padding-block: 46px;
   }
   .features {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 20px;
+  }
+  .featureIntro {
+    position: static;
+  }
+  .featureList {
+    gap: 16px;
+  }
+  .feature {
+    padding: 12px;
+  }
+  .objectionGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .objectionGrid article {
+    padding: 18px;
   }
   .bottomCta {
     align-items: flex-start;
     flex-direction: column;
     padding: 24px;
   }
+  .bottomCta h2 {
+    font-size: 30px;
+  }
   .footer {
     align-items: flex-start;
     flex-direction: column;
     padding-block: 24px;
+  }
+  .footer nav {
+    flex-wrap: wrap;
   }
 }

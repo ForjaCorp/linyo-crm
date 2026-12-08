@@ -1,0 +1,21 @@
+# Linyo
+
+> CRM para equipes pequenas que organizam conversas, contatos e oportunidades de vendas pelo WhatsApp.
+
+## O que oferece
+
+- Inbox compartilhada para conversas do WhatsApp conectado por QR Code.
+- Cadastro e acompanhamento de contatos e oportunidades em um funil visual.
+- Relatórios comerciais básicos e integração de leads por webhooks e planilhas.
+
+## Limites
+
+- Não é uma ferramenta de disparo em massa.
+- Não oferece a API oficial do WhatsApp.
+- Recursos, preço, disponibilidade e suporte devem ser confirmados com a equipe Linyo.
+
+## Páginas
+
+- [Página inicial](https://app.linyo.forjacorp.com/)
+- [Termos de uso](https://app.linyo.forjacorp.com/termos)
+- [Privacidade](https://app.linyo.forjacorp.com/privacidade)

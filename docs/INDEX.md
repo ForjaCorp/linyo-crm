@@ -139,6 +139,10 @@ Use this when documenting:
 
 [`docs/product/07-identidade-visual.md`](product/07-identidade-visual.md) records the web palette, typography, shape and UI token rules.
 
+### 1.8 Landing research
+
+[`docs/product/landing-research.md`](product/landing-research.md) records the landing audience research, positioning, source URLs and objection map.
+
 ---
 
 ## 2. Engineering documentation

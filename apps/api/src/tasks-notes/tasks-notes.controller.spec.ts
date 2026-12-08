@@ -10,6 +10,9 @@ describe("TasksNotesController", () => {
     createNote: vi.fn(),
     updateNote: vi.fn(),
     deleteNote: vi.fn(),
+    addNoteAttachment: vi.fn(),
+    getNoteAttachment: vi.fn(),
+    deleteNoteAttachment: vi.fn(),
     createTask: vi.fn(),
     updateTask: vi.fn(),
     deleteTask: vi.fn(),
@@ -59,5 +62,40 @@ describe("TasksNotesController", () => {
       "task-a",
       { status: "completed" },
     );
+  });
+
+  it("routes attachment mutations with the active workspace actor", async () => {
+    const file = {
+      originalname: "anexo.pdf",
+      mimetype: "application/pdf",
+      buffer: Buffer.from("pdf"),
+    };
+    await controller.addNoteAttachment("note-a", workspace, user, req, file);
+    await controller.deleteNoteAttachment("attachment-a", workspace, user, req);
+    expect(service.addNoteAttachment).toHaveBeenCalledWith(
+      { workspaceId: "workspace-a", userId: "user-a", role: WorkspaceRole.MANAGER },
+      "note-a",
+      file,
+    );
+    expect(service.deleteNoteAttachment).toHaveBeenCalledWith(
+      { workspaceId: "workspace-a", userId: "user-a", role: WorkspaceRole.MANAGER },
+      "attachment-a",
+    );
+  });
+
+  it("downloads attachments with a safe attachment disposition", async () => {
+    service.getNoteAttachment.mockResolvedValue({
+      fileName: 'proposta "final".pdf',
+      mimeType: "application/pdf",
+      data: Buffer.from("pdf"),
+    });
+    const response = { setHeader: vi.fn(), send: vi.fn() };
+    await controller.getNoteAttachment("attachment-a", workspace, response as never);
+    expect(service.getNoteAttachment).toHaveBeenCalledWith("workspace-a", "attachment-a");
+    expect(response.setHeader).toHaveBeenCalledWith(
+      "Content-Disposition",
+      "attachment; filename=\"proposta _final_.pdf\"; filename*=UTF-8''proposta%20%22final%22.pdf",
+    );
+    expect(response.send).toHaveBeenCalledWith(Buffer.from("pdf"));
   });
 });

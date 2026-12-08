@@ -9,8 +9,13 @@ import {
   Post,
   Query,
   Req,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import type { Response } from "express";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
@@ -120,6 +125,62 @@ export class TasksNotesController {
     @Req() req: RequestWithMembership,
   ) {
     return this.service.deleteNote(
+      { workspaceId: workspace.id, userId: user.id, role: req.membership.role },
+      id,
+    );
+  }
+
+  @Post("notes/:id/attachments")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    }),
+  )
+  addNoteAttachment(
+    @Param("id") id: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+    @UploadedFile()
+    file: { originalname: string; mimetype: string; buffer: Buffer } | undefined,
+  ) {
+    return this.service.addNoteAttachment(
+      { workspaceId: workspace.id, userId: user.id, role: req.membership.role },
+      id,
+      file,
+    );
+  }
+
+  @Get("notes/attachments/:id")
+  async getNoteAttachment(
+    @Param("id") id: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @Res() response: Response,
+  ) {
+    const attachment = await this.service.getNoteAttachment(workspace.id, id);
+    const fallbackName = attachment.fileName.replace(/[^\x20-\x7e]|["\\]/g, "_");
+    const encodedName = encodeURIComponent(attachment.fileName).replace(
+      /['()*!]/g,
+      (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+    );
+    response.setHeader("Content-Type", attachment.mimeType);
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`,
+    );
+    response.send(attachment.data);
+  }
+
+  @Delete("notes/attachments/:id")
+  deleteNoteAttachment(
+    @Param("id") id: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+  ) {
+    return this.service.deleteNoteAttachment(
       { workspaceId: workspace.id, userId: user.id, role: req.membership.role },
       id,
     );

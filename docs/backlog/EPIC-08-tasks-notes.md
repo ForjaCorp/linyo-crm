@@ -1,6 +1,6 @@
 # EPIC-08 — Tarefas, Notas e Timeline
 
-Status: `in_progress`
+Status: `done`
 Prioridade: `medium`  
 Fase: MVP  
 Depende de: `EPIC-02 — Contatos, Leads e Oportunidades`
@@ -119,4 +119,4 @@ Antes de iniciar este épico, detalhar tarefas como:
 
 ## 11. Implementação atual
 
-API, notas de texto, tarefas, atribuição a membros, vencimento, conclusão e timeline paginada com filtros estão implementados. A interface está disponível no detalhe do contato e na lista de tarefas do painel. A epic permanece `in_progress` porque anexos em notas dependem do storage de arquivos, ainda não configurado; sincronização de calendário, recorrência e notificações externas seguem fora do escopo.
+API, notas, anexos, tarefas, atribuição a membros, vencimento, conclusão e timeline paginada com filtros estão implementados. A interface está disponível no detalhe do contato e na lista de tarefas do painel. Anexos aceitam PDF, JPEG, PNG, WebP e texto simples de até 5 MB por arquivo e ficam no Postgres até haver storage de objetos. Sincronização de calendário, recorrência e notificações externas seguem fora do escopo.

@@ -1268,6 +1268,13 @@ deleted_at
 - Nota deve gerar timeline.
 - Nota deve registrar autor.
 
+### `note_attachments`
+
+Armazena anexos pequenos vinculados a uma nota. Todo registro pertence ao
+workspace e tem nome de arquivo, MIME, tamanho e conteúdo binário. O MVP limita
+cada arquivo a 5 MB e aceita PDF, JPEG, PNG, WebP e texto simples. O conteúdo é
+apagado junto com a nota.
+
 ---
 
 ## 8.5 `tasks`

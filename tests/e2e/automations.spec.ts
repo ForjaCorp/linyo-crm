@@ -35,12 +35,12 @@ test("admin cria uma automação a partir de um modelo e mantém o status deslig
   await expect(page.getByRole("heading", { name: "Automações" })).toBeVisible();
   await page.getByRole("button", { name: "Acompanhar pedido de preço" }).click();
   await expect(page.getByLabel("Nome da automação")).toHaveValue("Acompanhar pedido de preço");
-  await expect(page.getByLabel("Se a mensagem contiver (opcional)")).toHaveValue("preço");
+  await expect(page.getByLabel("Valor da condição 1")).toHaveValue("preço");
   await page.getByRole("button", { name: "Salvar automação desligada" }).click();
   await expect(page.getByRole("status")).toContainText("Automação criada e desligada");
   expect(created).toMatchObject({
     trigger: "MESSAGE_RECEIVED",
-    condition: { contains: "preço" },
+    condition: [{ contains: "preço" }],
     actions: [{ type: "CREATE_TASK", title: "Retornar sobre preço" }],
   });
   await page.setViewportSize({ width: 360, height: 800 });

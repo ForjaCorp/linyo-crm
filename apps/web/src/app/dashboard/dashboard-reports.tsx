@@ -132,6 +132,8 @@ export function DashboardReports() {
         return (await response.json()) as Reports;
       })
       .then((data) => {
+        // During a deploy the web can reach an API that predates these fields.
+        if (!data.leadTrend || !data.whatsapp) throw new Error("API desatualizada");
         if (active) setReports(data);
       })
       .catch(() => {

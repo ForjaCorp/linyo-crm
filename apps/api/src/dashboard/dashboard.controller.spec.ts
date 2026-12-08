@@ -33,6 +33,21 @@ describe("DashboardController", () => {
       workspaceId: "workspace-authorized",
       from: new Date("2026-11-01T00:00:00.000Z"),
       to: new Date("2026-12-01T00:00:00.000Z"),
+      timeZone: "UTC",
     });
+  });
+
+  it("rejects unknown timezones", () => {
+    const service = { getReports: vi.fn() } as unknown as DashboardService;
+    const controller = new DashboardController(service);
+    expect(() =>
+      controller.getReports(
+        { id: "workspace-a" } as never,
+        "2026-11-01T00:00:00.000Z",
+        "2026-12-01T00:00:00.000Z",
+        "Mars/Olympus",
+      ),
+    ).toThrow(BadRequestException);
+    expect(service.getReports).not.toHaveBeenCalled();
   });
 });

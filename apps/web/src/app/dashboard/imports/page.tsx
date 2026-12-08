@@ -16,6 +16,7 @@ type ImportItem = {
   duplicateCount: number;
   createdAt: string;
 };
+type TagOption = { id: string; name: string };
 type MappingField =
   | "phone"
   | "name"
@@ -48,6 +49,8 @@ export default function ImportsPage() {
   const [upload, setUpload] = useState<UploadResult | null>(null);
   const [mapping, setMapping] = useState<Partial<Record<MappingField, string>>>({});
   const [createDeals, setCreateDeals] = useState(false);
+  const [availableTags, setAvailableTags] = useState<TagOption[]>([]);
+  const [bulkTagIds, setBulkTagIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<{
     totalRows: number;
     validRows: number;
@@ -68,6 +71,11 @@ export default function ImportsPage() {
   useEffect(() => {
     void loadImports();
   }, [loadImports]);
+  useEffect(() => {
+    void apiFetch("/v1/contacts/tags").then(async (response) => {
+      if (response.ok) setAvailableTags((await response.json()) as TagOption[]);
+    });
+  }, [apiFetch]);
   useEffect(() => {
     if (!imports.some((item) => item.status === "PROCESSING")) return;
     const timer = setInterval(() => {
@@ -100,6 +108,7 @@ export default function ImportsPage() {
       }
       setMapping(guessed);
       setPreview(null);
+      setBulkTagIds([]);
       await loadImports();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao enviar planilha.");
@@ -115,7 +124,7 @@ export default function ImportsPage() {
     try {
       const response = await apiFetch(`/v1/imports/${upload.id}/mapping`, {
         method: "PATCH",
-        body: JSON.stringify({ mapping, createDeals }),
+        body: JSON.stringify({ mapping, createDeals, bulkTagIds }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Não foi possível validar as colunas.");
@@ -191,12 +200,13 @@ export default function ImportsPage() {
                   {required ? " *" : " (opcional)"}
                   <select
                     value={mapping[key] ?? ""}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setMapping((current) => ({
                         ...current,
                         [key]: event.target.value || undefined,
-                      }))
-                    }
+                      }));
+                      setPreview(null);
+                    }}
                     className="mt-1 block w-full bubble border border-line bg-canvas px-3 py-2"
                   >
                     <option value="">Não importar</option>
@@ -213,10 +223,39 @@ export default function ImportsPage() {
               <input
                 type="checkbox"
                 checked={createDeals}
-                onChange={(event) => setCreateDeals(event.target.checked)}
+                onChange={(event) => {
+                  setCreateDeals(event.target.checked);
+                  setPreview(null);
+                }}
               />
               Criar oportunidades para os contatos importados
             </label>
+            {availableTags.length > 0 && (
+              <fieldset className="mt-4">
+                <legend className="text-sm font-semibold">
+                  Aplicar estas tags a toda a importação
+                </legend>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                  {availableTags.map((tag) => (
+                    <label key={tag.id} className="flex min-h-11 items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={bulkTagIds.includes(tag.id)}
+                        onChange={(event) => {
+                          setBulkTagIds((current) =>
+                            event.target.checked
+                              ? [...current, tag.id]
+                              : current.filter((id) => id !== tag.id),
+                          );
+                          setPreview(null);
+                        }}
+                      />
+                      {tag.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <div className="mt-4 flex flex-wrap gap-3">
               <button
                 type="button"

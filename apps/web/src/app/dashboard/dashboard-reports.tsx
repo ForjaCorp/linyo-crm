@@ -5,6 +5,13 @@ import { useEffect, useState } from "react";
 
 type Reports = {
   leads: number;
+  leadTrendGranularity: "day" | "week";
+  leadTrend: { period: string; count: number }[];
+  whatsapp: {
+    received: number;
+    sent: number;
+    averageFirstResponseMinutes: number | null;
+  };
   openDeals: number;
   wonCount: number;
   lostCount: number;
@@ -16,16 +23,37 @@ type Reports = {
   sources: { name: string; count: number }[];
 };
 
-type Period = "7" | "30" | "month";
+type Period = "today" | "yesterday" | "7" | "30" | "month" | "custom";
 
-function getRange(period: Period) {
+function localDateValue(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function getRange(period: Period, customFrom: string, customTo: string) {
   const now = new Date();
-  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const from =
-    period === "month"
-      ? new Date(now.getFullYear(), now.getMonth(), 1)
-      : new Date(now.getFullYear(), now.getMonth(), now.getDate() - Number(period) + 1);
+    period === "custom"
+      ? new Date(`${customFrom}T00:00:00`)
+      : period === "yesterday"
+        ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+        : period === "month"
+          ? new Date(today.getFullYear(), today.getMonth(), 1)
+          : new Date(
+              today.getFullYear(),
+              today.getMonth(),
+              today.getDate() - (period === "today" ? 0 : Number(period) - 1),
+            );
+  const endDay =
+    period === "custom" ? new Date(`${customTo}T00:00:00`) : period === "yesterday" ? from : today;
+  const to = new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate() + 1);
   return { from: from.toISOString(), to: to.toISOString() };
+}
+
+function initialCustomRange() {
+  const today = new Date();
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+  return { from: localDateValue(from), to: localDateValue(today) };
 }
 
 function formatMoney(value: number) {
@@ -79,16 +107,25 @@ function BarList({
 export function DashboardReports() {
   const { apiFetch } = useAuth();
   const [period, setPeriod] = useState<Period>("30");
+  const [customRange, setCustomRange] = useState(initialCustomRange);
   const [reports, setReports] = useState<Reports | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     let active = true;
-    const range = getRange(period);
+    if (
+      period === "custom" &&
+      (!customRange.from || !customRange.to || customRange.from > customRange.to)
+    ) {
+      setReports(null);
+      return;
+    }
+    const range = getRange(period, customRange.from, customRange.to);
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     setReports(null);
     setError(false);
     void apiFetch(
-      `/v1/dashboard/reports?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}`,
+      `/v1/dashboard/reports?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&timeZone=${encodeURIComponent(timeZone)}`,
     )
       .then(async (response) => {
         if (!response.ok) throw new Error("Falha ao carregar relatórios");
@@ -103,7 +140,7 @@ export function DashboardReports() {
     return () => {
       active = false;
     };
-  }, [apiFetch, period]);
+  }, [apiFetch, period, customRange]);
 
   const cardClass = "bubble border border-line bg-surface/20 p-5 ";
   const value = (amount: number) => formatMoney(amount);
@@ -127,9 +164,41 @@ export function DashboardReports() {
             <option value="7">Últimos 7 dias</option>
             <option value="30">Últimos 30 dias</option>
             <option value="month">Mês atual</option>
+            <option value="today">Hoje</option>
+            <option value="yesterday">Ontem</option>
+            <option value="custom">Período personalizado</option>
           </select>
         </label>
       </div>
+      {period === "custom" && (
+        <div className="flex flex-wrap gap-3 text-sm">
+          <label className="flex items-center gap-2">
+            De
+            <input
+              type="date"
+              value={customRange.from}
+              max={customRange.to}
+              onChange={(event) =>
+                setCustomRange((value) => ({ ...value, from: event.target.value }))
+              }
+              className="bubble border border-line bg-canvas px-3 py-2"
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            Até
+            <input
+              type="date"
+              value={customRange.to}
+              min={customRange.from}
+              max={localDateValue(new Date())}
+              onChange={(event) =>
+                setCustomRange((value) => ({ ...value, to: event.target.value }))
+              }
+              className="bubble border border-line bg-canvas px-3 py-2"
+            />
+          </label>
+        </div>
+      )}
 
       {error ? (
         <div className={`${cardClass} text-sm text-ink`} role="alert">
@@ -161,6 +230,71 @@ export function DashboardReports() {
                 </p>
               </article>
             ))}
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-2">
+            <article className={cardClass}>
+              <h4 className="mb-5 font-heading text-base font-bold text-ink">
+                Novos leads por {reports.leadTrendGranularity === "week" ? "semana" : "dia"}
+              </h4>
+              {reports.leadTrend.length === 0 ? (
+                <p className="text-sm text-ink">Sem dados neste período.</p>
+              ) : (
+                <ol
+                  className="flex min-h-40 items-end gap-1 overflow-x-auto"
+                  aria-label="Novos leads por período"
+                >
+                  {reports.leadTrend.map((item) => {
+                    const max = Math.max(1, ...reports.leadTrend.map((point) => point.count));
+                    return (
+                      <li
+                        key={item.period}
+                        className="flex min-w-8 flex-1 flex-col items-center justify-end gap-1"
+                        title={`${item.period}: ${item.count} leads`}
+                      >
+                        <span className="text-sm text-ink">{item.count}</span>
+                        <div
+                          className="w-full rounded-t bg-action"
+                          style={{ height: `${Math.max(4, (item.count / max) * 112)}px` }}
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm text-ink-soft">
+                          {new Date(`${item.period}T12:00:00`).toLocaleDateString("pt-BR", {
+                            day: "2-digit",
+                            month: "2-digit",
+                          })}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </article>
+            <article className={cardClass}>
+              <h4 className="mb-5 font-heading text-base font-bold text-ink">
+                Atendimento no WhatsApp
+              </h4>
+              <dl className="grid grid-cols-2 gap-4">
+                <div>
+                  <dt className="text-sm text-ink-soft">Recebidas</dt>
+                  <dd className="mt-1 font-heading text-2xl font-bold">
+                    {reports.whatsapp.received}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-ink-soft">Enviadas</dt>
+                  <dd className="mt-1 font-heading text-2xl font-bold">{reports.whatsapp.sent}</dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-sm text-ink-soft">Primeira resposta média</dt>
+                  <dd className="mt-1 font-heading text-2xl font-bold">
+                    {reports.whatsapp.averageFirstResponseMinutes === null
+                      ? "Sem dados"
+                      : `${Math.round(reports.whatsapp.averageFirstResponseMinutes)} min`}
+                  </dd>
+                </div>
+              </dl>
+            </article>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">

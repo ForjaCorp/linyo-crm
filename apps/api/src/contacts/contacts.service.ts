@@ -101,6 +101,14 @@ export class ContactsService {
   constructor(@Optional() private readonly automations?: AutomationsService) {}
   private readonly logger = new Logger(ContactsService.name);
 
+  listTags(workspaceId: string) {
+    return prisma.tag.findMany({
+      where: { workspaceId, deletedAt: null },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, color: true },
+    });
+  }
+
   async listContactTags(workspaceId: string, contactId: string) {
     const contact = await prisma.contact.findFirst({
       where: { id: contactId, workspaceId, deletedAt: null },

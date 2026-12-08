@@ -77,7 +77,13 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
     const importJob = await prisma.importJob.findFirst({ where: { id: importJobId, workspaceId } });
     if (!importJob || importJob.status === ImportJobStatus.COMPLETED) return;
     if (importJob.status !== ImportJobStatus.PROCESSING) return;
-    const mapping = importJob.columnMapping as Record<string, string>;
+    const storedMapping = importJob.columnMapping as Record<string, unknown>;
+    const bulkTagIds = Array.isArray(storedMapping.__bulkTagIds)
+      ? storedMapping.__bulkTagIds.filter((id): id is string => typeof id === "string")
+      : [];
+    const mapping = Object.fromEntries(
+      Object.entries(storedMapping).filter(([field]) => field !== "__bulkTagIds"),
+    ) as Record<string, string>;
     const rows = await prisma.importJobRow.findMany({
       where: { workspaceId, importJobId },
       orderBy: { rowNumber: "asc" },
@@ -122,6 +128,7 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
         row.rowNumber,
         phone,
         mapped,
+        bulkTagIds,
         importJob.createDeals,
         importJob.uploadedByUserId,
       );
@@ -139,6 +146,7 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
     rowNumber: number,
     phone: string,
     mapped: Record<string, string>,
+    bulkTagIds: string[],
     createDeals: boolean,
     userId: string,
   ): Promise<void> {
@@ -218,6 +226,18 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
           if (!tag) tag = await tx.tag.create({ data: { workspaceId, name } });
           await tx.contactTag.createMany({
             data: [{ workspaceId, contactId: finalContact.id, tagId: tag.id }],
+            skipDuplicates: true,
+          });
+        }
+        if (bulkTagIds.length) {
+          const tags = await tx.tag.findMany({
+            where: { workspaceId, id: { in: bulkTagIds }, deletedAt: null },
+            select: { id: true },
+          });
+          if (tags.length !== bulkTagIds.length)
+            throw new Error("Uma tag selecionada não está mais disponível neste workspace.");
+          await tx.contactTag.createMany({
+            data: tags.map(({ id }) => ({ workspaceId, contactId: finalContact.id, tagId: id })),
             skipDuplicates: true,
           });
         }

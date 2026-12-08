@@ -8,6 +8,7 @@ const { prismaMock, txMock } = vi.hoisted(() => {
       importJob: { findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
       importJobRow: { findMany: vi.fn(), updateMany: vi.fn(), createMany: vi.fn() },
       contact: { findMany: vi.fn() },
+      tag: { findMany: vi.fn() },
       $transaction: vi.fn(async (callback: (tx: typeof txMock) => Promise<unknown>) =>
         callback(txMock),
       ),
@@ -73,6 +74,43 @@ describe("ImportsService workspace isolation and lifecycle", () => {
     const service = new ImportsService({} as never);
     await expect(
       service.mapColumns("workspace-a", "i1", { phone: "missing" }, false),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("validates bulk tags against the active workspace and stores their IDs with the mapping", async () => {
+    prismaMock.importJob.findFirst.mockResolvedValue({ id: "i1", status: "UPLOADED" });
+    prismaMock.importJobRow.findMany.mockResolvedValue([
+      { id: "r1", rowNumber: 2, rawData: { telefone: "82999999999" } },
+    ]);
+    prismaMock.contact.findMany.mockResolvedValue([]);
+    prismaMock.tag.findMany.mockResolvedValue([{ id: "tag-a" }]);
+    const service = new ImportsService({} as never);
+
+    await expect(
+      service.mapColumns("workspace-a", "i1", { phone: "telefone" }, false, ["tag-a"]),
+    ).resolves.toMatchObject({ validRows: 1 });
+    expect(prismaMock.tag.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ["tag-a"] }, workspaceId: "workspace-a", deletedAt: null },
+      select: { id: true },
+    });
+    expect(prismaMock.importJob.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          columnMapping: { phone: "telefone", __bulkTagIds: ["tag-a"] },
+          createDeals: false,
+          duplicateCount: 0,
+          errorCount: 0,
+        },
+      }),
+    );
+  });
+
+  it("rejects bulk tags from another workspace", async () => {
+    prismaMock.importJob.findFirst.mockResolvedValue({ id: "i1", status: "UPLOADED" });
+    prismaMock.tag.findMany.mockResolvedValue([]);
+    const service = new ImportsService({} as never);
+    await expect(
+      service.mapColumns("workspace-a", "i1", { phone: "telefone" }, false, ["tag-b"]),
     ).rejects.toMatchObject({ status: 400 });
   });
 

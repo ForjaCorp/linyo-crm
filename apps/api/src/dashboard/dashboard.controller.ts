@@ -18,6 +18,7 @@ export class DashboardController {
     @ActiveWorkspace() workspace: Workspace,
     @Query("from") from: string,
     @Query("to") to: string,
+    @Query("timeZone") timeZone = "UTC",
   ) {
     const start = new Date(from);
     const end = new Date(to);
@@ -30,6 +31,16 @@ export class DashboardController {
     ) {
       throw new BadRequestException("Informe um período válido para o relatório");
     }
-    return this.dashboardService.getReports({ workspaceId: workspace.id, from: start, to: end });
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone });
+    } catch {
+      throw new BadRequestException("Informe um fuso horário válido para o relatório");
+    }
+    return this.dashboardService.getReports({
+      workspaceId: workspace.id,
+      from: start,
+      to: end,
+      timeZone,
+    });
   }
 }

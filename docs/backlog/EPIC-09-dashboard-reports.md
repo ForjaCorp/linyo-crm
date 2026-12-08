@@ -113,10 +113,13 @@ Antes de iniciar este épico, detalhar tarefas como:
 
 Implementados endpoint e painel responsivo para novos eventos de lead, pipeline
 aberto por etapa, ganhos e perdas por período, valores ganhos e perdidos,
-conversão, motivos de perda e origem dos leads. Os filtros disponíveis são
-últimos 7 dias, últimos 30 dias e mês atual. Os dados são sempre limitados ao
-workspace ativo e os gráficos usam CSS, sem dependência adicional.
+conversão, motivos de perda, origem dos leads, novos leads por dia ou semana,
+mensagens enviadas e recebidas e média da primeira resposta no WhatsApp. Os
+filtros incluem hoje, ontem, últimos 7 dias, últimos 30 dias, mês atual e período
+personalizado. Os limites de data e os agrupamentos usam o fuso local informado
+pelo navegador; os dados são limitados ao workspace ativo e os gráficos usam
+CSS, sem dependência adicional.
 
-O escopo de métricas relacionado a tarefas permanece fora desta entrega. As
-métricas de atendimento e os filtros customizados ou de ontem ainda não estão
-implementados; o épico permanece `in_progress` até a conclusão do escopo restante.
+Métricas relacionadas a tarefas permanecem fora desta entrega. O épico continua
+`in_progress` até a validação manual da interface e a medição do critério de
+carregamento inferior a 1,5 segundo.

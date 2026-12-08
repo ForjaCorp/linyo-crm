@@ -51,10 +51,9 @@ Fluxos críticos do MVP alvo:
 
 Disponibilidade atual:
 
-- implementados: criação manual de lead, lead via webhook, WhatsApp/inbox,
-  mudança de etapa, reentrada, venda ganha/perdida, webhooks de saída e
-  desconexão WhatsApp;
-- planejada: importação por planilha;
+- implementados: criação manual de lead, importação por planilha, lead via
+  webhook, WhatsApp/inbox, mudança de etapa, reentrada, venda ganha/perdida,
+  webhooks de saída e desconexão WhatsApp;
 - atualização em tempo real usa polling no MVP atual. WebSocket é evolução
   planejada, não uma dependência dos fluxos entregues.
 
@@ -403,6 +402,10 @@ telefone
 18. Ao finalizar, status = completed ou failed.
 19. Interface mostra resultado.
 ```
+
+Na confirmação, o administrador também pode selecionar tags existentes do
+workspace para aplicar a todos os contatos válidos, além das tags mapeadas de
+uma coluna.
 
 O upload aceita arquivos CSV/XLSX de até 10 MiB e 50 mil linhas. A interface de importação é exclusiva para administradores. O arquivo original não é armazenado: só as linhas interpretadas ficam no Postgres. O relatório baixável de linhas com erro ou duplicadas neutraliza valores iniciados por caracteres de fórmula.
 

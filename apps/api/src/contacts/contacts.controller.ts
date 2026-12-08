@@ -36,6 +36,11 @@ interface RequestWithMembership {
 export class ContactsController {
   constructor(private readonly contactsService: ContactsService) {}
 
+  @Get("tags")
+  listTags(@ActiveWorkspace() workspace: Workspace) {
+    return this.contactsService.listTags(workspace.id);
+  }
+
   @Get(":id/tags")
   listContactTags(@Param("id") contactId: string, @ActiveWorkspace() workspace: Workspace) {
     return this.contactsService.listContactTags(workspace.id, contactId);

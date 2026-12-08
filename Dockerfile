@@ -27,17 +27,15 @@ COPY packages/shared/package.json ./packages/shared/package.json
 COPY packages/ui/package.json ./packages/ui/package.json
 COPY packages/whatsapp-provider/package.json ./packages/whatsapp-provider/package.json
 
-# Install all dependencies
+# Each app installs only its own dependencies. The final stages carry production
+# dependencies and build output, which keeps image export fast.
 RUN pnpm config set store-dir /pnpm/store
-RUN --mount=type=cache,id=linyo-pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --ignore-scripts
-
-# Shared source stage. App targets run only the build tasks they need below.
-FROM base AS build-base
-COPY . .
 
 # Stage: web (Next.js client)
-FROM build-base AS web
+FROM base AS web-build
+RUN --mount=type=cache,id=linyo-pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --ignore-scripts --filter linyo-crm --filter @linyo/web...
+COPY . .
 # Next.js embeds NEXT_PUBLIC_* values during its production build. Coolify
 # supplies these as Docker build arguments for the web target.
 ARG NEXT_PUBLIC_API_URL
@@ -48,29 +46,64 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 RUN --mount=type=cache,id=linyo-turbo-cache,target=/app/.turbo \
     pnpm exec turbo run build --filter=@linyo/web...
+
+FROM base AS web
 ENV NODE_ENV=production
+RUN --mount=type=cache,id=linyo-pnpm-store,target=/pnpm/store \
+    pnpm install --prod --frozen-lockfile --ignore-scripts --filter @linyo/web...
+COPY --from=web-build /app/apps/web/.next ./apps/web/.next
+COPY --from=web-build /app/apps/web/next.config.ts ./apps/web/next.config.ts
 EXPOSE 3000
+COPY --from=web-build /app/apps/web/public ./apps/web/public
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/healthz').then((response) => process.exit(response.status === 200 ? 0 : 1)).catch(() => process.exit(1))"
 CMD ["pnpm", "--filter", "@linyo/web", "start"]
 
 # Stage: api (NestJS API server)
-FROM build-base AS api
+FROM base AS api-build
+RUN --mount=type=cache,id=linyo-pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --ignore-scripts --filter linyo-crm --filter @linyo/api...
+COPY . .
 RUN pnpm --filter @linyo/database prisma:generate
 RUN --mount=type=cache,id=linyo-turbo-cache,target=/app/.turbo \
     pnpm exec turbo run build --filter=@linyo/api...
+
+FROM base AS api
 ENV NODE_ENV=production
+RUN --mount=type=cache,id=linyo-pnpm-store,target=/pnpm/store \
+    pnpm install --prod --frozen-lockfile --ignore-scripts --filter @linyo/api...
+COPY --from=api-build /app/packages/database/prisma ./packages/database/prisma
+COPY --from=api-build /app/packages/database/dist ./packages/database/dist
+COPY --from=api-build /app/packages/shared/src ./packages/shared/src
+COPY --from=api-build /app/packages/shared/dist ./packages/shared/dist
+COPY --from=api-build /app/packages/whatsapp-provider/dist ./packages/whatsapp-provider/dist
+COPY --from=api-build /app/apps/api/dist ./apps/api/dist
+RUN pnpm --filter @linyo/database prisma:generate
 EXPOSE 4000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:4000/healthz').then((response) => process.exit(response.status === 200 ? 0 : 1)).catch(() => process.exit(1))"
 CMD ["sh", "-c", "pnpm --filter @linyo/database prisma:migrate:deploy && exec pnpm --filter @linyo/api start:prod"]
 
 # Stage: worker (BullMQ worker)
-FROM build-base AS worker
+FROM base AS worker-build
+RUN --mount=type=cache,id=linyo-pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --ignore-scripts --filter linyo-crm --filter @linyo/worker...
+COPY . .
 RUN pnpm --filter @linyo/database prisma:generate
 RUN --mount=type=cache,id=linyo-turbo-cache,target=/app/.turbo \
     pnpm exec turbo run build --filter=@linyo/worker...
+
+FROM base AS worker
 ENV NODE_ENV=production
+RUN --mount=type=cache,id=linyo-pnpm-store,target=/pnpm/store \
+    pnpm install --prod --frozen-lockfile --ignore-scripts --filter @linyo/worker...
+COPY --from=worker-build /app/packages/database/prisma ./packages/database/prisma
+COPY --from=worker-build /app/packages/database/dist ./packages/database/dist
+COPY --from=worker-build /app/packages/shared/src ./packages/shared/src
+COPY --from=worker-build /app/packages/shared/dist ./packages/shared/dist
+COPY --from=worker-build /app/packages/whatsapp-provider/dist ./packages/whatsapp-provider/dist
+COPY --from=worker-build /app/apps/worker/dist ./apps/worker/dist
+RUN pnpm --filter @linyo/database prisma:generate
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:4100/healthz').then((response) => process.exit(response.status === 200 ? 0 : 1)).catch(() => process.exit(1))"
 CMD ["pnpm", "--filter", "@linyo/worker", "start:prod"]

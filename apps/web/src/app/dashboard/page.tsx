@@ -55,11 +55,18 @@ export default function DashboardPage() {
         }
 
         // 3. Fetch Conversations Count
-        const convRes = await apiFetch("/v1/conversations?pageSize=1");
+        const contactsRes = await apiFetch("/v1/contacts?page=1&pageSize=1");
         let cCount = 0;
+        if (contactsRes.ok) {
+          const contactsData = await contactsRes.json();
+          cCount = contactsData.total || 0;
+        }
+
+        const convRes = await apiFetch("/v1/conversations?pageSize=1");
+        let conversationsCount = 0;
         if (convRes.ok) {
           const convData = await convRes.json();
-          cCount = convData.totalItems || 0;
+          conversationsCount = convData.total || 0;
         }
 
         if (active) {
@@ -67,6 +74,21 @@ export default function DashboardPage() {
           setDealsCount(dCount);
           setContactsCount(cCount);
           setIsLoadingMetrics(false);
+          const onboardingKey = `linyo_onboarding_dismissed_${activeWorkspace?.id}`;
+          if (
+            activeWorkspace?.role === "ADMIN" &&
+            waRes.ok &&
+            boardRes.ok &&
+            contactsRes.ok &&
+            convRes.ok &&
+            !isConnected &&
+            dCount === 0 &&
+            cCount === 0 &&
+            conversationsCount === 0 &&
+            localStorage.getItem(onboardingKey) !== "true"
+          ) {
+            router.replace("/dashboard/onboarding");
+          }
         }
       } catch (err) {
         console.error("Erro ao carregar métricas do painel:", err);
@@ -80,7 +102,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [apiFetch]);
+  }, [activeWorkspace, apiFetch, router]);
 
   const userName = crmUser?.name || user?.email?.split("@")[0] || "Vendedor";
 
@@ -168,9 +190,7 @@ export default function DashboardPage() {
                 <div className="text-3xl font-extrabold font-heading text-brand-white">
                   {contactsCount}
                 </div>
-                <p className="text-xs text-brand-white-muted">
-                  Conversas cadastradas no seu painel de atendimento.
-                </p>
+                <p className="text-xs text-brand-white-muted">Contatos cadastrados no seu CRM.</p>
               </div>
             )}
           </div>

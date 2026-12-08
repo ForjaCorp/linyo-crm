@@ -54,6 +54,14 @@ const defaultApiHandler: ApiHandler = async (route) => {
     return json(route, { items: [] });
   }
 
+  if (url.pathname === "/v1/contacts") {
+    return json(route, { items: [], total: 1 });
+  }
+
+  if (url.pathname === "/v1/pipelines/default/board") {
+    return json(route, { pipeline: { id: "pipeline-e2e", name: "Comercial" }, stages: [] });
+  }
+
   if (url.pathname === "/v1/conversations") {
     return json(route, { items: [] });
   }

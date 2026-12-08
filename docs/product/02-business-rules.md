@@ -299,6 +299,17 @@ Aplicar tags, se permitido
 
 Permissões granulares ficam fora do MVP.
 
+### 5.8 Configuração inicial do workspace
+
+O assistente de configuração inicial é oferecido a administradores quando o
+workspace ainda não tem contatos, oportunidades, conversas ou WhatsApp conectado.
+Ele apresenta o WhatsApp e os convites como etapas opcionais, e usa o funil
+padrão já criado para o workspace. Nenhuma etapa bloqueia o uso do CRM.
+
+Somente administradores acessam o assistente. Workspaces com operação existente
+não são redirecionados para ele. A configuração pode ser reaberta pelo menu; o
+progresso exibido vem das contas WhatsApp, do funil e dos membros atuais.
+
 O MVP usa papéis fixos.
 
 ---

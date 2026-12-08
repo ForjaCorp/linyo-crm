@@ -1933,6 +1933,15 @@ No futuro, pode existir fila com retry automático.
 5. A API consome o token uma única vez e ativa a associação no workspace indicado pelo convite.
 6. Administradores podem listar membros, alterar papéis e remover membros. A API bloqueia operações sobre membros de outro workspace e protege o último administrador ativo.
 
+## Configuração inicial do workspace
+
+1. Ao abrir um workspace sem contatos, oportunidades, conversas e WhatsApp conectado, o administrador recebe o assistente sem bloqueio de navegação.
+2. O assistente apresenta boas-vindas e oferece a conexão de WhatsApp existente, que pode ser pulada.
+3. O funil padrão do workspace já está pronto; o administrador pode abri-lo na tela atual ou seguir adiante.
+4. O administrador pode criar convites na tela existente de membros ou pular essa etapa.
+5. Ao concluir ou adiar, o administrador volta ao painel e pode abrir o assistente pelo menu.
+6. Vendedores e gerentes não têm acesso ao assistente. O progresso reflete as contas, o funil e os membros existentes no workspace ativo.
+
 # 13. Eventos de domínio envolvidos
 
 Eventos principais que atravessam os fluxos:

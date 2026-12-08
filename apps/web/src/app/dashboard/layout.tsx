@@ -46,6 +46,11 @@ export default function DashboardLayout({
 
   if (activeWorkspace?.role === "ADMIN") {
     navigationItems.push({ href: "/dashboard/imports", label: "Importar planilhas", icon: Users });
+    navigationItems.push({
+      href: "/dashboard/onboarding",
+      label: "Configuração inicial",
+      icon: Settings,
+    });
   }
 
   if (activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER") {

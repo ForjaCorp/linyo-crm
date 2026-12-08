@@ -110,9 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     crmUserRef.current = crmUser;
   }, [crmUser]);
 
-  useEffect(() => {
-    activeWorkspaceRef.current = activeWorkspace;
-  }, [activeWorkspace]);
+  // Set during render: child effects run before a parent effect and would miss the workspace.
+  activeWorkspaceRef.current = activeWorkspace;
 
   // Helper function to call the backend API.
   // Uses synchronous sessionRef to prevent any race conditions or fetching with stale state.

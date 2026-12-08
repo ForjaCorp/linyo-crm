@@ -57,6 +57,71 @@ test("signs in with the local Supabase fake and opens the workspace", async ({ p
   await expect(page.getByRole("heading", { name: /Boas-vindas, Maria Souza!/ })).toBeVisible();
 });
 
+test("admin can use the onboarding and skip optional setup steps", async ({ page }) => {
+  await mockAuthenticatedSession(page);
+  const workspaceHeaders: string[] = [];
+  page.on("request", (request) => {
+    const { origin, pathname } = new URL(request.url());
+    // /auth/me and /workspaces run before a workspace is chosen.
+    if (origin === "http://localhost:4000" && !["/auth/me", "/workspaces"].includes(pathname)) {
+      workspaceHeaders.push(
+        request.headers()["x-workspace-id"] || `${request.method()} ${pathname}`,
+      );
+    }
+  });
+  await mockCrmApi(page, {
+    "/v1/contacts": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ items: [], total: 0 }),
+      }),
+    "/v1/pipelines/default/board": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ pipeline: { id: "pipeline-e2e", name: "Comercial" }, stages: [] }),
+      }),
+  });
+  await page.goto("http://localhost:3000/dashboard");
+  await expect(page.getByRole("heading", { name: /vamos deixar o linyo pronto/i })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Conecte o WhatsApp da empresa" })).toBeVisible();
+  await page.getByRole("button", { name: "Pular por agora" }).click();
+  await expect(page.getByRole("heading", { name: "Seu funil já está montado" })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Convide quem vai atender seus clientes" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Pular por agora" }).click();
+  await expect(page.getByRole("heading", { name: "Tudo pronto para começar" })).toBeVisible();
+  await page.getByRole("button", { name: "Ir para o painel" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(workspaceHeaders.length).toBeGreaterThan(0);
+  expect(workspaceHeaders.filter((workspaceId) => workspaceId !== workspace.id)).toEqual([]);
+});
+
+test("admin of a workspace with contacts stays on the dashboard", async ({ page }) => {
+  await mockAuthenticatedSession(page);
+  await page.goto("http://localhost:3000/dashboard");
+  await expect(page.getByText("Contatos cadastrados no seu CRM.")).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("non-admin cannot access workspace onboarding", async ({ page }) => {
+  await mockAuthenticatedSession(page);
+  await mockCrmApi(page, {
+    "/workspaces": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify([{ ...workspace, role: "SELLER" }]),
+      }),
+  });
+  await page.goto("http://localhost:3000/dashboard/onboarding");
+  await expect(
+    page.getByRole("heading", { name: "Configuração disponível para administradores" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Criar convite" })).toHaveCount(0);
+});
+
 test("shows invalid login credentials in Portuguese", async ({ page }) => {
   await page.route("https://e2e.supabase.test/auth/v1/token**", (route) =>
     route.fulfill({

@@ -135,6 +135,10 @@ Use this when documenting:
 * beta vs production rollout decisions;
 * scope guardrails tied to delivery timing.
 
+### 1.7 Visual identity
+
+[`docs/product/07-identidade-visual.md`](product/07-identidade-visual.md) records the web palette, typography, shape and UI token rules.
+
 ---
 
 ## 2. Engineering documentation

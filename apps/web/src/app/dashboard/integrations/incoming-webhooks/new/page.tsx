@@ -196,28 +196,28 @@ export default function NewIncomingWebhookPage() {
       <div className="space-y-6">
         {/* Breadcrumb */}
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-sm text-slate-400">
-            <Link href="/dashboard/integrations" className="hover:text-indigo-400 transition">
+          <div className="flex items-center gap-2 text-sm text-ink-soft">
+            <Link href="/dashboard/integrations" className="hover:text-ink transition">
               Integrações
             </Link>
             <span>/</span>
             <Link
               href="/dashboard/integrations/incoming-webhooks"
-              className="hover:text-indigo-400 transition"
+              className="hover:text-ink transition"
             >
               Webhooks de Entrada
             </Link>
             <span>/</span>
-            <span className="text-slate-200">Novo Webhook</span>
+            <span className="text-ink-soft">Novo Webhook</span>
           </div>
-          <h2 className="text-3xl font-bold tracking-tight text-white">Criar Webhook</h2>
-          <p className="text-sm text-slate-400 font-normal">
+          <h2 className="text-3xl font-bold tracking-tight text-ink">Criar Webhook</h2>
+          <p className="text-sm text-ink-soft font-normal">
             Configure as regras de entrada e associação de contatos.
           </p>
         </div>
 
         {error && (
-          <div className="rounded-lg border border-red-800 bg-red-900/30 p-4 text-sm text-red-200">
+          <div className="bubble border border-danger bg-danger/10 p-4 text-sm text-danger">
             {error}
           </div>
         )}
@@ -225,32 +225,32 @@ export default function NewIncomingWebhookPage() {
         <form onSubmit={handleSubmit} className="space-y-8">
           <div className="grid gap-6 md:grid-cols-2">
             {/* General Info */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 space-y-4">
-              <h3 className="text-base font-bold text-white border-b border-slate-800 pb-2">
+            <div className="bubble border border-ink-soft bg-ink-soft/40 p-6 space-y-4">
+              <h3 className="text-base font-bold text-ink border-b border-ink-soft pb-2">
                 Informações Gerais
               </h3>
 
               <div className="space-y-4">
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Nome do Webhook *</span>
+                  <span className="block font-medium text-ink-soft">Nome do Webhook *</span>
                   <input
                     required
                     type="text"
                     value={form.name}
                     onChange={(e) => handleChange("name", e.target.value)}
                     placeholder="Ex: RD Station - Conversões"
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Status</span>
+                  <span className="block font-medium text-ink-soft">Status</span>
                   <select
                     value={form.status}
                     onChange={(e) =>
                       handleChange("status", e.target.value as "ACTIVE" | "INACTIVE")
                     }
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   >
                     <option value="ACTIVE">Ativo</option>
                     <option value="INACTIVE">Inativo</option>
@@ -260,16 +260,16 @@ export default function NewIncomingWebhookPage() {
             </div>
 
             {/* Contact Mappings (Paths) */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 space-y-4">
-              <h3 className="text-base font-bold text-white border-b border-slate-800 pb-2">
+            <div className="bubble border border-ink-soft bg-ink-soft/40 p-6 space-y-4">
+              <h3 className="text-base font-bold text-ink border-b border-ink-soft pb-2">
                 Mapeamento do Contato (Dot-path)
               </h3>
 
               <div className="space-y-4">
                 <label className="block space-y-1 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="block font-medium text-slate-300">Caminho do Telefone *</span>
-                    <span className="text-xs text-slate-500 font-mono">contact.phone</span>
+                    <span className="block font-medium text-ink-soft">Caminho do Telefone *</span>
+                    <span className="text-sm text-ink-soft font-mono">contact.phone</span>
                   </div>
                   <input
                     required
@@ -277,77 +277,77 @@ export default function NewIncomingWebhookPage() {
                     value={form.contactPhone}
                     onChange={(e) => handleChange("contactPhone", e.target.value)}
                     placeholder="Ex: data.phone_number"
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500 font-mono text-xs"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action font-mono text-sm"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="block font-medium text-slate-300">Caminho do Nome</span>
-                    <span className="text-xs text-slate-500 font-mono">contact.name</span>
+                    <span className="block font-medium text-ink-soft">Caminho do Nome</span>
+                    <span className="text-sm text-ink-soft font-mono">contact.name</span>
                   </div>
                   <input
                     type="text"
                     value={form.contactName}
                     onChange={(e) => handleChange("contactName", e.target.value)}
                     placeholder="Ex: data.first_name"
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500 font-mono text-xs"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action font-mono text-sm"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="block font-medium text-slate-300">Caminho do E-mail</span>
-                    <span className="text-xs text-slate-500 font-mono">contact.email</span>
+                    <span className="block font-medium text-ink-soft">Caminho do E-mail</span>
+                    <span className="text-sm text-ink-soft font-mono">contact.email</span>
                   </div>
                   <input
                     type="text"
                     value={form.contactEmail}
                     onChange={(e) => handleChange("contactEmail", e.target.value)}
                     placeholder="Ex: data.email"
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500 font-mono text-xs"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action font-mono text-sm"
                   />
                 </label>
               </div>
             </div>
 
             {/* LeadEvent Mappings (Literals) */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 space-y-4 md:col-span-2">
-              <h3 className="text-base font-bold text-white border-b border-slate-800 pb-2">
+            <div className="bubble border border-ink-soft bg-ink-soft/40 p-6 space-y-4 md:col-span-2">
+              <h3 className="text-base font-bold text-ink border-b border-ink-soft pb-2">
                 Valores Fixos do Evento de Lead (Opcionais)
               </h3>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Tipo de Evento</span>
+                  <span className="block font-medium text-ink-soft">Tipo de Evento</span>
                   <input
                     type="text"
                     value={form.leadEventType}
                     onChange={(e) => handleChange("leadEventType", e.target.value)}
                     placeholder="Ex: CONVERSION"
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Plataforma de Origem</span>
+                  <span className="block font-medium text-ink-soft">Plataforma de Origem</span>
                   <input
                     type="text"
                     value={form.leadEventSourcePlatform}
                     onChange={(e) => handleChange("leadEventSourcePlatform", e.target.value)}
                     placeholder="Ex: RD_STATION"
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Canal de Origem</span>
+                  <span className="block font-medium text-ink-soft">Canal de Origem</span>
                   <input
                     type="text"
                     value={form.leadEventSourceChannel}
                     onChange={(e) => handleChange("leadEventSourceChannel", e.target.value)}
                     placeholder="Ex: INBOUND"
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   />
                 </label>
               </div>
@@ -358,13 +358,13 @@ export default function NewIncomingWebhookPage() {
             <button
               disabled={isSubmitting}
               type="submit"
-              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-750 disabled:opacity-60"
+              className="bubble bg-action px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-action disabled:opacity-60"
             >
               {isSubmitting ? "Criando..." : "Criar Webhook"}
             </button>
             <Link
               href="/dashboard/integrations/incoming-webhooks"
-              className="rounded-lg border border-slate-700 bg-slate-800 px-5 py-2.5 text-sm font-semibold text-slate-350 transition hover:bg-slate-700"
+              className="bubble border border-ink-soft bg-ink-soft px-5 py-2.5 text-sm font-semibold text-ink-soft transition hover:bg-ink-soft"
             >
               Cancelar
             </Link>
@@ -373,19 +373,19 @@ export default function NewIncomingWebhookPage() {
 
         {/* Success Modal showing token only ONCE */}
         {createdWebhook && generatedToken && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
-            <div className="w-full max-w-xl rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-6">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-soft/85 ">
+            <div className="w-full max-w-xl bubble border border-ink-soft bg-ink-soft p-6  space-y-6">
               <div className="space-y-2 text-center">
                 <span className="text-4xl">🎉</span>
-                <h3 className="text-xl font-bold text-white">Webhook Criado com Sucesso!</h3>
-                <p className="text-sm text-slate-400">
+                <h3 className="text-xl font-bold text-ink">Webhook Criado com Sucesso!</h3>
+                <p className="text-sm text-ink-soft">
                   Salve os dados de conexão abaixo. O token só será exibido esta vez.
                 </p>
               </div>
 
               <div className="space-y-4">
                 {/* Warning Card */}
-                <div className="rounded-lg border border-amber-900/50 bg-amber-950/30 p-4 text-xs text-amber-200">
+                <div className="bubble border border-warning/50 bg-warning/10 p-4 text-sm text-warning">
                   <span className="font-bold block uppercase mb-1">Atenção!</span>
                   Por questões de segurança, este token é criptografado no banco de dados e não
                   poderá ser recuperado ou visualizado novamente. Se você fechar este modal sem
@@ -394,17 +394,15 @@ export default function NewIncomingWebhookPage() {
 
                 {/* Secret Token Field */}
                 <div className="space-y-1">
-                  <span className="block text-xs font-semibold text-slate-400">
-                    Token de Acesso
-                  </span>
-                  <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
-                    <span className="flex-1 font-mono text-xs text-indigo-300 break-all select-all">
+                  <span className="block text-sm font-semibold text-ink-soft">Token de Acesso</span>
+                  <div className="flex items-center gap-2 bubble border border-ink-soft bg-ink-soft/60 p-2.5">
+                    <span className="flex-1 font-mono text-sm text-ink break-all select-all">
                       {generatedToken}
                     </span>
                     <button
                       onClick={() => handleCopy(generatedToken, "token")}
                       type="button"
-                      className="rounded bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-slate-750 transition"
+                      className="rounded bg-ink-soft px-3 py-1 text-sm font-medium text-ink-soft hover:bg-ink-soft transition"
                     >
                       {copiedToken ? "Copiado!" : "Copiar"}
                     </button>
@@ -414,17 +412,17 @@ export default function NewIncomingWebhookPage() {
                 {/* Absolute URL Field */}
                 {absoluteUrl && (
                   <div className="space-y-1">
-                    <span className="block text-xs font-semibold text-slate-400">
+                    <span className="block text-sm font-semibold text-ink-soft">
                       URL de Endpoint (Produção / Dev)
                     </span>
-                    <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
-                      <span className="flex-1 font-mono text-xs text-slate-300 break-all select-all">
+                    <div className="flex items-center gap-2 bubble border border-ink-soft bg-ink-soft/60 p-2.5">
+                      <span className="flex-1 font-mono text-sm text-ink-soft break-all select-all">
                         {absoluteUrl}
                       </span>
                       <button
                         onClick={() => handleCopy(absoluteUrl, "url")}
                         type="button"
-                        className="rounded bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-slate-750 transition"
+                        className="rounded bg-ink-soft px-3 py-1 text-sm font-medium text-ink-soft hover:bg-ink-soft transition"
                       >
                         {copiedUrl ? "Copiado!" : "Copiar"}
                       </button>
@@ -434,17 +432,17 @@ export default function NewIncomingWebhookPage() {
 
                 {/* Relative Endpoint Field */}
                 <div className="space-y-1">
-                  <span className="block text-xs font-semibold text-slate-400">
+                  <span className="block text-sm font-semibold text-ink-soft">
                     Endpoint Relativo
                   </span>
-                  <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
-                    <span className="flex-1 font-mono text-xs text-slate-400 break-all select-all">
+                  <div className="flex items-center gap-2 bubble border border-ink-soft bg-ink-soft/60 p-2.5">
+                    <span className="flex-1 font-mono text-sm text-ink-soft break-all select-all">
                       {relativePath}
                     </span>
                     <button
                       onClick={() => handleCopy(relativePath, "relative")}
                       type="button"
-                      className="rounded bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-slate-750 transition"
+                      className="rounded bg-ink-soft px-3 py-1 text-sm font-medium text-ink-soft hover:bg-ink-soft transition"
                     >
                       {copiedRelative ? "Copiado!" : "Copiar"}
                     </button>
@@ -456,7 +454,7 @@ export default function NewIncomingWebhookPage() {
                 <button
                   onClick={handleCloseModal}
                   type="button"
-                  className="w-full sm:w-auto rounded-lg bg-indigo-650 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition"
+                  className="w-full sm:w-auto bubble bg-action px-6 py-2.5 text-sm font-semibold text-ink hover:bg-action transition"
                 >
                   Entendi e Fechar
                 </button>

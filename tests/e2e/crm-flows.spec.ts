@@ -501,7 +501,7 @@ test("lets a seller claim an unassigned conversation and qualify it", async ({ p
 
   await page.getByRole("button", { name: "Assumir", exact: true }).click();
   await expect(page.getByText("Você está atendendo esta conversa")).toBeVisible();
-  await page.getByRole("button", { name: "Qualificar" }).click();
+  await page.getByRole("button", { name: "Virar venda" }).click();
   await expect(page.getByText("Oportunidade criada no funil")).toBeVisible();
 });
 
@@ -587,7 +587,7 @@ test("manages local settings and updates the default tab loaded in the inbox", a
   });
   await page.goto("http://localhost:3000/dashboard/inbox");
   const mineTabButton = page.getByRole("button", { name: "Minhas", exact: true });
-  await expect(mineTabButton).toHaveClass(/text-brand-orange/);
+  await expect(mineTabButton).toHaveClass(/bg-canvas.*text-ink/);
 });
 
 test("Enter in the quick reply fields does not send the chat message", async ({ page }) => {

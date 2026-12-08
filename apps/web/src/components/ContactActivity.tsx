@@ -133,31 +133,29 @@ export function ContactActivity({ contactId }: { contactId: string }) {
   }
 
   return (
-    <section className="space-y-5 rounded-2xl border border-border-brand bg-brand-purple/20 p-5 shadow-xl">
+    <section className="space-y-5 bubble border border-line bg-surface/20 p-5 ">
       <div>
         <h3 className="font-heading text-xl font-bold">Atividades e histórico</h3>
-        <p className="mt-1 text-sm text-brand-white-muted">
-          Notas, próximos passos e interações deste contato.
-        </p>
+        <p className="mt-1 text-sm text-ink">Notas, próximos passos e interações deste contato.</p>
       </div>
       {error ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+          className="bubble border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
         >
           {error}
         </p>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <form
-          className="space-y-3 rounded-xl border border-border-brand p-4"
+          className="space-y-3 bubble border border-line p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void submit("note");
           }}
         >
           <p className="flex items-center gap-2 text-sm font-semibold">
-            <StickyNote className="h-4 w-4 text-brand-orange" /> Nova nota
+            <StickyNote className="h-4 w-4 text-ink" /> Nova nota
           </p>
           <textarea
             aria-label="Texto da nota"
@@ -166,26 +164,26 @@ export function ContactActivity({ contactId }: { contactId: string }) {
             rows={3}
             maxLength={5000}
             required
-            className="w-full rounded-lg border border-border-brand bg-brand-purple-dark p-3 text-sm outline-none focus:border-brand-orange"
+            className="w-full bubble border border-line bg-canvas p-3 text-sm outline-none focus:border-action"
             placeholder="Registre um detalhe importante da conversa"
           />
           <button
             type="submit"
             disabled={busy || !note.trim()}
-            className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            className="bubble bg-action px-4 py-2 text-sm font-semibold disabled:opacity-50"
           >
             Salvar nota
           </button>
         </form>
         <form
-          className="space-y-3 rounded-xl border border-border-brand p-4"
+          className="space-y-3 bubble border border-line p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void submit("task");
           }}
         >
           <p className="flex items-center gap-2 text-sm font-semibold">
-            <ListTodo className="h-4 w-4 text-brand-orange" /> Novo acompanhamento
+            <ListTodo className="h-4 w-4 text-ink" /> Novo acompanhamento
           </p>
           <input
             aria-label="Título da tarefa"
@@ -193,24 +191,24 @@ export function ContactActivity({ contactId }: { contactId: string }) {
             onChange={(event) => setTitle(event.target.value)}
             required
             maxLength={160}
-            className="w-full rounded-lg border border-border-brand bg-brand-purple-dark p-3 text-sm outline-none focus:border-brand-orange"
+            className="w-full bubble border border-line bg-canvas p-3 text-sm outline-none focus:border-action"
             placeholder="Ex.: Retornar sobre a proposta"
           />
-          <label className="block text-xs text-brand-white-muted">
+          <label className="block text-sm text-ink">
             Vencimento (opcional)
             <input
               type="datetime-local"
               value={dueAt}
               onChange={(event) => setDueAt(event.target.value)}
-              className="mt-1 block w-full rounded-lg border border-border-brand bg-brand-purple-dark p-2 text-sm text-brand-white"
+              className="mt-1 block w-full bubble border border-line bg-canvas p-2 text-sm text-ink"
             />
           </label>
-          <label className="block text-xs text-brand-white-muted">
+          <label className="block text-sm text-ink">
             Responsável
             <select
               value={assignee}
               onChange={(event) => setAssignee(event.target.value)}
-              className="mt-1 block w-full rounded-lg border border-border-brand bg-brand-purple-dark p-2 text-sm text-brand-white"
+              className="mt-1 block w-full bubble border border-line bg-canvas p-2 text-sm text-ink"
             >
               <option value="">Eu</option>
               {members.map((member) => (
@@ -223,7 +221,7 @@ export function ContactActivity({ contactId }: { contactId: string }) {
           <button
             type="submit"
             disabled={busy || !title.trim()}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            className="inline-flex items-center gap-2 bubble bg-action px-4 py-2 text-sm font-semibold disabled:opacity-50"
           >
             <Plus className="h-4 w-4" /> Criar tarefa
           </button>
@@ -232,7 +230,7 @@ export function ContactActivity({ contactId }: { contactId: string }) {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h4 className="font-semibold">Tarefas pendentes</h4>
-          <label className="text-xs text-brand-white-muted">
+          <label className="text-sm text-ink">
             Filtrar histórico{" "}
             <select
               aria-label="Filtrar timeline"
@@ -241,7 +239,7 @@ export function ContactActivity({ contactId }: { contactId: string }) {
                 setCategory(event.target.value);
                 setPage(1);
               }}
-              className="ml-2 rounded-lg border border-border-brand bg-brand-purple-dark p-2 text-brand-white"
+              className="ml-2 bubble border border-line bg-canvas p-2 text-ink"
             >
               <option value="all">Tudo</option>
               <option value="notes">Notas</option>
@@ -256,11 +254,11 @@ export function ContactActivity({ contactId }: { contactId: string }) {
           .map((task) => (
             <div
               key={task.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border-brand/70 p-3"
+              className="flex items-center justify-between gap-3 bubble border border-line/70 p-3"
             >
               <div>
                 <p className="text-sm font-medium">{task.title}</p>
-                <p className="text-xs text-brand-white-muted">
+                <p className="text-sm text-ink">
                   {task.dueAt
                     ? `Vence em ${new Date(task.dueAt).toLocaleString("pt-BR")}`
                     : "Sem vencimento"}
@@ -270,7 +268,7 @@ export function ContactActivity({ contactId }: { contactId: string }) {
                 type="button"
                 onClick={() => void completeTask(task.id)}
                 aria-label={`Concluir ${task.title}`}
-                className="rounded-lg border border-border-brand p-2 hover:border-brand-orange"
+                className="bubble border border-line p-2 hover:border-action"
               >
                 <Check className="h-4 w-4" />
               </button>
@@ -279,7 +277,7 @@ export function ContactActivity({ contactId }: { contactId: string }) {
         {events.length ? (
           <ol className="space-y-2">
             {events.map((event) => (
-              <li key={event.id} className="border-l-2 border-brand-orange/60 pl-3 py-1">
+              <li key={event.id} className="border-l-2 border-action/60 pl-3 py-1">
                 <p className="text-sm font-medium">{event.title}</p>
                 {event.description ? (
                   editingNoteId === event.id ? (
@@ -289,23 +287,21 @@ export function ContactActivity({ contactId }: { contactId: string }) {
                       onChange={(change) => setNote(change.target.value)}
                       maxLength={5000}
                       rows={3}
-                      className="mt-1 w-full rounded-lg border border-border-brand bg-brand-purple-dark p-3 text-sm"
+                      className="mt-1 w-full bubble border border-line bg-canvas p-3 text-sm"
                     />
                   ) : (
-                    <p className="mt-1 whitespace-pre-wrap text-sm text-brand-white-muted">
-                      {event.description}
-                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{event.description}</p>
                   )
                 ) : null}
                 {event.metadata?.noteId &&
                 (event.actor?.id === crmUser?.id || activeWorkspace?.role === "ADMIN") ? (
-                  <div className="mt-2 flex gap-3 text-xs">
+                  <div className="mt-2 flex gap-3 text-sm">
                     {editingNoteId === event.id ? (
                       <>
                         <button
                           type="button"
                           onClick={() => void editNote(event.metadata?.noteId ?? "")}
-                          className="text-brand-orange hover:underline"
+                          className="text-ink hover:underline"
                         >
                           Salvar
                         </button>
@@ -315,7 +311,7 @@ export function ContactActivity({ contactId }: { contactId: string }) {
                             setEditingNoteId(null);
                             setNote("");
                           }}
-                          className="text-brand-white-muted hover:underline"
+                          className="text-ink hover:underline"
                         >
                           Cancelar
                         </button>
@@ -328,14 +324,14 @@ export function ContactActivity({ contactId }: { contactId: string }) {
                             setEditingNoteId(event.id);
                             setNote(event.description ?? "");
                           }}
-                          className="text-brand-orange hover:underline"
+                          className="text-ink hover:underline"
                         >
                           Editar nota
                         </button>
                         <button
                           type="button"
                           onClick={() => void removeNote(event.metadata?.noteId ?? "")}
-                          className="text-red-300 hover:underline"
+                          className="text-danger hover:underline"
                         >
                           Remover
                         </button>
@@ -343,7 +339,7 @@ export function ContactActivity({ contactId }: { contactId: string }) {
                     )}
                   </div>
                 ) : null}
-                <p className="mt-1 text-xs text-brand-purple-muted">
+                <p className="mt-1 text-sm text-ink-soft">
                   {new Date(event.createdAt).toLocaleString("pt-BR")}
                   {event.actor?.name ? ` · ${event.actor.name}` : ""}
                 </p>
@@ -351,33 +347,33 @@ export function ContactActivity({ contactId }: { contactId: string }) {
             ))}
           </ol>
         ) : (
-          <p className="text-sm text-brand-white-muted">Nenhum evento para este filtro.</p>
+          <p className="text-sm text-ink">Nenhum evento para este filtro.</p>
         )}
         {total > 30 ? (
-          <div className="flex items-center justify-between border-t border-border-brand/50 pt-3 text-sm">
+          <div className="flex items-center justify-between border-t border-line/50 pt-3 text-sm">
             <button
               type="button"
               disabled={page === 1}
               onClick={() => setPage((current) => current - 1)}
-              className="rounded-lg border border-border-brand px-3 py-2 disabled:opacity-40"
+              className="bubble border border-line px-3 py-2 disabled:opacity-40"
             >
               Mais recentes
             </button>
-            <span className="text-xs text-brand-white-muted">
+            <span className="text-sm text-ink">
               Página {page} de {Math.ceil(total / 30)}
             </span>
             <button
               type="button"
               disabled={page >= Math.ceil(total / 30)}
               onClick={() => setPage((current) => current + 1)}
-              className="rounded-lg border border-border-brand px-3 py-2 disabled:opacity-40"
+              className="bubble border border-line px-3 py-2 disabled:opacity-40"
             >
               Mais antigas
             </button>
           </div>
         ) : null}
         {busy ? (
-          <p className="inline-flex items-center gap-2 text-xs text-brand-white-muted">
+          <p className="inline-flex items-center gap-2 text-sm text-ink">
             <Loader2 className="h-4 w-4 animate-spin" /> Salvando…
           </p>
         ) : null}

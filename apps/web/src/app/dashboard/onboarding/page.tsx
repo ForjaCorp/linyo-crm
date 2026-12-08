@@ -56,15 +56,12 @@ export default function OnboardingPage() {
 
   if (activeWorkspace?.role !== "ADMIN") {
     return (
-      <section className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-border-brand bg-brand-purple/20 p-6">
+      <section className="mx-auto max-w-2xl space-y-4 bubble border border-line bg-surface/20 p-6">
         <h2 className="text-xl font-bold">Configuração disponível para administradores</h2>
-        <p className="text-sm text-brand-white-muted">
-          Peça a um administrador do workspace para concluir essa configuração.
+        <p className="text-sm text-ink">
+          Peça a um administrador da empresa para concluir essa configuração.
         </p>
-        <Link
-          className="inline-flex min-h-11 items-center text-brand-orange underline"
-          href="/dashboard"
-        >
+        <Link className="inline-flex min-h-11 items-center text-ink underline" href="/dashboard">
           Voltar ao início
         </Link>
       </section>
@@ -78,7 +75,7 @@ export default function OnboardingPage() {
     <div className="mx-auto w-full max-w-3xl space-y-6 pb-8">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-brand-orange">
+          <p className="text-sm text-ink">
             Configuração inicial · {step + 1} de {steps.length}
           </p>
           <h2 className="mt-1 text-2xl font-bold md:text-3xl">
@@ -88,7 +85,7 @@ export default function OnboardingPage() {
         <button
           type="button"
           onClick={dismiss}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm text-brand-white-muted hover:bg-brand-purple-light/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-orange"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 bubble px-3 text-sm text-ink hover:bg-line/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-action"
           aria-label="Fechar configuração por agora"
         >
           <X className="h-4 w-4" />
@@ -101,7 +98,7 @@ export default function OnboardingPage() {
           <div
             key={label}
             aria-current={index === step ? "step" : undefined}
-            className={`min-w-0 border-t-2 pt-2 text-[11px] sm:text-sm ${index <= step ? "border-brand-orange text-brand-white" : "border-border-brand text-brand-purple-muted"}`}
+            className={`min-w-0 border-t-2 pt-2 text-sm sm:text-sm ${index <= step ? "border-action text-ink" : "border-line text-ink-soft"}`}
           >
             <span className="mr-1">
               {index < step ? (
@@ -115,15 +112,15 @@ export default function OnboardingPage() {
         ))}
       </nav>
 
-      <section className="min-h-64 rounded-2xl border border-border-brand bg-brand-purple/20 p-5 md:p-8">
+      <section className="min-h-64 bubble border border-line bg-surface/20 p-5 md:p-8">
         {step === 0 && (
           <div className="space-y-4">
             <h3 className="text-xl font-bold">Bem-vindo ao Linyo, {activeWorkspace.name}!</h3>
-            <p className="max-w-xl text-sm leading-6 text-brand-white-muted">
+            <p className="max-w-xl text-sm leading-6 text-ink">
               Em poucos minutos, você pode conectar o WhatsApp, conhecer seu funil e chamar sua
               equipe. Você pode pular qualquer etapa e voltar quando quiser.
             </p>
-            <p className="text-sm text-brand-white-muted">
+            <p className="text-sm text-ink">
               O funil comercial padrão já está disponível para começar.
             </p>
           </div>
@@ -132,7 +129,7 @@ export default function OnboardingPage() {
           <div className="space-y-4">
             <div>
               <h3 className="text-xl font-bold">Conecte o WhatsApp da empresa</h3>
-              <p className="mt-1 text-sm text-brand-white-muted">
+              <p className="mt-1 text-sm text-ink">
                 Use a câmera do celular para ler o QR Code. Se preferir, faça isso depois.
               </p>
             </div>
@@ -143,7 +140,7 @@ export default function OnboardingPage() {
           <div className="space-y-4">
             <div>
               <h3 className="text-xl font-bold">Seu funil já está montado</h3>
-              <p className="mt-1 text-sm text-brand-white-muted">
+              <p className="mt-1 text-sm text-ink">
                 Comece pelas etapas padrão e personalize a rotina da equipe conforme necessário.
               </p>
             </div>
@@ -152,7 +149,7 @@ export default function OnboardingPage() {
             </output>
             <Link
               href="/dashboard/pipeline"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-brand px-4 text-sm hover:border-brand-orange focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-orange"
+              className="inline-flex min-h-11 items-center gap-2 bubble border border-line px-4 text-sm hover:border-action focus-visible:outline focus-visible:outline-2 focus-visible:outline-action"
             >
               Abrir o funil <ArrowRight className="h-4 w-4" />
             </Link>
@@ -162,12 +159,12 @@ export default function OnboardingPage() {
           <div className="space-y-4">
             <div>
               <h3 className="text-xl font-bold">Convide quem vai atender seus clientes</h3>
-              <p className="mt-1 text-sm text-brand-white-muted">
+              <p className="mt-1 text-sm text-ink">
                 Crie um convite e compartilhe o link com a pessoa. Também é possível fazer isso
                 depois.
               </p>
             </div>
-            <p className="text-xs text-brand-white-muted">
+            <p className="text-sm text-ink">
               {hasTeam
                 ? "Sua equipe já tem outros membros."
                 : "Você pode convidar por e-mail e escolher o papel de acesso."}
@@ -178,7 +175,7 @@ export default function OnboardingPage() {
         {step === 4 && (
           <div className="space-y-4">
             <h3 className="text-xl font-bold">Tudo pronto para começar</h3>
-            <p className="text-sm leading-6 text-brand-white-muted">
+            <p className="text-sm leading-6 text-ink">
               Seu espaço está preparado. Cadastre o primeiro contato, acompanhe as oportunidades no
               funil e conecte a equipe quando quiser.
             </p>
@@ -196,7 +193,7 @@ export default function OnboardingPage() {
           <button
             type="button"
             onClick={previous}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border-brand px-4 text-sm hover:bg-brand-purple-light/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-orange"
+            className="inline-flex min-h-11 items-center justify-center gap-2 bubble border border-line px-4 text-sm hover:bg-line/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-action"
           >
             <ArrowLeft className="h-4 w-4" />
             Voltar
@@ -210,7 +207,7 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 onClick={next}
-                className="min-h-11 rounded-lg px-4 text-sm text-brand-white-muted hover:text-brand-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-orange"
+                className="min-h-11 bubble px-4 text-sm text-ink hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-action"
               >
                 Pular por agora
               </button>
@@ -218,7 +215,7 @@ export default function OnboardingPage() {
             <button
               type="button"
               onClick={next}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-orange px-5 text-sm font-bold text-brand-purple-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-white"
+              className="inline-flex min-h-11 items-center justify-center gap-2 bubble bg-action px-5 text-sm font-bold text-chrome focus-visible:outline focus-visible:outline-2 focus-visible:outline-on-chrome"
             >
               Continuar <ArrowRight className="h-4 w-4" />
             </button>
@@ -227,7 +224,7 @@ export default function OnboardingPage() {
           <button
             type="button"
             onClick={dismiss}
-            className="min-h-11 rounded-lg bg-brand-orange px-5 text-sm font-bold text-brand-purple-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-white"
+            className="min-h-11 bubble bg-action px-5 text-sm font-bold text-chrome focus-visible:outline focus-visible:outline-2 focus-visible:outline-on-chrome"
           >
             Ir para o painel
           </button>

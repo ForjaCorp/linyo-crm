@@ -83,20 +83,18 @@ export default function ContactDetailPage() {
     <div className="space-y-6 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-orange">
-            Contato
-          </p>
-          <h2 className="font-heading text-3xl font-bold tracking-tight text-brand-white">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-ink">Contato</p>
+          <h2 className="font-heading text-3xl font-bold tracking-tight text-ink">
             {contact?.name || "Carregando..."}
           </h2>
-          <p className="text-sm text-brand-white-muted">
+          <p className="text-sm text-ink">
             Informações do contato na empresa{" "}
-            <strong className="text-brand-white">{activeWorkspace?.name}</strong>.
+            <strong className="text-ink">{activeWorkspace?.name}</strong>.
           </p>
         </div>
 
         <Link
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-white-muted hover:text-brand-white transition"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-ink transition"
           href="/dashboard/contacts"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -104,59 +102,55 @@ export default function ContactDetailPage() {
         </Link>
       </div>
 
-      <div className="rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 shadow-xl relative overflow-hidden">
-        <div className="absolute -top-10 -left-10 w-24 h-24 bg-brand-orange/5 rounded-full blur-2xl pointer-events-none" />
-
+      <div className="bubble border border-line bg-surface/20  p-6  relative overflow-hidden">
         {isLoading ? (
-          <div className="py-16 text-center text-xs text-brand-white-muted font-medium flex items-center justify-center gap-2">
-            <Loader2 className="h-5 w-5 animate-spin text-brand-orange" />
+          <div className="py-16 text-center text-sm text-ink font-medium flex items-center justify-center gap-2">
+            <Loader2 className="h-5 w-5 animate-spin text-ink" />
             <span>Carregando contato...</span>
           </div>
         ) : error ? (
-          <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4.5 text-sm text-red-400">
+          <div className="bubble border border-danger/20 bg-danger/5 p-4.5 text-sm text-danger">
             {error}
           </div>
         ) : !contact ? (
-          <div className="py-16 text-center text-sm text-brand-white-muted italic">
-            Contato não encontrado.
-          </div>
+          <div className="py-16 text-center text-sm text-ink italic">Contato não encontrado.</div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2">
             <DetailField
               label="Nome"
               value={contact.name}
-              icon={<User className="h-4 w-4 text-brand-orange" />}
+              icon={<User className="h-4 w-4 text-ink" />}
             />
             <DetailField
               label="Telefone"
               value={contact.phoneE164}
-              icon={<Phone className="h-4 w-4 text-brand-orange" />}
+              icon={<Phone className="h-4 w-4 text-ink" />}
               mono
             />
             <DetailField
               label="Email"
               value={contact.email || "Não informado"}
-              icon={<Mail className="h-4 w-4 text-brand-orange" />}
+              icon={<Mail className="h-4 w-4 text-ink" />}
             />
             <DetailField
               label="Origem original"
               value={contact.originalSource || "Não informado"}
-              icon={<Globe className="h-4 w-4 text-brand-orange" />}
+              icon={<Globe className="h-4 w-4 text-ink" />}
             />
             <DetailField
               label="Última origem"
               value={contact.lastSource || "Não informada"}
-              icon={<Globe className="h-4 w-4 text-brand-orange" />}
+              icon={<Globe className="h-4 w-4 text-ink" />}
             />
             <DetailField
               label="Criado em"
               value={new Date(contact.createdAt).toLocaleString("pt-BR")}
-              icon={<Calendar className="h-4 w-4 text-brand-orange" />}
+              icon={<Calendar className="h-4 w-4 text-ink" />}
             />
             <DetailField
               label="Atualizado em"
               value={new Date(contact.updatedAt).toLocaleString("pt-BR")}
-              icon={<Calendar className="h-4 w-4 text-brand-orange" />}
+              icon={<Calendar className="h-4 w-4 text-ink" />}
             />
             <DetailField
               label="Última interação"
@@ -165,7 +159,7 @@ export default function ContactDetailPage() {
                   ? new Date(contact.lastInteractionAt).toLocaleString("pt-BR")
                   : "Nenhuma interação registrada"
               }
-              icon={<Clock className="h-4 w-4 text-brand-orange" />}
+              icon={<Clock className="h-4 w-4 text-ink" />}
             />
           </div>
         )}
@@ -187,14 +181,12 @@ function DetailField({
   mono?: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-border-brand/40 bg-brand-purple-dark/50 p-4.5 flex items-start gap-3.5">
+    <div className="bubble border border-line/40 bg-surface/50 p-4.5 flex items-start gap-3.5">
       {icon && <div className="mt-0.5 shrink-0">{icon}</div>}
       <div className="space-y-1 min-w-0">
-        <div className="text-[10px] uppercase font-bold tracking-wider text-brand-purple-muted">
-          {label}
-        </div>
+        <div className="text-sm uppercase font-bold tracking-wider text-ink-soft">{label}</div>
         <div
-          className={`break-all text-sm font-semibold text-brand-white leading-relaxed ${mono ? "font-mono" : ""}`}
+          className={`break-all text-sm font-semibold text-ink leading-relaxed ${mono ? "font-mono" : ""}`}
         >
           {value}
         </div>

@@ -116,24 +116,21 @@ export default function OutgoingWebhooksPage() {
     <RoleGuard allowedRoles={["ADMIN", "MANAGER"]}>
       <div className="mx-auto max-w-6xl space-y-8">
         <div>
-          <div className="text-sm text-slate-400">
+          <div className="text-sm text-ink-soft">
             <Link href="/dashboard/integrations">Integrações</Link> / Webhooks de saída
           </div>
-          <h1 className="mt-2 text-3xl font-bold text-white">Webhooks de saída</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="mt-2 text-3xl font-bold text-ink">Webhooks de saída</h1>
+          <p className="mt-1 text-sm text-ink-soft">
             Envie eventos do Linyo com assinatura HMAC-SHA256.
           </p>
         </div>
         {error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-red-800 bg-red-950/50 p-3 text-red-200"
-          >
+          <p role="alert" className="bubble border border-danger bg-danger/10 p-3 text-danger">
             {error}
           </p>
         )}
         {newSecret && (
-          <div className="rounded-lg border border-amber-700 bg-amber-950/40 p-4 text-amber-100">
+          <div className="bubble border border-warning bg-warning/10 p-4 text-warning">
             <strong>Copie agora seu segredo de assinatura.</strong>
             <p className="mt-2 break-all font-mono text-sm">{newSecret}</p>
             <button type="button" className="mt-2 underline" onClick={() => setNewSecret(null)}>
@@ -143,21 +140,21 @@ export default function OutgoingWebhooksPage() {
         )}
         <form
           onSubmit={createWebhook}
-          className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/40 p-6"
+          className="space-y-4 bubble border border-ink-soft bg-ink-soft/40 p-6"
         >
-          <h2 className="text-lg font-semibold text-white">Novo destino</h2>
+          <h2 className="text-lg font-semibold text-ink">Novo destino</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm text-slate-300">
+            <label className="text-sm text-ink-soft">
               Nome
               <input
                 required
                 maxLength={100}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                className="mt-1 block w-full bubble border border-ink-soft bg-ink-soft px-3 py-2 text-ink"
               />
             </label>
-            <label className="text-sm text-slate-300">
+            <label className="text-sm text-ink-soft">
               URL HTTPS
               <input
                 required
@@ -165,15 +162,15 @@ export default function OutgoingWebhooksPage() {
                 placeholder="https://exemplo.com/webhook"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                className="mt-1 block w-full bubble border border-ink-soft bg-ink-soft px-3 py-2 text-ink"
               />
             </label>
           </div>
           <fieldset>
-            <legend className="mb-2 text-sm text-slate-300">Eventos</legend>
+            <legend className="mb-2 text-sm text-ink-soft">Eventos</legend>
             <div className="grid gap-2 sm:grid-cols-3">
               {events.map((item) => (
-                <label key={item} className="flex items-center gap-2 text-sm text-slate-300">
+                <label key={item} className="flex items-center gap-2 text-sm text-ink-soft">
                   <input
                     type="checkbox"
                     checked={selectedEvents.includes(item)}
@@ -190,34 +187,34 @@ export default function OutgoingWebhooksPage() {
           </fieldset>
           <button
             type="submit"
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white"
+            className="bubble bg-action px-4 py-2 text-sm font-semibold text-ink"
           >
             Criar webhook
           </button>
         </form>
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-white">Destinos cadastrados</h2>
+          <h2 className="text-xl font-semibold text-ink">Destinos cadastrados</h2>
           {loading ? (
-            <p className="text-slate-400">Carregando…</p>
+            <p className="text-ink-soft">Carregando…</p>
           ) : webhooks.length === 0 ? (
-            <p className="rounded-lg border border-slate-800 p-5 text-slate-400">
+            <p className="bubble border border-ink-soft p-5 text-ink-soft">
               Nenhum webhook de saída cadastrado.
             </p>
           ) : (
             webhooks.map((webhook) => (
               <article
                 key={webhook.id}
-                className="flex flex-col justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900/40 p-4 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-3 bubble border border-ink-soft bg-ink-soft/40 p-4 sm:flex-row sm:items-center"
               >
                 <div>
-                  <h3 className="font-semibold text-white">{webhook.name}</h3>
-                  <p className="break-all text-sm text-slate-400">{webhook.url}</p>
-                  <p className="mt-1 text-xs text-slate-500">{webhook.events.join(", ")}</p>
+                  <h3 className="font-semibold text-ink">{webhook.name}</h3>
+                  <p className="break-all text-sm text-ink-soft">{webhook.url}</p>
+                  <p className="mt-1 text-sm text-ink-soft">{webhook.events.join(", ")}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void toggle(webhook)}
-                  className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-200"
+                  className="bubble border border-ink-soft px-3 py-2 text-sm text-ink-soft"
                 >
                   {webhook.status === "ACTIVE" ? "Desativar" : "Ativar"}
                 </button>
@@ -226,15 +223,15 @@ export default function OutgoingWebhooksPage() {
           )}
         </section>
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-white">Últimas entregas</h2>
+          <h2 className="text-xl font-semibold text-ink">Últimas entregas</h2>
           {deliveries.length === 0 ? (
-            <p className="rounded-lg border border-slate-800 p-5 text-slate-400">
+            <p className="bubble border border-ink-soft p-5 text-ink-soft">
               As entregas aparecerão aqui quando um evento ocorrer.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-slate-800">
+            <div className="overflow-x-auto bubble border border-ink-soft">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-900 text-slate-400">
+                <thead className="bg-ink-soft text-ink-soft">
                   <tr>
                     <th className="p-3">Evento</th>
                     <th className="p-3">Status</th>
@@ -245,20 +242,20 @@ export default function OutgoingWebhooksPage() {
                 </thead>
                 <tbody>
                   {deliveries.map((item) => (
-                    <tr key={item.id} className="border-t border-slate-800 text-slate-300">
+                    <tr key={item.id} className="border-t border-ink-soft text-ink-soft">
                       <td className="p-3">{item.eventType}</td>
                       <td className="p-3">
                         {item.status}
                         {item.attempts?.length ? (
                           <details className="mt-1">
-                            <summary className="cursor-pointer text-xs text-indigo-300">
+                            <summary className="cursor-pointer text-sm text-ink">
                               Ver tentativas ({item.attempts.length})
                             </summary>
                             <ol className="mt-2 space-y-2">
                               {item.attempts.map((attempt) => (
                                 <li
                                   key={attempt.id}
-                                  className="border-l border-slate-700 pl-2 text-xs"
+                                  className="border-l border-ink-soft pl-2 text-sm"
                                 >
                                   <span>
                                     Tentativa {attempt.attemptNumber} ·{" "}
@@ -266,10 +263,10 @@ export default function OutgoingWebhooksPage() {
                                     {attempt.responseStatusCode ?? "—"}
                                   </span>
                                   {attempt.errorMessage && (
-                                    <p className="text-red-300">{attempt.errorMessage}</p>
+                                    <p className="text-danger">{attempt.errorMessage}</p>
                                   )}
                                   {attempt.responseBody && (
-                                    <pre className="mt-1 max-w-sm overflow-auto whitespace-pre-wrap text-slate-400">
+                                    <pre className="mt-1 max-w-sm overflow-auto whitespace-pre-wrap text-ink-soft">
                                       {attempt.responseBody}
                                     </pre>
                                   )}
@@ -279,7 +276,7 @@ export default function OutgoingWebhooksPage() {
                           </details>
                         ) : null}
                         {item.errorMessage ? (
-                          <p className="max-w-sm text-xs text-red-300">{item.errorMessage}</p>
+                          <p className="max-w-sm text-sm text-danger">{item.errorMessage}</p>
                         ) : null}
                       </td>
                       <td className="p-3">{item.attemptCount}</td>

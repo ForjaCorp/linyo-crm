@@ -128,18 +128,18 @@ export function GlobalSearch() {
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border-brand bg-brand-purple/20 px-3 py-2 text-sm text-brand-white-muted hover:text-brand-white focus-visible:outline-2 focus-visible:outline-brand-orange"
+        className="inline-flex shrink-0 items-center gap-2 bubble border border-on-chrome/30 bg-on-chrome/10 px-3 py-2 text-sm text-on-chrome hover:text-highlight focus-visible:outline-2 focus-visible:outline-action"
         aria-label="Buscar no CRM (Ctrl+K ou Command+K)"
       >
         <Search className="h-4 w-4" />
         <span className="hidden sm:inline">Buscar</span>
-        <kbd className="hidden rounded border border-border-brand px-1.5 py-0.5 text-[10px] sm:inline">
+        <kbd className="hidden rounded border border-on-chrome/30 px-1.5 py-0.5 text-sm sm:inline">
           ⌘K
         </kbd>
       </button>
       {open && (
         <div
-          className="fixed inset-0 z-[100] flex items-start justify-center bg-black/65 px-3 pt-[10vh] sm:px-6"
+          className="fixed inset-0 z-[100] flex items-start justify-center bg-surface/65 px-3 pt-[10vh] sm:px-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) close();
           }}
@@ -163,13 +163,13 @@ export function GlobalSearch() {
                 first?.focus();
               }
             }}
-            className="m-0 w-full max-w-2xl overflow-hidden rounded-2xl border border-border-brand bg-brand-purple-dark p-0 text-brand-white shadow-2xl"
+            className="m-0 w-full max-w-2xl overflow-hidden bubble border border-line bg-canvas p-0 text-ink "
           >
             <h2 id="global-search-title" className="sr-only">
               Busca global
             </h2>
-            <div className="flex items-center gap-3 border-b border-border-brand px-4">
-              <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-orange" />
+            <div className="flex items-center gap-3 border-b border-line px-4">
+              <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-ink" />
               <input
                 ref={inputRef}
                 value={query}
@@ -194,13 +194,13 @@ export function GlobalSearch() {
                 type="search"
                 aria-label="Buscar contatos, oportunidades e conversas"
                 placeholder="Buscar contatos, oportunidades e conversas..."
-                className="h-14 min-w-0 flex-1 bg-transparent text-base text-brand-white outline-none placeholder:text-brand-white-muted"
+                className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink"
               />
               <button
                 type="button"
                 onClick={close}
                 aria-label="Fechar busca"
-                className="rounded p-2 text-brand-white-muted hover:text-brand-white focus-visible:outline-2 focus-visible:outline-brand-orange"
+                className="rounded p-2 text-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-action"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -211,24 +211,18 @@ export function GlobalSearch() {
               className="max-h-[65vh] overflow-y-auto p-2"
             >
               {query.trim().length < 2 && (
-                <p className="px-3 py-6 text-sm text-brand-white-muted">
+                <p className="px-3 py-6 text-sm text-ink">
                   Digite ao menos 2 caracteres para buscar.
                 </p>
               )}
-              {loading && (
-                <output className="block px-3 py-6 text-sm text-brand-white-muted">
-                  Buscando...
-                </output>
-              )}
+              {loading && <output className="block px-3 py-6 text-sm text-ink">Buscando...</output>}
               {error && (
-                <p role="alert" className="px-3 py-6 text-sm text-red-300">
+                <p role="alert" className="px-3 py-6 text-sm text-danger">
                   Não foi possível buscar agora. Tente novamente.
                 </p>
               )}
               {!loading && !error && query.trim().length >= 2 && items.length === 0 && (
-                <p className="px-3 py-6 text-sm text-brand-white-muted">
-                  Nenhum resultado encontrado.
-                </p>
+                <p className="px-3 py-6 text-sm text-ink">Nenhum resultado encontrado.</p>
               )}
               {items.map((item, index) => (
                 <button
@@ -238,17 +232,15 @@ export function GlobalSearch() {
                   aria-current={index === activeIndex ? "true" : undefined}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => openResult(item)}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-brand-orange ${index === activeIndex ? "bg-brand-purple-light/50" : "hover:bg-brand-purple-light/30"}`}
+                  className={`flex w-full items-center justify-between bubble px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-action ${index === activeIndex ? "bg-line/50" : "hover:bg-line/30"}`}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-brand-white">
+                    <span className="block truncate text-sm font-medium text-ink">
                       {item.label}
                     </span>
-                    <span className="block truncate text-xs text-brand-white-muted">
-                      {item.detail}
-                    </span>
+                    <span className="block truncate text-sm text-ink">{item.detail}</span>
                   </span>
-                  <span className="ml-3 shrink-0 text-xs text-brand-orange">
+                  <span className="ml-3 shrink-0 text-sm text-ink">
                     {item.type === "contact"
                       ? "Contato"
                       : item.type === "deal"
@@ -258,7 +250,7 @@ export function GlobalSearch() {
                 </button>
               ))}
             </div>
-            <p className="border-t border-border-brand px-4 py-2 text-xs text-brand-white-muted">
+            <p className="border-t border-line px-4 py-2 text-sm text-ink">
               ↑ ↓ para navegar · Enter para abrir · Esc para fechar
             </p>
           </dialog>

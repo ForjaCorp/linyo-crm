@@ -397,8 +397,8 @@ export function WhatsAppConnection() {
 
   if (isLoading) {
     return (
-      <div className="p-6 text-center text-xs text-brand-white-muted font-medium font-sans flex items-center justify-center gap-2">
-        <Loader2 className="h-4.5 w-4.5 animate-spin text-brand-orange" />
+      <div className="p-6 text-center text-sm text-ink font-medium font-sans flex items-center justify-center gap-2">
+        <Loader2 className="h-4.5 w-4.5 animate-spin text-ink" />
         <span>Carregando status do WhatsApp...</span>
       </div>
     );
@@ -406,21 +406,21 @@ export function WhatsAppConnection() {
 
   if (!account) {
     return (
-      <div className="m-4 rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 text-center shadow-xl relative overflow-hidden font-sans">
+      <div className="m-4 bubble border border-line bg-surface/20  p-6 text-center  relative overflow-hidden font-sans">
         {/* Subtle glow */}
-        <div className="absolute -top-10 -left-10 w-24 h-24 bg-brand-orange/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -top-10 -left-10 w-24 h-24 bg-action/10 rounded-full  pointer-events-none" />
 
-        <h3 className="mb-2 text-sm font-bold text-brand-white font-heading">Conectar WhatsApp</h3>
-        <p className="mb-5 text-xs text-brand-white-muted leading-relaxed">
+        <h3 className="mb-2 text-sm font-bold text-ink font-heading">Conectar WhatsApp</h3>
+        <p className="mb-5 text-sm text-ink leading-relaxed">
           Nenhum WhatsApp conectado. Conecte seu celular para começar a receber e responder
           mensagens.
         </p>
-        {error && <p className="mb-3 text-xs text-red-400 font-semibold">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger font-semibold">{error}</p>}
         <button
           type="button"
           onClick={() => void handleCreateAccount()}
           disabled={isCreating}
-          className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-4 py-2.5 text-xs font-semibold text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 transition cursor-pointer font-heading tracking-wide"
+          className="w-full flex items-center justify-center gap-2 bubble    px-4 py-2.5 text-sm font-semibold text-ink  hover: hover: disabled:opacity-50 transition cursor-pointer font-heading tracking-wide"
         >
           {isCreating ? (
             <>
@@ -439,11 +439,11 @@ export function WhatsAppConnection() {
   }
 
   const statusColors = {
-    CONNECTED: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
-    CONNECTING: "text-amber-400 bg-amber-500/10 border-amber-500/25",
-    DISCONNECTED: "text-brand-white-muted bg-brand-purple-muted/10 border-border-brand",
-    ERROR: "text-red-400 bg-red-500/10 border-red-500/25",
-    PENDING: "text-brand-orange bg-brand-orange/10 border-brand-orange/25",
+    CONNECTED: "text-success bg-success/10 border-success/25",
+    CONNECTING: "text-warning bg-warning/10 border-warning/25",
+    DISCONNECTED: "text-ink bg-ink-soft/10 border-line",
+    ERROR: "text-danger bg-danger/10 border-danger/25",
+    PENDING: "text-ink bg-action/10 border-action/25",
   };
 
   const statusLabel = {
@@ -455,18 +455,17 @@ export function WhatsAppConnection() {
   };
 
   return (
-    <div className="m-4 rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 shadow-xl flex flex-col items-center relative overflow-hidden font-sans">
+    <div className="m-4 bubble border border-line bg-surface/20  p-6  flex flex-col items-center relative overflow-hidden font-sans">
       {/* Background decoration */}
-      <div className="absolute -top-12 -right-12 w-28 h-28 bg-brand-purple-light/20 rounded-full blur-2xl pointer-events-none" />
+      <div className="absolute -top-12 -right-12 w-28 h-28 bg-line/20 rounded-full  pointer-events-none" />
 
       <div className="mb-5 flex w-full min-w-0 items-center justify-between gap-3">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-bold text-brand-white font-heading">
+        <h3 className="min-w-0 flex-1 truncate text-sm font-bold text-ink font-heading">
           WhatsApp
         </h3>
         <span
-          className={`shrink-0 whitespace-nowrap rounded-lg border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-            statusColors[account.status] ||
-            "text-brand-white-muted bg-brand-purple-muted/10 border-border-brand"
+          className={`shrink-0 whitespace-nowrap bubble border px-2 py-0.5 text-sm font-bold uppercase tracking-wider ${
+            statusColors[account.status] || "text-ink bg-ink-soft/10 border-line"
           }`}
         >
           {statusLabel[account.status] || account.status}
@@ -474,11 +473,11 @@ export function WhatsAppConnection() {
       </div>
 
       {error && (
-        <p className="mb-3 w-full text-center text-xs text-red-400 font-semibold">{error}</p>
+        <p className="mb-3 w-full text-center text-sm text-danger font-semibold">{error}</p>
       )}
 
       {!isWhatsAppConnected(account.status) && qrCodeBase64 ? (
-        <div className="mb-4 rounded-xl bg-brand-white p-3.5 shadow-md border border-border-brand">
+        <div className="mb-4 bubble bg-surface p-3.5 border border-line">
           <img
             src={
               qrCodeBase64.startsWith("data:")
@@ -490,36 +489,34 @@ export function WhatsAppConnection() {
           />
         </div>
       ) : !isWhatsAppConnected(account.status) ? (
-        <div className="mb-4 flex flex-col h-44 w-44 items-center justify-center rounded-xl border border-border-brand bg-brand-purple-dark/65 p-4 text-center">
-          <Loader2 className="h-6 w-6 animate-spin text-brand-orange mb-3" />
-          <p className="text-[11px] text-brand-white-muted leading-relaxed">
-            Preparando QR Code...
-          </p>
+        <div className="mb-4 flex flex-col h-44 w-44 items-center justify-center bubble border border-line bg-surface/65 p-4 text-center">
+          <Loader2 className="h-6 w-6 animate-spin text-ink mb-3" />
+          <p className="text-sm text-ink leading-relaxed">Preparando QR Code...</p>
           {refreshCount >= 2 && (
-            <p className="text-[9px] text-brand-yellow mt-2">Isso pode levar alguns segundos.</p>
+            <p className="text-sm text-ink mt-2">Isso pode levar alguns segundos.</p>
           )}
         </div>
       ) : (
-        <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/10 border border-emerald-500/25">
-          <Wifi className="h-10 w-10 text-emerald-400" />
+        <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-success/10 border border-success/25">
+          <Wifi className="h-10 w-10 text-success" />
         </div>
       )}
 
       {!isWhatsAppConnected(account.status) && (
-        <p className="mb-5 text-center text-xs text-brand-white-muted leading-relaxed">
+        <p className="mb-5 text-center text-sm text-ink leading-relaxed">
           Abra o WhatsApp no celular, vá em{" "}
-          <strong className="text-brand-white">Aparelhos Conectados</strong> e escaneie o QR Code.
+          <strong className="text-ink">Aparelhos Conectados</strong> e escaneie o QR Code.
         </p>
       )}
 
-      {notice && <p className="mb-3 w-full text-center text-xs text-emerald-400">{notice}</p>}
+      {notice && <p className="mb-3 w-full text-center text-sm text-success">{notice}</p>}
 
       <div className="w-full space-y-2">
         <button
           type="button"
           onClick={() => void handleRefreshStatus()}
           disabled={isRefreshing}
-          className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-border-brand bg-brand-purple/40 px-4 py-2 text-xs font-semibold text-brand-white shadow-sm hover:bg-brand-purple-light/40 disabled:opacity-50 transition cursor-pointer"
+          className="w-full flex items-center justify-center gap-1.5 bubble border border-line bg-surface/40 px-4 py-2 text-sm font-semibold text-ink  hover:bg-line/40 disabled:opacity-50 transition cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
           <span>{isRefreshing ? "Atualizando..." : "Atualizar Status"}</span>
@@ -531,7 +528,7 @@ export function WhatsAppConnection() {
               type="button"
               onClick={() => void handleBackfill()}
               disabled={isBackfilling}
-              className="w-full rounded-xl border border-border-brand bg-brand-purple/40 px-4 py-2 text-xs font-semibold text-brand-white disabled:opacity-50"
+              className="w-full bubble border border-line bg-surface/40 px-4 py-2 text-sm font-semibold text-ink disabled:opacity-50"
             >
               {isBackfilling ? "Recuperando mensagens..." : "Recuperar mensagens recentes"}
             </button>
@@ -539,7 +536,7 @@ export function WhatsAppConnection() {
               type="button"
               onClick={() => void handleDisconnect()}
               disabled={isDisconnecting}
-              className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-2 text-xs font-semibold text-red-400 shadow-sm hover:border-red-500/30 hover:bg-red-500/10 disabled:opacity-50 transition cursor-pointer group"
+              className="w-full flex items-center justify-center gap-1.5 bubble border border-danger/20 bg-danger/5 px-4 py-2 text-sm font-semibold text-danger  hover:border-danger/30 hover:bg-danger/10 disabled:opacity-50 transition cursor-pointer group"
             >
               <WifiOff className="h-3.5 w-3.5 transition-transform group-hover:scale-105" />
               <span>{isDisconnecting ? "Desconectando..." : "Desconectar"}</span>
@@ -550,7 +547,7 @@ export function WhatsAppConnection() {
           type="button"
           onClick={() => void handleReset()}
           disabled={isResetting}
-          className="w-full rounded-xl border border-red-500/20 px-4 py-2 text-xs font-semibold text-red-400 disabled:opacity-50"
+          className="w-full bubble border border-danger/20 px-4 py-2 text-sm font-semibold text-danger disabled:opacity-50"
         >
           {isResetting ? "Recriando conexão..." : "Trocar número / recriar conexão"}
         </button>

@@ -172,22 +172,20 @@ function KanbanColumn({
     <div
       ref={setNodeRef}
       data-stage-id={stage.id}
-      className={`flex h-full w-80 shrink-0 flex-col rounded-2xl border bg-brand-purple/10 backdrop-blur-md flex-none transition-colors ${
-        isOver ? "border-brand-orange bg-brand-orange/10" : "border-border-brand"
+      className={`flex h-full w-80 shrink-0 flex-col bubble border bg-surface/10  flex-none transition-colors ${
+        isOver ? "border-action bg-action/10" : "border-line"
       }`}
     >
-      <div className="flex items-center justify-between border-b border-border-brand px-4 py-3.5 bg-brand-purple/30 rounded-t-2xl">
-        <h3 className="font-heading font-bold text-sm text-brand-white tracking-tight">
-          {stage.name}
-        </h3>
-        <span className="flex h-5 items-center justify-center rounded-lg bg-brand-purple-dark px-2 py-0.5 border border-border-brand/40 text-[10px] font-mono font-bold text-brand-orange">
+      <div className="flex items-center justify-between border-b border-line px-4 py-3.5 bg-surface/30 rounded-t-2xl">
+        <h3 className="font-heading font-bold text-sm text-ink tracking-tight">{stage.name}</h3>
+        <span className="flex h-5 items-center justify-center bubble bg-canvas px-2 py-0.5 border border-line/40 text-sm font-mono font-bold text-ink">
           {stage.deals.length}
         </span>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
         {stage.deals.length === 0 ? (
-          <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-border-brand/35 text-xs text-brand-white-muted italic">
+          <div className="flex h-24 items-center justify-center bubble border border-dashed border-line/35 text-sm text-ink italic">
             Nenhuma oportunidade
           </div>
         ) : (

@@ -51,23 +51,22 @@ function BarList({
   items: { id?: string | null; name: string; count: number }[];
 }) {
   const max = Math.max(1, ...items.map((item) => item.count));
-  if (items.length === 0)
-    return <p className="text-sm text-brand-white-muted">Sem dados neste período.</p>;
+  if (items.length === 0) return <p className="text-sm text-ink">Sem dados neste período.</p>;
   return (
     <ul className="space-y-4">
       {items.map((item) => (
         <li key={item.id ?? item.name}>
           <div className="mb-1 flex justify-between gap-3 text-sm">
-            <span className="truncate text-brand-white">{item.name}</span>
-            <span className="shrink-0 text-brand-white-muted">{item.count}</span>
+            <span className="truncate text-ink">{item.name}</span>
+            <span className="shrink-0 text-ink">{item.count}</span>
           </div>
           <div
-            className="h-2 rounded-full bg-brand-purple-dark"
+            className="h-2 rounded-full bg-canvas"
             role="img"
             aria-label={`${item.name}: ${item.count}`}
           >
             <div
-              className="h-full rounded-full bg-brand-orange"
+              className="h-full rounded-full bg-action"
               style={{ width: `${(item.count / max) * 100}%` }}
             />
           </div>
@@ -106,26 +105,24 @@ export function DashboardReports() {
     };
   }, [apiFetch, period]);
 
-  const cardClass = "rounded-2xl border border-border-brand bg-brand-purple/20 p-5 shadow-lg";
+  const cardClass = "bubble border border-line bg-surface/20 p-5 ";
   const value = (amount: number) => formatMoney(amount);
 
   return (
     <section className="space-y-5" aria-labelledby="reports-title">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h3 id="reports-title" className="font-heading text-xl font-bold text-brand-white">
+          <h3 id="reports-title" className="font-heading text-xl font-bold text-ink">
             Relatórios comerciais
           </h3>
-          <p className="mt-1 text-sm text-brand-white-muted">
-            Leads e oportunidades do workspace no período.
-          </p>
+          <p className="mt-1 text-sm text-ink">Leads e oportunidades da empresa no período.</p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-brand-white-muted">
+        <label className="flex items-center gap-2 text-sm text-ink">
           Período
           <select
             value={period}
             onChange={(event) => setPeriod(event.target.value as Period)}
-            className="rounded-lg border border-border-brand bg-brand-purple-dark px-3 py-2 text-brand-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-orange"
+            className="bubble border border-line bg-canvas px-3 py-2 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-action"
           >
             <option value="7">Últimos 7 dias</option>
             <option value="30">Últimos 30 dias</option>
@@ -135,11 +132,11 @@ export function DashboardReports() {
       </div>
 
       {error ? (
-        <div className={`${cardClass} text-sm text-brand-white`} role="alert">
+        <div className={`${cardClass} text-sm text-ink`} role="alert">
           Não foi possível carregar os relatórios. Tente novamente mais tarde.
         </div>
       ) : !reports ? (
-        <div className={`${cardClass} text-sm text-brand-white-muted`} aria-live="polite">
+        <div className={`${cardClass} text-sm text-ink`} aria-live="polite">
           Carregando relatórios…
         </div>
       ) : (
@@ -156,10 +153,10 @@ export function DashboardReports() {
               ["Oportunidades perdidas", `${reports.lostCount} · ${value(reports.lostValue)}`],
             ].map(([label, amount]) => (
               <article className={cardClass} key={label}>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-brand-purple-muted">
+                <h4 className="text-sm font-bold uppercase tracking-wider text-ink-soft">
                   {label}
                 </h4>
-                <p className="mt-3 break-words font-heading text-2xl font-extrabold text-brand-white">
+                <p className="mt-3 break-words font-heading text-2xl font-extrabold text-ink">
                   {amount}
                 </p>
               </article>
@@ -168,9 +165,7 @@ export function DashboardReports() {
 
           <div className="grid gap-5 lg:grid-cols-2">
             <article className={cardClass}>
-              <h4 className="mb-5 font-heading text-base font-bold text-brand-white">
-                Funil atual
-              </h4>
+              <h4 className="mb-5 font-heading text-base font-bold text-ink">Funil atual</h4>
               <BarList
                 items={reports.stages.map((stage) => ({
                   id: stage.id,
@@ -180,9 +175,7 @@ export function DashboardReports() {
               />
             </article>
             <article className={cardClass}>
-              <h4 className="mb-5 font-heading text-base font-bold text-brand-white">
-                Origem dos leads
-              </h4>
+              <h4 className="mb-5 font-heading text-base font-bold text-ink">Origem dos leads</h4>
               <BarList
                 items={reports.sources.map((source) => ({
                   ...source,
@@ -191,9 +184,7 @@ export function DashboardReports() {
               />
             </article>
             <article className={`${cardClass} lg:col-span-2`}>
-              <h4 className="mb-5 font-heading text-base font-bold text-brand-white">
-                Motivos de perda
-              </h4>
+              <h4 className="mb-5 font-heading text-base font-bold text-ink">Motivos de perda</h4>
               <BarList items={reports.lossReasons} />
             </article>
           </div>

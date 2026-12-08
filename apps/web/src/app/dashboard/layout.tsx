@@ -1,6 +1,7 @@
 "use client";
 
 import { GlobalSearch } from "@/components/GlobalSearch";
+import { LinyoMark } from "@/components/LinyoMark";
 import { useAuth } from "@/context/auth-context";
 import {
   BarChart2,
@@ -87,45 +88,32 @@ export default function DashboardLayout({
 
   if (!canUseApi || !activeWorkspace || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-purple-dark text-brand-white">
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-ink">
         <div className="text-center">
-          <div className="w-8 h-8 border-4 border-brand-orange border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-brand-white-muted font-sans">Carregando...</p>
+          <div className="w-8 h-8 border-4 border-action border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-ink-soft font-sans">Carregando...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div
-      className={`${isInbox ? "h-dvh" : "min-h-screen"} relative overflow-hidden bg-brand-purple-dark font-sans text-brand-white`}
-    >
-      {/* Background radial glow */}
-      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-brand-purple/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-brand-orange/5 rounded-full blur-[150px] pointer-events-none" />
-
+    <div className={`${isInbox ? "h-dvh" : "min-h-screen"} relative bg-canvas font-sans text-ink`}>
       <div className={`relative z-10 flex ${isInbox ? "h-full min-h-0" : "min-h-screen"}`}>
         <aside
           aria-label="Menu principal"
-          className="hidden w-16 shrink-0 flex-col justify-between border-r border-border-brand bg-brand-purple-dark/85 px-2 py-5 backdrop-blur-xl md:flex xl:w-64 xl:px-4"
+          className="hidden w-56 shrink-0 flex-col justify-between border-r border-chrome bg-chrome px-3 py-5 text-on-chrome md:flex xl:w-64 xl:px-4"
         >
           <div className="space-y-8">
-            <div className="relative inline-block px-1 py-1 xl:px-3">
-              <h1 className="font-heading text-2xl font-bold tracking-tight text-brand-white leading-none">
-                <span className="hidden xl:inline">Linyo CRM</span>
-                <span className="xl:hidden" aria-hidden="true">
-                  L
-                </span>
-              </h1>
-              <img
-                src="/forja-assets/star-purple.svg"
-                alt="Star Decor"
-                className="absolute -top-1 right-0 h-3.5 w-3.5 animate-pulse"
-              />
+            <div className="flex items-center gap-2 px-1 py-1">
+              <LinyoMark className="h-9 w-9 shrink-0" boxed />
+              <span className="font-heading text-2xl font-semibold tracking-tight text-on-chrome">
+                linyo
+              </span>
             </div>
 
             <div>
-              <div className="mb-3 hidden px-3 text-xs font-semibold uppercase tracking-wider text-brand-purple-muted xl:block">
+              <div className="mb-3 hidden px-3 text-sm font-semibold uppercase tracking-wider text-on-chrome xl:block">
                 Principal
               </div>
               <nav className="space-y-1">
@@ -143,20 +131,18 @@ export default function DashboardLayout({
                       href={item.href}
                       aria-label={item.label}
                       title={item.label}
-                      className={`flex items-center justify-center gap-3 rounded-lg border px-2 py-2 text-sm transition group xl:justify-start xl:px-3 ${
+                      className={`flex min-h-11 items-center gap-3 bubble border px-3 py-2 text-sm transition group ${
                         isActive
-                          ? "border-brand-orange/30 bg-gradient-to-r from-brand-orange/20 to-brand-orange/5 text-brand-white font-medium"
-                          : "border-transparent text-brand-white-muted hover:bg-brand-purple-light/40 hover:text-brand-white"
+                          ? "border-action bg-action text-ink font-medium"
+                          : "border-transparent text-on-chrome hover:bg-on-chrome/10 hover:text-on-chrome"
                       }`}
                     >
                       <IconComponent
                         className={`h-4 w-4 shrink-0 transition-colors ${
-                          isActive
-                            ? "text-brand-orange"
-                            : "text-brand-purple-muted group-hover:text-brand-orange"
+                          isActive ? "text-ink" : "text-on-chrome group-hover:text-highlight"
                         }`}
                       />
-                      <span className="sr-only xl:not-sr-only">{item.label}</span>
+                      <span>{item.label}</span>
                     </Link>
                   );
                 })}
@@ -165,14 +151,12 @@ export default function DashboardLayout({
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-xl border border-border-brand bg-brand-purple/20 p-1 text-center backdrop-blur-md xl:p-4">
+            <div className="bubble border border-line bg-on-chrome/10 p-1 text-center  xl:p-4">
               <div className="mb-1 flex items-center justify-center gap-1.5">
-                <Shield className="h-3.5 w-3.5 text-brand-orange" />
-                <div className="hidden text-xs font-medium text-brand-white-muted xl:block">
-                  Seu cargo
-                </div>
+                <Shield className="h-3.5 w-3.5 text-highlight" />
+                <div className="hidden text-sm font-medium text-on-chrome xl:block">Seu cargo</div>
               </div>
-              <div className="hidden font-mono text-xs font-bold uppercase tracking-widest text-brand-orange xl:block">
+              <div className="hidden font-mono text-sm font-bold uppercase tracking-widest text-on-chrome xl:block">
                 {activeWorkspace.role === "ADMIN"
                   ? "Admin"
                   : activeWorkspace.role === "MANAGER"
@@ -184,7 +168,7 @@ export default function DashboardLayout({
             </div>
 
             <div className="hidden flex-col items-center gap-1.5 pt-1.5 opacity-60 transition-opacity hover:opacity-100 xl:flex">
-              <span className="text-[9px] uppercase tracking-widest text-brand-white-muted font-bold">
+              <span className="text-sm uppercase tracking-widest text-on-chrome font-bold">
                 Desenvolvido por
               </span>
               <img
@@ -197,19 +181,19 @@ export default function DashboardLayout({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="max-md:[body:has([data-chat-open])_&]:hidden relative z-40 flex min-h-16 items-center justify-between border-b border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-4 py-3 md:px-8 md:py-4">
+          <header className="max-md:[body:has([data-chat-open])_&]:hidden relative z-40 flex min-h-16 items-center justify-between border-b border-chrome bg-chrome px-4 py-3 text-on-chrome md:px-8 md:py-4">
             <div className="flex min-w-0 items-center">
               <button
                 onClick={() => router.push("/select-workspace")}
                 type="button"
-                className="flex items-center gap-3 rounded-xl border border-border-brand bg-brand-purple/20 px-3.5 py-2 text-sm font-medium text-brand-white transition hover:bg-brand-purple-light/45 hover:border-brand-orange/30 group cursor-pointer"
+                className="flex min-h-11 items-center gap-3 bubble border border-on-chrome/30 bg-chrome px-3.5 py-2 text-sm font-medium text-on-chrome transition hover:border-action group cursor-pointer"
               >
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
+                  <div className="w-2 h-2 rounded-full bg-action animate-pulse" />
                   <span className="font-heading font-bold">{activeWorkspace.name}</span>
                 </div>
-                <div className="h-4 w-px bg-border-brand hidden sm:block" />
-                <span className="text-xs text-brand-white-muted group-hover:text-brand-orange transition-colors hidden sm:block">
+                <div className="h-4 w-px bg-line hidden sm:block" />
+                <span className="text-sm text-on-chrome group-hover:text-highlight transition-colors hidden sm:block">
                   Trocar empresa
                 </span>
               </button>
@@ -222,24 +206,24 @@ export default function DashboardLayout({
               <button
                 onClick={() => setIsProfileOpen(!isProfileOpen)}
                 type="button"
-                className="flex items-center gap-2.5 rounded-xl border border-border-brand bg-brand-purple/20 p-2 md:px-3 md:py-2 text-sm font-medium text-brand-white transition hover:bg-brand-purple-light/45 hover:border-brand-orange/30 cursor-pointer select-none"
+                className="flex min-h-11 items-center gap-2.5 bubble border border-on-chrome/30 bg-chrome p-2 text-sm font-medium text-on-chrome transition hover:border-action cursor-pointer select-none md:px-3 md:py-2"
                 aria-expanded={isProfileOpen}
                 aria-haspopup="true"
                 aria-label="Menu do usuário"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-purple border border-border-brand text-xs font-bold text-brand-orange font-heading uppercase leading-none">
+                <div className="flex h-7 w-7 items-center justify-center bubble bg-on-chrome/10 border border-on-chrome/30 text-sm font-bold text-highlight font-heading uppercase leading-none">
                   {user.email ? user.email.slice(0, 2) : "US"}
                 </div>
                 <div className="hidden text-left md:block">
-                  <div className="text-[10px] uppercase tracking-wider text-brand-white-muted font-bold leading-none mb-1">
+                  <div className="text-sm uppercase tracking-wider text-on-chrome font-bold leading-none mb-1">
                     Logado como
                   </div>
-                  <div className="text-xs font-semibold text-brand-white truncate max-w-[120px] leading-none">
+                  <div className="text-sm font-semibold text-on-chrome truncate max-w-[120px] leading-none">
                     {user.email}
                   </div>
                 </div>
                 <ChevronDown
-                  className={`h-4 w-4 text-brand-white-muted transition-transform duration-200 ${isProfileOpen ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 text-on-chrome transition-transform duration-200 ${isProfileOpen ? "rotate-180" : ""}`}
                 />
               </button>
 
@@ -252,15 +236,15 @@ export default function DashboardLayout({
                     className="fixed inset-0 z-40 cursor-default"
                   />
                   {/* Dropdown Menu */}
-                  <div className="absolute right-0 top-12 w-56 rounded-xl border border-border-brand/70 bg-brand-purple-dark/95 backdrop-blur-xl p-2 shadow-2xl z-50 space-y-1 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="absolute right-0 top-12 w-56 bubble border border-line/70 bg-chrome p-2 z-50 space-y-1 animate-in fade-in duration-150 text-on-chrome">
                     <div className="px-2.5 py-1.5 text-left">
-                      <div className="text-[10px] uppercase tracking-widest text-brand-purple-muted font-bold mb-0.5">
+                      <div className="text-sm uppercase tracking-widest text-on-chrome font-bold mb-0.5">
                         E-mail
                       </div>
-                      <div className="text-xs font-semibold text-brand-white truncate">
+                      <div className="text-sm font-semibold text-on-chrome truncate">
                         {user.email}
                       </div>
-                      <div className="mt-1.5 inline-block rounded-full bg-brand-purple border border-border-brand/40 px-2.5 py-0.5 text-[9px] font-bold text-brand-orange font-mono tracking-wider">
+                      <div className="mt-1.5 inline-block rounded-full bg-on-chrome/10 border border-on-chrome/30 px-2.5 py-0.5 text-sm font-bold text-highlight font-mono tracking-wider">
                         {activeWorkspace.role === "ADMIN"
                           ? "ADMIN"
                           : activeWorkspace.role === "MANAGER"
@@ -269,7 +253,7 @@ export default function DashboardLayout({
                       </div>
                     </div>
 
-                    <div className="h-px bg-border-brand/35 my-1.5" />
+                    <div className="h-px bg-line/35 my-1.5" />
 
                     <button
                       onClick={() => {
@@ -277,9 +261,9 @@ export default function DashboardLayout({
                         router.push("/select-workspace");
                       }}
                       type="button"
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-brand-white-muted hover:bg-brand-purple-light/45 hover:text-brand-white transition cursor-pointer text-left"
+                      className="w-full flex min-h-11 items-center gap-2 bubble px-2.5 py-2 text-sm text-on-chrome hover:bg-on-chrome/10 transition cursor-pointer text-left"
                     >
-                      <Building className="h-4 w-4 text-brand-orange" />
+                      <Building className="h-4 w-4 text-highlight" />
                       <span>Trocar empresa</span>
                     </button>
 
@@ -289,18 +273,18 @@ export default function DashboardLayout({
                         router.push("/dashboard/settings");
                       }}
                       type="button"
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-brand-white-muted hover:bg-brand-purple-light/45 hover:text-brand-white transition cursor-pointer text-left"
+                      className="w-full flex min-h-11 items-center gap-2 bubble px-2.5 py-2 text-sm text-on-chrome hover:bg-on-chrome/10 transition cursor-pointer text-left"
                     >
-                      <Settings className="h-4 w-4 text-brand-orange" />
+                      <Settings className="h-4 w-4 text-highlight" />
                       <span>Configurações</span>
                     </button>
 
                     <button
                       onClick={logout}
                       type="button"
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300 transition cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 bubble px-2.5 py-2 text-sm text-danger hover:bg-danger/10 hover:text-danger transition cursor-pointer text-left"
                     >
-                      <LogOut className="h-4 w-4 text-red-400" />
+                      <LogOut className="h-4 w-4 text-danger" />
                       <span>Sair da conta</span>
                     </button>
                   </div>
@@ -310,7 +294,7 @@ export default function DashboardLayout({
           </header>
 
           <main
-            className={`flex-1 bg-brand-purple-dark/40 ${isInbox ? "min-h-0 overflow-hidden pb-16 md:pb-0 max-md:[body:has([data-chat-open])_&]:pb-0" : "overflow-auto"}`}
+            className={`flex-1 bg-canvas ${isInbox ? "min-h-0 overflow-hidden pb-16 md:pb-0 max-md:[body:has([data-chat-open])_&]:pb-0" : "overflow-auto"}`}
           >
             <div
               className={
@@ -327,16 +311,16 @@ export default function DashboardLayout({
 
       <nav
         aria-label="Navegação móvel"
-        className="max-md:[body:has([data-chat-open])_&]:hidden fixed bottom-0 left-0 right-0 z-50 flex h-16 items-center border-t border-border-brand/45 bg-brand-purple-dark/95 px-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.5)] md:hidden"
+        className="max-md:[body:has([data-chat-open])_&]:hidden fixed bottom-0 left-0 right-0 z-50 flex h-16 items-center border-t border-on-chrome/30 bg-chrome px-3 pb-safe -[0_-4px_20px_rgba(0,0,0,0.5)] md:hidden"
       >
         <button
           type="button"
           aria-expanded={isMobileNavOpen}
           aria-controls="mobile-navigation-menu"
           onClick={() => setIsMobileNavOpen((open) => !open)}
-          className="flex h-full w-full items-center justify-center gap-2 text-sm font-semibold text-brand-white focus-visible:outline-2 focus-visible:outline-brand-orange"
+          className="flex h-full w-full items-center justify-center gap-2 text-sm font-semibold text-on-chrome focus-visible:outline-2 focus-visible:outline-action"
         >
-          <Menu className="h-5 w-5 text-brand-orange" />
+          <Menu className="h-5 w-5 text-highlight" />
           {isMobileNavOpen ? "Fechar menu" : "Todas as áreas"}
         </button>
       </nav>
@@ -346,12 +330,12 @@ export default function DashboardLayout({
             type="button"
             aria-label="Fechar menu de navegação"
             onClick={() => setIsMobileNavOpen(false)}
-            className="fixed inset-0 z-40 bg-black/60 md:hidden"
+            className="fixed inset-0 z-40 bg-chrome/60 md:hidden"
           />
           <nav
             id="mobile-navigation-menu"
             aria-label="Todas as áreas do CRM"
-            className="fixed bottom-16 left-0 right-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-border-brand bg-brand-purple-dark p-3 pb-safe shadow-2xl md:hidden"
+            className="fixed bottom-16 left-0 right-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-on-chrome/20 bg-chrome p-3 pb-safe text-on-chrome  md:hidden"
           >
             <ul className="space-y-1">
               {navigationItems.map((item) => {
@@ -366,7 +350,7 @@ export default function DashboardLayout({
                       href={item.href}
                       onClick={() => setIsMobileNavOpen(false)}
                       aria-current={isActive ? "page" : undefined}
-                      className={`flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand-orange ${isActive ? "bg-brand-orange/15 font-semibold text-brand-orange" : "text-brand-white hover:bg-brand-purple-light/40"}`}
+                      className={`flex min-h-12 items-center gap-3 bubble px-3 text-sm focus-visible:outline-2 focus-visible:outline-action ${isActive ? "bg-action font-semibold text-ink" : "text-on-chrome hover:bg-on-chrome/10"}`}
                     >
                       <IconComponent aria-hidden="true" className="h-5 w-5 shrink-0" />
                       <span>{item.label}</span>

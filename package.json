@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
-    "check": "biome check .",
+    "check": "node scripts/check-ui-tokens.mjs && biome check .",
     "check:fix": "biome check --write .",
     "typecheck": "turbo typecheck && tsc --noEmit -p tsconfig.json",
     "test": "turbo test",

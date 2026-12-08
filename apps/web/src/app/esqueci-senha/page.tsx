@@ -1,5 +1,6 @@
 "use client";
 
+import { LinyoBrand } from "@/components/LinyoBrand";
 import { getAuthErrorMessage } from "@/lib/auth-error-message";
 import { supabase } from "@/lib/supabase";
 import { ArrowLeft } from "lucide-react";
@@ -30,16 +31,14 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-brand-purple-dark p-4 font-sans">
-      <section className="w-full max-w-md space-y-7 rounded-2xl border border-border-brand bg-brand-purple/20 p-8 shadow-2xl">
+    <main className="flex min-h-screen items-center justify-center bg-canvas p-4 font-sans">
+      <section className="w-full max-w-md space-y-7 bubble border border-line bg-surface/20 p-8 ">
         <header className="text-center">
-          <a href="/" className="font-heading text-3xl font-bold tracking-tight text-brand-white">
-            Linyo CRM
+          <a href="/" aria-label="Linyo, início">
+            <LinyoBrand />
           </a>
-          <h1 className="mt-6 font-heading text-2xl font-semibold text-brand-white">
-            Recuperar senha
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-brand-white-muted">
+          <h1 className="mt-6 font-heading text-2xl font-semibold text-ink">Recuperar senha</h1>
+          <p className="mt-2 text-sm leading-6 text-ink">
             Informe o e-mail da sua conta para receber um link de redefinição.
           </p>
         </header>
@@ -47,13 +46,13 @@ export default function ForgotPasswordPage() {
         {error && (
           <p
             role="alert"
-            className="rounded-xl border border-red-900/50 bg-red-950/45 p-3 text-sm text-red-200"
+            className="bubble border border-danger/50 bg-danger/10 p-3 text-sm text-danger"
           >
             {error}
           </p>
         )}
         {sent ? (
-          <output className="rounded-xl border border-emerald-900/50 bg-emerald-950/45 p-4 text-sm leading-6 text-emerald-200">
+          <output className="bubble border border-success/50 bg-success/10 p-4 text-sm leading-6 text-success">
             Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha. Confira
             sua caixa de entrada.
           </output>
@@ -62,7 +61,7 @@ export default function ForgotPasswordPage() {
             <div>
               <label
                 htmlFor="recovery-email"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-brand-white-muted"
+                className="mb-1.5 block text-sm font-semibold uppercase tracking-wider text-ink"
               >
                 E-mail
               </label>
@@ -74,14 +73,14 @@ export default function ForgotPasswordPage() {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="h-11 w-full rounded-xl border border-border-brand bg-brand-purple-dark/65 px-4 text-sm text-brand-white focus:border-brand-orange focus:outline-none focus:ring-1 focus:ring-brand-orange"
+                className="h-11 w-full bubble border border-line bg-surface/65 px-4 text-sm text-ink focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
                 placeholder="voce@empresa.com.br"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-orange px-4 py-3 text-sm font-semibold text-brand-white transition-colors hover:bg-brand-orange-hover focus:outline-none focus:ring-2 focus:ring-brand-orange disabled:opacity-50"
+              className="flex min-h-11 w-full items-center justify-center bubble bg-action px-4 py-3 text-sm font-semibold text-ink transition-colors hover:bg-action-hover focus:outline-none focus:ring-2 focus:ring-action disabled:opacity-50"
             >
               {loading ? "Enviando..." : "Enviar link de recuperação"}
             </button>
@@ -89,7 +88,7 @@ export default function ForgotPasswordPage() {
         )}
         <a
           href="/login"
-          className="flex items-center justify-center gap-2 text-sm text-brand-white-muted hover:text-brand-orange"
+          className="flex items-center justify-center gap-2 text-sm text-ink hover:text-ink"
         >
           <ArrowLeft size={15} /> Voltar para o login
         </a>

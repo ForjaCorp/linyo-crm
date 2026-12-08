@@ -179,7 +179,7 @@ export default function EditIncomingWebhookPage() {
     return (
       <RoleGuard allowedRoles={["ADMIN", "MANAGER"]}>
         <div className="flex h-64 items-center justify-center">
-          <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-action border-t-transparent rounded-full animate-spin" />
         </div>
       </RoleGuard>
     );
@@ -190,28 +190,28 @@ export default function EditIncomingWebhookPage() {
       <div className="space-y-6">
         {/* Breadcrumb */}
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-sm text-slate-400">
-            <Link href="/dashboard/integrations" className="hover:text-indigo-400 transition">
+          <div className="flex items-center gap-2 text-sm text-ink-soft">
+            <Link href="/dashboard/integrations" className="hover:text-ink transition">
               Integrações
             </Link>
             <span>/</span>
             <Link
               href="/dashboard/integrations/incoming-webhooks"
-              className="hover:text-indigo-400 transition"
+              className="hover:text-ink transition"
             >
               Webhooks de Entrada
             </Link>
             <span>/</span>
-            <span className="text-slate-200">Editar Webhook</span>
+            <span className="text-ink-soft">Editar Webhook</span>
           </div>
-          <h2 className="text-3xl font-bold tracking-tight text-white">Editar Webhook</h2>
-          <p className="text-sm text-slate-400">
+          <h2 className="text-3xl font-bold tracking-tight text-ink">Editar Webhook</h2>
+          <p className="text-sm text-ink-soft">
             Altere as configurações do webhook e regras de mapeamento.
           </p>
         </div>
 
         {error && (
-          <div className="rounded-lg border border-red-800 bg-red-900/30 p-4 text-sm text-red-200">
+          <div className="bubble border border-danger bg-danger/10 p-4 text-sm text-danger">
             {error}
           </div>
         )}
@@ -219,31 +219,31 @@ export default function EditIncomingWebhookPage() {
         <form onSubmit={handleSubmit} className="space-y-8">
           <div className="grid gap-6 md:grid-cols-2">
             {/* General Info */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 space-y-4">
-              <h3 className="text-base font-bold text-white border-b border-slate-800 pb-2">
+            <div className="bubble border border-ink-soft bg-ink-soft/40 p-6 space-y-4">
+              <h3 className="text-base font-bold text-ink border-b border-ink-soft pb-2">
                 Informações Gerais
               </h3>
 
               <div className="space-y-4">
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Nome do Webhook *</span>
+                  <span className="block font-medium text-ink-soft">Nome do Webhook *</span>
                   <input
                     required
                     type="text"
                     value={form.name}
                     onChange={(e) => handleChange("name", e.target.value)}
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Status</span>
+                  <span className="block font-medium text-ink-soft">Status</span>
                   <select
                     value={form.status}
                     onChange={(e) =>
                       handleChange("status", e.target.value as "ACTIVE" | "INACTIVE")
                     }
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   >
                     <option value="ACTIVE">Ativo</option>
                     <option value="INACTIVE">Inativo</option>
@@ -251,11 +251,11 @@ export default function EditIncomingWebhookPage() {
                 </label>
 
                 <div>
-                  <span className="block text-sm font-medium text-slate-300 mb-1">Token</span>
-                  <div className="rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-500">
+                  <span className="block text-sm font-medium text-ink-soft mb-1">Token</span>
+                  <div className="bubble border border-ink-soft bg-ink-soft px-3 py-2 text-sm font-mono text-ink-soft">
                     ****{tokenLast4}
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-sm text-ink-soft mt-1">
                     Por motivos de segurança, o token de acesso completo não pode ser visualizado ou
                     redefinido.
                   </p>
@@ -264,88 +264,88 @@ export default function EditIncomingWebhookPage() {
             </div>
 
             {/* Contact Mappings (Paths) */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 space-y-4">
-              <h3 className="text-base font-bold text-white border-b border-slate-800 pb-2">
+            <div className="bubble border border-ink-soft bg-ink-soft/40 p-6 space-y-4">
+              <h3 className="text-base font-bold text-ink border-b border-ink-soft pb-2">
                 Mapeamento do Contato (Dot-path)
               </h3>
 
               <div className="space-y-4">
                 <label className="block space-y-1 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="block font-medium text-slate-300">Caminho do Telefone *</span>
-                    <span className="text-xs text-slate-500 font-mono">contact.phone</span>
+                    <span className="block font-medium text-ink-soft">Caminho do Telefone *</span>
+                    <span className="text-sm text-ink-soft font-mono">contact.phone</span>
                   </div>
                   <input
                     required
                     type="text"
                     value={form.contactPhone}
                     onChange={(e) => handleChange("contactPhone", e.target.value)}
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500 font-mono text-xs"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action font-mono text-sm"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="block font-medium text-slate-300">Caminho do Nome</span>
-                    <span className="text-xs text-slate-500 font-mono">contact.name</span>
+                    <span className="block font-medium text-ink-soft">Caminho do Nome</span>
+                    <span className="text-sm text-ink-soft font-mono">contact.name</span>
                   </div>
                   <input
                     type="text"
                     value={form.contactName}
                     onChange={(e) => handleChange("contactName", e.target.value)}
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500 font-mono text-xs"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action font-mono text-sm"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="block font-medium text-slate-300">Caminho do E-mail</span>
-                    <span className="text-xs text-slate-500 font-mono">contact.email</span>
+                    <span className="block font-medium text-ink-soft">Caminho do E-mail</span>
+                    <span className="text-sm text-ink-soft font-mono">contact.email</span>
                   </div>
                   <input
                     type="text"
                     value={form.contactEmail}
                     onChange={(e) => handleChange("contactEmail", e.target.value)}
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500 font-mono text-xs"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action font-mono text-sm"
                   />
                 </label>
               </div>
             </div>
 
             {/* LeadEvent Mappings (Literals) */}
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 space-y-4 md:col-span-2">
-              <h3 className="text-base font-bold text-white border-b border-slate-800 pb-2">
+            <div className="bubble border border-ink-soft bg-ink-soft/40 p-6 space-y-4 md:col-span-2">
+              <h3 className="text-base font-bold text-ink border-b border-ink-soft pb-2">
                 Valores Fixos do Evento de Lead (Opcionais)
               </h3>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Tipo de Evento</span>
+                  <span className="block font-medium text-ink-soft">Tipo de Evento</span>
                   <input
                     type="text"
                     value={form.leadEventType}
                     onChange={(e) => handleChange("leadEventType", e.target.value)}
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Plataforma de Origem</span>
+                  <span className="block font-medium text-ink-soft">Plataforma de Origem</span>
                   <input
                     type="text"
                     value={form.leadEventSourcePlatform}
                     onChange={(e) => handleChange("leadEventSourcePlatform", e.target.value)}
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   />
                 </label>
 
                 <label className="block space-y-1 text-sm">
-                  <span className="block font-medium text-slate-300">Canal de Origem</span>
+                  <span className="block font-medium text-ink-soft">Canal de Origem</span>
                   <input
                     type="text"
                     value={form.leadEventSourceChannel}
                     onChange={(e) => handleChange("leadEventSourceChannel", e.target.value)}
-                    className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-white outline-none focus:border-indigo-500"
+                    className="h-10 w-full bubble border border-ink-soft bg-ink-soft px-3 text-ink outline-none focus:border-action"
                   />
                 </label>
               </div>
@@ -356,13 +356,13 @@ export default function EditIncomingWebhookPage() {
             <button
               disabled={isSubmitting}
               type="submit"
-              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-750 disabled:opacity-60"
+              className="bubble bg-action px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-action disabled:opacity-60"
             >
               {isSubmitting ? "Salvando..." : "Salvar Alterações"}
             </button>
             <Link
               href={`/dashboard/integrations/incoming-webhooks/${id}`}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-5 py-2.5 text-sm font-semibold text-slate-350 transition hover:bg-slate-700"
+              className="bubble border border-ink-soft bg-ink-soft px-5 py-2.5 text-sm font-semibold text-ink-soft transition hover:bg-ink-soft"
             >
               Cancelar
             </Link>

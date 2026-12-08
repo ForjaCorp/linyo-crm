@@ -5,7 +5,7 @@ test("redirects protected routes to login without a session", async ({ page }) =
   await page.goto("http://localhost:3000/dashboard/contacts");
 
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole("heading", { name: "Linyo CRM" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "linyo" })).toBeVisible();
 });
 
 test("shows the public landing page to visitors and redirects authenticated users", async ({

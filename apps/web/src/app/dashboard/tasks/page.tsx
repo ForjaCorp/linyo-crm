@@ -54,13 +54,11 @@ export default function TasksPage() {
   return (
     <main className="space-y-6 font-sans">
       <header>
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-orange">
+        <p className="text-sm font-bold uppercase tracking-[0.2em] text-ink">
           {activeWorkspace?.name}
         </p>
         <h2 className="mt-1 font-heading text-3xl font-bold">Tarefas</h2>
-        <p className="mt-1 text-sm text-brand-white-muted">
-          Acompanhe seus próximos passos comerciais.
-        </p>
+        <p className="mt-1 text-sm text-ink">Acompanhe seus próximos passos comerciais.</p>
       </header>
       <div className="flex items-center justify-between gap-3">
         <label className="text-sm">
@@ -68,39 +66,39 @@ export default function TasksPage() {
           <select
             value={status}
             onChange={(event) => setStatus(event.target.value)}
-            className="ml-2 rounded-lg border border-border-brand bg-brand-purple-dark p-2"
+            className="ml-2 bubble border border-line bg-canvas p-2"
           >
             <option value="pending">Pendentes</option>
             <option value="completed">Concluídas</option>
             <option value="cancelled">Canceladas</option>
           </select>
         </label>
-        <Link href="/dashboard/contacts" className="text-sm text-brand-orange hover:underline">
+        <Link href="/dashboard/contacts" className="text-sm text-ink hover:underline">
           Criar tarefa no contato
         </Link>
       </div>
-      <section className="space-y-3 rounded-2xl border border-border-brand bg-brand-purple/20 p-5">
+      <section className="space-y-3 bubble border border-line bg-surface/20 p-5">
         {error ? (
-          <p role="alert" className="text-sm text-red-300">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         ) : null}
         {loading ? (
-          <p className="flex items-center gap-2 text-sm text-brand-white-muted">
+          <p className="flex items-center gap-2 text-sm text-ink">
             <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
           </p>
         ) : tasks.length ? (
           tasks.map((task) => (
             <article
               key={task.id}
-              className="flex items-center justify-between gap-4 rounded-xl border border-border-brand/70 p-4"
+              className="flex items-center justify-between gap-4 bubble border border-line/70 p-4"
             >
               <div>
                 <h3 className="font-semibold">{task.title}</h3>
-                <p className="mt-1 text-sm text-brand-white-muted">
+                <p className="mt-1 text-sm text-ink">
                   {task.contact ? (
                     <Link
-                      className="hover:text-brand-orange"
+                      className="hover:text-ink"
                       href={`/dashboard/contacts/${task.contact.id}`}
                     >
                       {task.contact.name}
@@ -113,7 +111,7 @@ export default function TasksPage() {
                     : " · Sem vencimento"}
                 </p>
                 {task.dueAt && new Date(task.dueAt) < new Date() && task.status === "pending" ? (
-                  <p className="mt-1 text-xs font-semibold text-amber-300">Atrasada</p>
+                  <p className="mt-1 text-sm font-semibold text-warning">Atrasada</p>
                 ) : null}
               </div>
               {task.status === "pending" ? (
@@ -121,7 +119,7 @@ export default function TasksPage() {
                   type="button"
                   onClick={() => void complete(task.id)}
                   aria-label={`Concluir ${task.title}`}
-                  className="rounded-lg border border-border-brand p-2 hover:border-brand-orange"
+                  className="bubble border border-line p-2 hover:border-action"
                 >
                   <Check className="h-4 w-4" />
                 </button>
@@ -129,9 +127,7 @@ export default function TasksPage() {
             </article>
           ))
         ) : (
-          <p className="py-8 text-center text-sm text-brand-white-muted">
-            Nenhuma tarefa nesta lista.
-          </p>
+          <p className="py-8 text-center text-sm text-ink">Nenhuma tarefa nesta lista.</p>
         )}
       </section>
     </main>

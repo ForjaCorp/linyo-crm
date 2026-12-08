@@ -1376,7 +1376,12 @@ function InboxContent() {
                         aria-label="Nome da resposta rápida"
                         value={newQuickReplyName}
                         onChange={(event) => setNewQuickReplyName(event.target.value)}
-                        required
+                        onKeyDown={(event) => {
+                          // These fields sit inside the chat form: Enter must not send the message.
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          void createQuickReply();
+                        }}
                         maxLength={100}
                         placeholder="Nome"
                         className="h-8 rounded-lg border border-border-brand bg-brand-purple-dark px-2"
@@ -1385,7 +1390,12 @@ function InboxContent() {
                         aria-label="Texto da resposta rápida"
                         value={newQuickReplyContent}
                         onChange={(event) => setNewQuickReplyContent(event.target.value)}
-                        required
+                        onKeyDown={(event) => {
+                          // These fields sit inside the chat form: Enter must not send the message.
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          void createQuickReply();
+                        }}
                         maxLength={4000}
                         placeholder="Mensagem"
                         className="h-8 min-w-48 flex-1 rounded-lg border border-border-brand bg-brand-purple-dark px-2"

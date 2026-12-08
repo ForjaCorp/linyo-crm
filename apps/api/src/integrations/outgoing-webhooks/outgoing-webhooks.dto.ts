@@ -14,6 +14,7 @@ export const OUTGOING_WEBHOOK_EVENTS = [
   "message.sent",
   "task.created",
   "task.completed",
+  "automation.webhook_called",
 ] as const;
 
 export class CreateOutgoingWebhookDto {

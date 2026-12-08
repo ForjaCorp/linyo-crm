@@ -9,6 +9,7 @@ const actionTypes = [
   "ADD_TAG",
   "MOVE_STAGE",
   "ASSIGN_OWNER",
+  "CALL_WEBHOOK",
 ] as const;
 
 type AutomationAction = { type: (typeof actionTypes)[number]; [key: string]: string };
@@ -180,12 +181,15 @@ export class AutomationsService {
         throw new BadRequestException("Condição inválida");
       const keys = Object.keys(condition);
       const value = condition as Record<string, unknown>;
+      const supported = ["contains", "stageId", "pipelineId", "source", "tagId", "ownerId"];
       if (
-        keys.length !== 1 ||
+        !keys.length ||
+        keys.some((key) => !supported.includes(key)) ||
         ("contains" in value &&
           (typeof value.contains !== "string" || value.contains.length > 100)) ||
-        ("stageId" in value && typeof value.stageId !== "string") ||
-        (!("contains" in value) && !("stageId" in value))
+        ["stageId", "pipelineId", "source", "tagId", "ownerId"].some(
+          (key) => key in value && (typeof value[key] !== "string" || !value[key]),
+        )
       )
         throw new BadRequestException("Condição inválida");
     }

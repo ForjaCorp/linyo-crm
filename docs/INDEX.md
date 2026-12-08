@@ -315,6 +315,11 @@ Use this when validating:
 * JWT and CORS behavior;
 * deployment validation constraints.
 
+### 2.10 Issue 17 Automation Criteria
+
+[`docs/engineering/criteria-17.md`](engineering/criteria-17.md) records each
+automation requirement, implementation evidence and outstanding work.
+
 ---
 
 ## 3. Backlog

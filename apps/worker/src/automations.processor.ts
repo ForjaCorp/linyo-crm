@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Prisma, prisma } from "@linyo/database";
 import { AUTOMATION_QUEUE, type AutomationEvent } from "@linyo/shared";
 import { WHATSAPP_OUTBOUND_JOB_NAME, WHATSAPP_OUTBOUND_QUEUE_NAME } from "@linyo/whatsapp-provider";
@@ -6,6 +7,14 @@ import { type Job, Queue, Worker } from "bullmq";
 import { setWorkerReady } from "./worker-readiness";
 
 type Action = { type: string; id?: string; message?: string; title?: string };
+type Condition = {
+  contains?: string;
+  stageId?: string;
+  pipelineId?: string;
+  source?: string;
+  tagId?: string;
+  ownerId?: string;
+};
 function redisUrl() {
   if (!process.env.REDIS_URL) throw new Error("REDIS_URL is missing.");
   return process.env.REDIS_URL;
@@ -50,15 +59,7 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
       },
     });
     for (const automation of automations) {
-      const condition = automation.condition as { contains?: string; stageId?: string } | null;
-      if (
-        condition?.contains &&
-        !event.text
-          ?.toLocaleLowerCase("pt-BR")
-          .includes(condition.contains.toLocaleLowerCase("pt-BR"))
-      )
-        continue;
-      if (condition?.stageId && condition.stageId !== event.stageId) continue;
+      const condition = automation.condition as Condition | null;
       const execution = await prisma.automationExecution.upsert({
         where: { automationId_eventId: { automationId: automation.id, eventId: event.eventId } },
         create: {
@@ -73,8 +74,16 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
         },
         update: {},
       });
-      if (execution.status === "COMPLETED") continue;
+      if (["COMPLETED", "SKIPPED"].includes(execution.status)) continue;
       try {
+        const skipReason = await this.conditionSkipReason(event, condition);
+        if (skipReason) {
+          await prisma.automationExecution.update({
+            where: { id: execution.id },
+            data: { status: "SKIPPED", errorMessage: skipReason, finishedAt: new Date() },
+          });
+          continue;
+        }
         for (const [index, action] of (automation.actions as Action[]).entries())
           await this.runAction(event, execution.id, index, action);
         await prisma.automationExecution.update({
@@ -91,6 +100,43 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
         throw error;
       }
     }
+  }
+
+  private async conditionSkipReason(event: AutomationEvent, condition: Condition | null) {
+    if (!condition) return null;
+    if (
+      condition.contains &&
+      !event.text
+        ?.toLocaleLowerCase("pt-BR")
+        .includes(condition.contains.toLocaleLowerCase("pt-BR"))
+    )
+      return `Mensagem não contém “${condition.contains}”.`;
+    if (!event.contactId) return "O evento não tem contato para avaliar as condições.";
+    const contact = await prisma.contact.findFirst({
+      where: { id: event.contactId, workspaceId: event.workspaceId, deletedAt: null },
+      include: { tags: { select: { tagId: true } } },
+    });
+    if (!contact) return "O contato do evento não foi encontrado neste workspace.";
+    if (condition.source && contact.lastSource !== condition.source)
+      return "A origem do contato não corresponde à condição.";
+    if (condition.ownerId && contact.ownerId !== condition.ownerId)
+      return "O responsável do contato não corresponde à condição.";
+    if (condition.tagId && !contact.tags.some(({ tagId }) => tagId === condition.tagId))
+      return "O contato não possui a etiqueta selecionada.";
+    if (condition.stageId || condition.pipelineId) {
+      const deal = event.dealId
+        ? await prisma.deal.findFirst({
+            where: { id: event.dealId, workspaceId: event.workspaceId, deletedAt: null },
+            select: { pipelineStageId: true, pipelineId: true },
+          })
+        : null;
+      if (!deal) return "O evento não está ligado a uma oportunidade para avaliar funil ou etapa.";
+      if (condition.stageId && deal.pipelineStageId !== condition.stageId)
+        return "A etapa da oportunidade não corresponde à condição.";
+      if (condition.pipelineId && deal.pipelineId !== condition.pipelineId)
+        return "O funil da oportunidade não corresponde à condição.";
+    }
+    return null;
   }
 
   private async runAction(
@@ -261,6 +307,31 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
           await prisma.deal.updateMany({
             where: { id: event.dealId, workspaceId: event.workspaceId },
             data: { ownerId: member.userId },
+          });
+        return;
+      }
+      case "CALL_WEBHOOK": {
+        const digest = createHash("sha256")
+          .update(`${executionId}:${actionIndex}`)
+          .digest("hex")
+          .slice(0, 32);
+        const eventId = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-5${digest.slice(13, 16)}-a${digest.slice(17, 20)}-${digest.slice(20)}`;
+        const existing = await prisma.timelineEvent.findFirst({
+          where: { id: eventId, workspaceId: event.workspaceId },
+          select: { id: true },
+        });
+        if (!existing)
+          await prisma.timelineEvent.create({
+            data: {
+              id: eventId,
+              workspaceId: event.workspaceId,
+              contactId: contact.id,
+              dealId: event.dealId,
+              actorType: "automation",
+              eventType: "automation.webhook_called",
+              title: "Webhook chamado pela automação",
+              metadata: { executionId },
+            },
           });
         return;
       }

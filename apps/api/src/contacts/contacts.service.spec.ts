@@ -211,7 +211,11 @@ describe("ContactsService", () => {
     );
 
     await expect(
-      service.setContactTags("workspace-a", "contact-a", ["tag-from-b"]),
+      service.setContactTags(
+        { workspaceId: "workspace-a", userId: "manager-1", role: WorkspaceRole.MANAGER },
+        "contact-a",
+        ["tag-from-b"],
+      ),
     ).rejects.toThrow("Uma ou mais tags não foram encontradas neste workspace");
     expect(tx.tag.findMany).toHaveBeenCalledWith({
       where: { id: { in: ["tag-from-b"] }, workspaceId: "workspace-a", deletedAt: null },
@@ -244,6 +248,54 @@ describe("ContactsService", () => {
       "Já existe uma tag com esse nome",
     );
     expect(prisma.tag.create).not.toHaveBeenCalled();
+  });
+
+  it("prevents sellers from reading tags on contacts owned by another seller", async () => {
+    vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce(null);
+
+    await expect(
+      service.listContactTags(
+        { workspaceId: "ws-a", userId: "seller-a", role: WorkspaceRole.SELLER },
+        "contact-b",
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.contact.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "contact-b",
+        workspaceId: "ws-a",
+        deletedAt: null,
+        ownerId: "seller-a",
+      },
+    });
+    expect(prisma.tag.findMany).not.toHaveBeenCalled();
+  });
+
+  it("prevents sellers from changing tags on contacts owned by another seller", async () => {
+    const tx = {
+      contact: { findFirst: vi.fn().mockResolvedValue(null) },
+      tag: { findMany: vi.fn() },
+      contactTag: { deleteMany: vi.fn(), createMany: vi.fn() },
+    };
+    vi.mocked(prisma.$transaction).mockImplementationOnce(
+      async (callback) => callback(tx as never) as never,
+    );
+
+    await expect(
+      service.setContactTags(
+        { workspaceId: "ws-a", userId: "seller-a", role: WorkspaceRole.SELLER },
+        "contact-b",
+        ["tag-a"],
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(tx.contact.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "contact-b",
+        workspaceId: "ws-a",
+        deletedAt: null,
+        ownerId: "seller-a",
+      },
+    });
+    expect(tx.contactTag.deleteMany).not.toHaveBeenCalled();
   });
 
   it("should safely update an existing contact without overwriting filled fields like name/email", async () => {

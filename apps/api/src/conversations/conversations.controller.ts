@@ -235,6 +235,7 @@ export class ConversationsController {
     return this.conversationsService.startConversation({
       workspaceId: workspace.id,
       userId: user.id,
+      role: req.membership.role,
       contactId,
       whatsappAccountId,
       content,

@@ -309,6 +309,7 @@ describe("ConversationsController", () => {
       expect(serviceMock.startConversation).toHaveBeenCalledWith({
         workspaceId: "ws-1",
         userId: "user-1",
+        role: WorkspaceRole.SELLER,
         contactId: "cont-1",
         whatsappAccountId: "acc-1",
         content: "Hello",

@@ -109,15 +109,23 @@ export class ContactsService {
     });
   }
 
-  async listContactTags(workspaceId: string, contactId: string) {
+  async listContactTags(
+    actor: { workspaceId: string; userId: string; role: WorkspaceRole },
+    contactId: string,
+  ) {
     const contact = await prisma.contact.findFirst({
-      where: { id: contactId, workspaceId, deletedAt: null },
+      where: {
+        id: contactId,
+        workspaceId: actor.workspaceId,
+        deletedAt: null,
+        ...(actor.role === WorkspaceRole.SELLER ? { ownerId: actor.userId } : {}),
+      },
     });
     if (!contact) throw new NotFoundException("Contato não encontrado");
     return prisma.tag
       .findMany({
-        where: { workspaceId, deletedAt: null },
-        include: { contacts: { where: { workspaceId, contactId } } },
+        where: { workspaceId: actor.workspaceId, deletedAt: null },
+        include: { contacts: { where: { workspaceId: actor.workspaceId, contactId } } },
         orderBy: { name: "asc" },
       })
       .then((tags) =>
@@ -135,26 +143,35 @@ export class ContactsService {
     return prisma.tag.create({ data: { workspaceId, name: normalizedName } });
   }
 
-  async setContactTags(workspaceId: string, contactId: string, tagIds: string[]) {
+  async setContactTags(
+    actor: { workspaceId: string; userId: string; role: WorkspaceRole },
+    contactId: string,
+    tagIds: string[],
+  ) {
     const uniqueIds = [...new Set(tagIds)];
     return prisma.$transaction(async (tx) => {
       const contact = await tx.contact.findFirst({
-        where: { id: contactId, workspaceId, deletedAt: null },
+        where: {
+          id: contactId,
+          workspaceId: actor.workspaceId,
+          deletedAt: null,
+          ...(actor.role === WorkspaceRole.SELLER ? { ownerId: actor.userId } : {}),
+        },
       });
       if (!contact) throw new NotFoundException("Contato não encontrado");
       const tags = await tx.tag.findMany({
-        where: { id: { in: uniqueIds }, workspaceId, deletedAt: null },
+        where: { id: { in: uniqueIds }, workspaceId: actor.workspaceId, deletedAt: null },
         select: { id: true },
       });
       if (tags.length !== uniqueIds.length)
         throw new NotFoundException("Uma ou mais tags não foram encontradas neste workspace");
-      await tx.contactTag.deleteMany({ where: { workspaceId, contactId } });
+      await tx.contactTag.deleteMany({ where: { workspaceId: actor.workspaceId, contactId } });
       if (uniqueIds.length)
         await tx.contactTag.createMany({
-          data: uniqueIds.map((tagId) => ({ workspaceId, contactId, tagId })),
+          data: uniqueIds.map((tagId) => ({ workspaceId: actor.workspaceId, contactId, tagId })),
         });
       return tx.tag.findMany({
-        where: { workspaceId, id: { in: uniqueIds } },
+        where: { workspaceId: actor.workspaceId, id: { in: uniqueIds } },
         orderBy: { name: "asc" },
       });
     });

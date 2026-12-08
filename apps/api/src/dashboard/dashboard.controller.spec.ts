@@ -1,9 +1,18 @@
+import { WorkspaceRole } from "@linyo/database";
 import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
+import { ROLES_KEY } from "../auth/roles.decorator";
 import { DashboardController } from "./dashboard.controller";
 import { DashboardService } from "./dashboard.service";
 
 describe("DashboardController", () => {
+  it("restricts workspace reports to admins and managers", () => {
+    expect(Reflect.getMetadata(ROLES_KEY, DashboardController)).toEqual([
+      WorkspaceRole.ADMIN,
+      WorkspaceRole.MANAGER,
+    ]);
+  });
+
   it("rejects invalid or reversed report periods", () => {
     const service = { getReports: vi.fn() } as unknown as DashboardService;
     const controller = new DashboardController(service);

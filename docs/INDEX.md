@@ -322,6 +322,12 @@ Use this when validating:
 criterion-by-criterion evidence for GitHub issues #8, #9 and #10, including
 remaining owner validation.
 
+### 2.11 API and worker tenant isolation
+
+[`docs/engineering/tenant-isolation.md`](engineering/tenant-isolation.md)
+records the endpoint and processor authorization review, tenant scoping rules,
+and proving tests.
+
 ---
 
 ## 3. Backlog

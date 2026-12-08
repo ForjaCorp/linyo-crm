@@ -51,20 +51,34 @@ export class ContactsController {
   }
 
   @Get(":id/tags")
-  listContactTags(@Param("id") contactId: string, @ActiveWorkspace() workspace: Workspace) {
-    return this.contactsService.listContactTags(workspace.id, contactId);
+  listContactTags(
+    @Param("id") contactId: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+  ) {
+    return this.contactsService.listContactTags(
+      { workspaceId: workspace.id, userId: user.id, role: req.membership.role },
+      contactId,
+    );
   }
 
   @Put(":id/tags")
   async setContactTags(
     @Param("id") contactId: string,
     @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
     @Body() body: { tagIds?: unknown },
   ) {
     if (!Array.isArray(body?.tagIds) || body.tagIds.some((id) => typeof id !== "string")) {
       throw new BadRequestException("tagIds deve ser uma lista de identificadores");
     }
-    return this.contactsService.setContactTags(workspace.id, contactId, body.tagIds);
+    return this.contactsService.setContactTags(
+      { workspaceId: workspace.id, userId: user.id, role: req.membership.role },
+      contactId,
+      body.tagIds,
+    );
   }
 
   @Get()

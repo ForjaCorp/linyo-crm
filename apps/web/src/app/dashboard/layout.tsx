@@ -115,12 +115,12 @@ export default function DashboardLayout({
       <div className={`relative z-10 flex ${isInbox ? "h-full min-h-0" : "min-h-screen"}`}>
         <aside
           aria-label="Menu principal"
-          className="hidden w-56 shrink-0 flex-col justify-between border-r border-chrome bg-chrome px-3 py-5 text-on-chrome md:flex xl:w-64 xl:px-4"
+          className="hidden w-16 shrink-0 flex-col justify-between border-r border-chrome bg-chrome px-2 py-5 text-on-chrome md:flex xl:w-64 xl:px-4"
         >
           <div className="space-y-8">
             <div className="flex items-center gap-2 px-1 py-1">
               <LinyoMark className="h-9 w-9 shrink-0" boxed />
-              <span className="font-heading text-2xl font-semibold tracking-tight text-on-chrome">
+              <span className="hidden font-heading text-2xl font-semibold tracking-tight text-on-chrome xl:inline">
                 linyo
               </span>
             </div>
@@ -141,7 +141,7 @@ export default function DashboardLayout({
                       href={item.href}
                       aria-label={item.label}
                       title={item.label}
-                      className={`flex min-h-11 items-center gap-3 bubble border px-3 py-2 text-sm transition group ${
+                      className={`flex min-h-11 items-center justify-center gap-3 bubble border px-3 py-2 text-sm transition group xl:justify-start ${
                         isActive
                           ? "border-action bg-action text-ink font-medium"
                           : "border-transparent text-on-chrome hover:bg-on-chrome/10 hover:text-on-chrome"
@@ -152,7 +152,7 @@ export default function DashboardLayout({
                           isActive ? "text-ink" : "text-on-chrome group-hover:text-highlight"
                         }`}
                       />
-                      <span>{item.label}</span>
+                      <span className="hidden xl:inline">{item.label}</span>
                     </Link>
                   );
                 })}
@@ -200,7 +200,9 @@ export default function DashboardLayout({
               >
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-action animate-pulse" />
-                  <span className="font-heading font-bold">{activeWorkspace.name}</span>
+                  <span className="hidden font-heading font-bold sm:inline">
+                    {activeWorkspace.name}
+                  </span>
                 </div>
                 <div className="h-4 w-px bg-line hidden sm:block" />
                 <span className="text-sm text-on-chrome group-hover:text-highlight transition-colors hidden sm:block">
@@ -224,7 +226,7 @@ export default function DashboardLayout({
                 <div className="flex h-7 w-7 items-center justify-center bubble bg-on-chrome/10 border border-on-chrome/30 text-sm font-bold text-highlight font-heading uppercase leading-none">
                   {user.email ? user.email.slice(0, 2) : "US"}
                 </div>
-                <div className="hidden text-left md:block">
+                <div className="hidden text-left xl:block">
                   <div className="text-sm uppercase tracking-wider text-on-chrome font-bold leading-none mb-1">
                     Logado como
                   </div>

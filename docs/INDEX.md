@@ -160,6 +160,8 @@ docs/engineering/05-versioning-and-releases.md
 docs/engineering/06-work-management.md
 docs/engineering/07-production-deployment-runbook.md
 docs/engineering/criteria-8-10.md
+
+docs/engineering/criteria-ui.md
 ```
 
 ### 2.1 Architecture
@@ -327,6 +329,12 @@ remaining owner validation.
 [`docs/engineering/tenant-isolation.md`](engineering/tenant-isolation.md)
 records the endpoint and processor authorization review, tenant scoping rules,
 and proving tests.
+
+### 2.10 UI acceptance criteria
+
+[`docs/engineering/criteria-ui.md`](engineering/criteria-ui.md) records browser
+verification and E2E evidence for the UI criteria in issues #11, #12, #15 and
+#16.
 
 ---
 

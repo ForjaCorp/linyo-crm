@@ -48,12 +48,35 @@ test("mantém o chat utilizável em larguras responsivas do inbox", async ({ pag
     await page.setViewportSize({ width, height: 800 });
     await expect(chat).toBeVisible();
     const chatWidth = await chat.evaluate((element) => element.getBoundingClientRect().width);
+    const chatHeight = await chat.evaluate((element) => element.getBoundingClientRect().height);
     const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
 
     expect(chatWidth, `largura do chat em ${width}px`).toBeGreaterThanOrEqual(360);
+    expect(chatHeight, `altura do chat em ${width}px`).toBeLessThanOrEqual(800);
     expect(documentWidth, `scroll horizontal em ${width}px`).toBeLessThanOrEqual(width);
+    if (width === 768 || width === 1024) {
+      const sidebar = await page
+        .getByRole("complementary", { name: "Menu principal" })
+        .boundingBox();
+      expect(sidebar?.width, `menu recolhido em ${width}px`).toBe(64);
+
+      const headerControls = await Promise.all(
+        [
+          page.getByRole("button", { name: /Clínica Exemplo|Trocar empresa/ }),
+          page.getByRole("button", { name: /Buscar no CRM/ }),
+          page.getByRole("button", { name: "Menu do usuário" }),
+        ].map((element) => element.boundingBox()),
+      );
+      const [workspaceControl, searchControl, profileControl] = headerControls;
+      if (!workspaceControl || !searchControl || !profileControl) {
+        throw new Error("Controles do cabeçalho não encontrados");
+      }
+      expect(workspaceControl.x + workspaceControl.width).toBeLessThanOrEqual(searchControl.x);
+      expect(searchControl.x + searchControl.width).toBeLessThanOrEqual(profileControl.x);
+    }
     if (width === 360) {
       // On phones the app bars give way to the conversation.
+      await expect(page.getByRole("region", { name: "Lista de conversas" })).toBeHidden();
       await expect(page.getByRole("button", { name: "Todas as áreas" })).toBeHidden();
       await expect(page.getByRole("button", { name: "Buscar" })).toBeHidden();
       for (const name of ["Voltar para lista de conversas", "Ações da conversa"]) {

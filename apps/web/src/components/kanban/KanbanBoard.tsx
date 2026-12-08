@@ -56,13 +56,14 @@ export function KanbanBoard({ stages, onMoveStage, onDiscard }: KanbanBoardProps
               </div>
             ) : (
               stage.deals.map((deal) => (
-                <DealCard
-                  key={deal.id}
-                  deal={deal}
-                  stages={stageOptions}
-                  onMoveStage={onMoveStage}
-                  onDiscard={onDiscard}
-                />
+                <div key={deal.id} id={`deal-card-${deal.id}`} tabIndex={-1}>
+                  <DealCard
+                    deal={deal}
+                    stages={stageOptions}
+                    onMoveStage={onMoveStage}
+                    onDiscard={onDiscard}
+                  />
+                </div>
               ))
             )}
           </div>

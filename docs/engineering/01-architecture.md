@@ -789,6 +789,15 @@ emit domain event updates
 
 ---
 
+## 8.16 `SearchModule`
+
+The API performs bounded Prisma queries for contacts, deals and conversations.
+It receives the active workspace, user and role from the existing auth and
+workspace guards and applies the same seller ownership and conversation
+assignment rules as the corresponding list endpoints.
+
+---
+
 ## 9. Database
 
 Primary database:

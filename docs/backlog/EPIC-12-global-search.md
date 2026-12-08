@@ -1,6 +1,6 @@
 # EPIC-12 — Busca Global e Navegação
 
-Status: `planned`  
+Status: `done`
 Prioridade: `medium`  
 Fase: `MVP-late`  
 Depende de: `EPIC-01 — Auth, Workspaces e Permissões`, `EPIC-02 — Contatos, Leads e Oportunidades` e `EPIC-05 — Inbox Compartilhado`
@@ -46,3 +46,9 @@ Nesta primeira fase, a busca deve indexar e retornar de forma integrada:
 
 ## Dependências
 - Nenhuma dependência crítica que bloqueie o desenvolvimento, podendo ser executado em paralelo aos demais épicos.
+
+## Entrega
+
+- Busca autenticada em contatos, oportunidades e conversas, com até cinco resultados por categoria e filtros de workspace e papel.
+- Atalho `Ctrl+K` / `Command+K`, navegação por setas e Enter e fechamento por Escape.
+- Menu mobile expansível com todas as áreas liberadas para o papel ativo.

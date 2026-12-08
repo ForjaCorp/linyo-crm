@@ -1,5 +1,6 @@
 "use client";
 
+import { GlobalSearch } from "@/components/GlobalSearch";
 import { useAuth } from "@/context/auth-context";
 import {
   BarChart2,
@@ -8,6 +9,7 @@ import {
   Home,
   ListTodo,
   LogOut,
+  Menu,
   MessageSquare,
   Plug,
   Plus,
@@ -30,6 +32,7 @@ export default function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   const navigationItems = [
     { href: "/dashboard", label: "Início", icon: Home },
@@ -59,6 +62,20 @@ export default function DashboardLayout({
       }
     }
   }, [isAuthenticated, activeWorkspace, isLoading, isInitialized, router]);
+
+  useEffect(() => {
+    if (!isMobileNavOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMobileNavOpen(false);
+        document
+          .querySelector<HTMLButtonElement>('[aria-controls="mobile-navigation-menu"]')
+          ?.focus();
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [isMobileNavOpen]);
 
   if (!canUseApi || !activeWorkspace || !user) {
     return (
@@ -179,6 +196,9 @@ export default function DashboardLayout({
                   Trocar empresa
                 </span>
               </button>
+              <div className="ml-2">
+                <GlobalSearch />
+              </div>
             </div>
 
             <div className="relative">
@@ -280,40 +300,59 @@ export default function DashboardLayout({
         </div>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Navegação móvel"
-        className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-brand-purple-dark/95 backdrop-blur-xl border-t border-border-brand/45 flex items-center justify-around h-16 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"
+        className="fixed bottom-0 left-0 right-0 z-50 flex h-16 items-center border-t border-border-brand/45 bg-brand-purple-dark/95 px-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.5)] md:hidden"
       >
-        {navigationItems.map((item) => {
-          const isActive =
-            item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
-
-          const IconComponent = item.icon;
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex flex-col items-center justify-center flex-1 h-full text-[9px] font-semibold transition-all relative ${
-                isActive
-                  ? "text-brand-orange font-bold"
-                  : "text-brand-white-muted hover:text-brand-white"
-              }`}
-            >
-              <IconComponent
-                className={`h-5 w-5 mb-0.5 transition-colors ${
-                  isActive ? "text-brand-orange" : "text-brand-purple-muted"
-                }`}
-              />
-              <span className="truncate max-w-[64px]">{item.mobileLabel || item.label}</span>
-              {isActive && (
-                <span className="absolute bottom-1.5 w-1 h-1 rounded-full bg-brand-orange" />
-              )}
-            </Link>
-          );
-        })}
+        <button
+          type="button"
+          aria-expanded={isMobileNavOpen}
+          aria-controls="mobile-navigation-menu"
+          onClick={() => setIsMobileNavOpen((open) => !open)}
+          className="flex h-full w-full items-center justify-center gap-2 text-sm font-semibold text-brand-white focus-visible:outline-2 focus-visible:outline-brand-orange"
+        >
+          <Menu className="h-5 w-5 text-brand-orange" />
+          {isMobileNavOpen ? "Fechar menu" : "Todas as áreas"}
+        </button>
       </nav>
+      {isMobileNavOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Fechar menu de navegação"
+            onClick={() => setIsMobileNavOpen(false)}
+            className="fixed inset-0 z-40 bg-black/60 md:hidden"
+          />
+          <nav
+            id="mobile-navigation-menu"
+            aria-label="Todas as áreas do CRM"
+            className="fixed bottom-16 left-0 right-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-border-brand bg-brand-purple-dark p-3 pb-safe shadow-2xl md:hidden"
+          >
+            <ul className="space-y-1">
+              {navigationItems.map((item) => {
+                const isActive =
+                  item.href === "/dashboard"
+                    ? pathname === "/dashboard"
+                    : pathname.startsWith(item.href);
+                const IconComponent = item.icon;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setIsMobileNavOpen(false)}
+                      aria-current={isActive ? "page" : undefined}
+                      className={`flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand-orange ${isActive ? "bg-brand-orange/15 font-semibold text-brand-orange" : "text-brand-white hover:bg-brand-purple-light/40"}`}
+                    >
+                      <IconComponent aria-hidden="true" className="h-5 w-5 shrink-0" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </>
+      )}
     </div>
   );
 }

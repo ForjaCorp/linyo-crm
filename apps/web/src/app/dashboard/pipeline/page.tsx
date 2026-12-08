@@ -8,6 +8,7 @@ import {
 } from "@/components/kanban/KanbanBoard";
 import { LostDealModal } from "@/components/kanban/LostDealModal";
 import { useAuth } from "@/context/auth-context";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface BoardResult {
@@ -25,6 +26,8 @@ interface LostReason {
 
 export default function PipelinePage() {
   const { apiFetch, activeWorkspace } = useAuth();
+  const searchParams = useSearchParams();
+  const focusedDealId = searchParams.get("dealId");
 
   const [board, setBoard] = useState<BoardResult | null>(null);
   const [lostReasons, setLostReasons] = useState<LostReason[]>([]);
@@ -98,6 +101,13 @@ export default function PipelinePage() {
     loadBoard();
     loadLostReasons();
   }, [loadBoard, loadLostReasons]);
+
+  useEffect(() => {
+    if (!board || !focusedDealId) return;
+    const card = document.getElementById(`deal-card-${focusedDealId}`);
+    card?.scrollIntoView({ block: "center", behavior: "smooth" });
+    card?.focus({ preventScroll: true });
+  }, [board, focusedDealId]);
 
   const moveStage = async (
     dealId: string,

@@ -234,7 +234,19 @@ pessoa entre com o e-mail convidado. O token é de uso único. Um workspace deve
 manter ao menos um administrador ativo; o último administrador não pode ser
 removido nem rebaixado.
 
-### 5.3 Admin
+### 5.3 Busca global
+
+A busca global encontra contatos por nome, telefone ou e-mail, oportunidades
+por título e conversas pelo nome ou telefone do contato associado. Cada
+categoria retorna no máximo cinco resultados e não pesquisa o conteúdo das
+mensagens.
+
+Os resultados respeitam as mesmas permissões das telas correspondentes:
+administradores e gerentes veem os registros do workspace; vendedores veem
+seus contatos e oportunidades atribuídos e conversas atribuídas a si ou sem
+responsável. Toda categoria é filtrada pelo workspace ativo.
+
+### 5.4 Admin
 
 Pode:
 
@@ -252,7 +264,7 @@ Gerenciar campos personalizados
 Importar planilhas
 ```
 
-### 5.4 Manager
+### 5.5 Manager
 
 Pode:
 
@@ -267,7 +279,7 @@ Atender conversas
 Criar tarefas e notas
 ```
 
-### 5.5 Seller
+### 5.6 Seller
 
 Pode:
 
@@ -283,7 +295,7 @@ Criar notas
 Aplicar tags, se permitido
 ```
 
-### 5.6 Permissões customizadas
+### 5.7 Permissões customizadas
 
 Permissões granulares ficam fora do MVP.
 

@@ -36,6 +36,7 @@ const roboto = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://app.linyo.forjacorp.com"),
   title: {
     default: "Linyo | CRM simples para equipes que vendem pelo WhatsApp",
     template: "%s",

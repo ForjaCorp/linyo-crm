@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
           </p>
         )}
         {sent ? (
-          <output className="rounded-xl border border-emerald-900/50 bg-emerald-950/45 p-4 text-sm leading-6 text-emerald-200">
+          <output className="block rounded-xl border border-emerald-900/50 bg-emerald-950/45 p-4 text-sm leading-6 text-emerald-200">
             Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha. Confira
             sua caixa de entrada.
           </output>

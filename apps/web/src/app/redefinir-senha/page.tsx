@@ -57,7 +57,7 @@ export default function ResetPasswordPage() {
         )}
         {updated ? (
           <div className="space-y-4">
-            <output className="rounded-xl border border-emerald-900/50 bg-emerald-950/45 p-4 text-sm leading-6 text-emerald-200">
+            <output className="block rounded-xl border border-emerald-900/50 bg-emerald-950/45 p-4 text-sm leading-6 text-emerald-200">
               Senha atualizada. Você já pode entrar com a nova senha.
             </output>
             <a

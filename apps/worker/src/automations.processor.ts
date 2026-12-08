@@ -6,7 +6,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/commo
 import { type Job, Queue, Worker } from "bullmq";
 import { setWorkerReady } from "./worker-readiness";
 
-type Action = { type: string; id?: string; message?: string; title?: string };
+type Action = { type: string; id?: string; message?: string; title?: string; waitMinutes?: number };
 type Condition = {
   contains?: string;
   stageId?: string;
@@ -25,11 +25,36 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AutomationsProcessor.name);
   private worker: Worker<AutomationEvent> | null = null;
   private outboundQueue: Queue | null = null;
+  private automationQueue: Queue<AutomationEvent> | null = null;
 
   onModuleInit() {
-    this.worker = new Worker<AutomationEvent>(AUTOMATION_QUEUE, (job) => this.process(job.data), {
+    this.automationQueue = new Queue<AutomationEvent>(AUTOMATION_QUEUE, {
       connection: { url: redisUrl() },
     });
+    void Promise.resolve(
+      this.automationQueue.add("scan-inactive", {} as AutomationEvent, {
+        repeat: { every: 60_000 },
+        attempts: 4,
+        backoff: { type: "exponential", delay: 1_000 },
+        jobId: "scan-inactive-deals",
+        removeOnComplete: true,
+      }),
+    ).catch((error: unknown) =>
+      this.logger.error(
+        `Could not schedule inactive deal scan: ${error instanceof Error ? error.message : "unknown error"}`,
+      ),
+    );
+    this.worker = new Worker<AutomationEvent>(
+      AUTOMATION_QUEUE,
+      async (job) => {
+        if (job.name === "scan-inactive") return this.scanInactiveDeals();
+        if (job.name === "resume-actions") return this.resumeActions(job.data);
+        return this.process(job.data);
+      },
+      {
+        connection: { url: redisUrl() },
+      },
+    );
     this.worker.on("ready", () => setWorkerReady(AUTOMATION_QUEUE, true));
     this.worker.on("error", (error) => {
       setWorkerReady(AUTOMATION_QUEUE, false);
@@ -43,12 +68,15 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy() {
     await this.worker?.close();
     await this.outboundQueue?.close();
+    await this.automationQueue?.close();
     this.worker = null;
     this.outboundQueue = null;
+    this.automationQueue = null;
     setWorkerReady(AUTOMATION_QUEUE, false);
   }
 
   async process(event: AutomationEvent) {
+    if (event.eventType === "MESSAGE_RECEIVED") await this.cancelPendingFollowUps(event);
     if (event.eventType === "MESSAGE_RECEIVED" && !event.text) return;
     const automations = await prisma.automation.findMany({
       where: {
@@ -59,7 +87,12 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
       },
     });
     for (const automation of automations) {
-      const condition = automation.condition as Condition | null;
+      if (
+        event.eventType === "DEAL_INACTIVE" &&
+        (automation.triggerConfig as { days?: number } | null)?.days !== event.inactivityDays
+      )
+        continue;
+      const condition = automation.condition as Condition | Condition[] | null;
       const execution = await prisma.automationExecution.upsert({
         where: { automationId_eventId: { automationId: automation.id, eventId: event.eventId } },
         create: {
@@ -74,7 +107,12 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
         },
         update: {},
       });
-      if (["COMPLETED", "SKIPPED"].includes(execution.status)) continue;
+      if (["COMPLETED", "SKIPPED", "CANCELLED"].includes(execution.status)) continue;
+      if (execution.status === "WAITING") continue;
+      if (execution.nextActionIndex > 0) {
+        await this.resumeActions(event);
+        continue;
+      }
       try {
         const skipReason = await this.conditionSkipReason(event, condition);
         if (skipReason) {
@@ -84,8 +122,30 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
           });
           continue;
         }
-        for (const [index, action] of (automation.actions as Action[]).entries())
+        const actions = automation.actions as Action[];
+        let waiting = false;
+        for (const [index, action] of actions.entries()) {
           await this.runAction(event, execution.id, index, action);
+          if (action.waitMinutes && index < actions.length - 1) {
+            const nextActionIndex = index + 1;
+            const delay = action.waitMinutes * 60_000;
+            await prisma.automationExecution.update({
+              where: { id: execution.id },
+              data: { status: "WAITING", nextActionIndex, finishedAt: null },
+            });
+            if (!this.automationQueue) throw new Error("A fila de automações não está disponível.");
+            await this.automationQueue.add("resume-actions", event, {
+              jobId: `resume-${execution.id}-${nextActionIndex}`,
+              delay,
+              attempts: 4,
+              backoff: { type: "exponential", delay: 1_000 },
+              removeOnComplete: true,
+            });
+            waiting = true;
+            break;
+          }
+        }
+        if (waiting) continue;
         await prisma.automationExecution.update({
           where: { id: execution.id },
           data: { status: "COMPLETED", errorMessage: null, finishedAt: new Date() },
@@ -102,8 +162,20 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async conditionSkipReason(event: AutomationEvent, condition: Condition | null) {
+  private async conditionSkipReason(
+    event: AutomationEvent,
+    condition: Condition | Condition[] | null,
+  ) {
     if (!condition) return null;
+    const conditions = Array.isArray(condition) ? condition : [condition];
+    for (const item of conditions) {
+      const reason = await this.singleConditionSkipReason(event, item);
+      if (reason) return reason;
+    }
+    return null;
+  }
+
+  private async singleConditionSkipReason(event: AutomationEvent, condition: Condition) {
     if (
       condition.contains &&
       !event.text
@@ -137,6 +209,162 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
         return "O funil da oportunidade não corresponde à condição.";
     }
     return null;
+  }
+
+  private async scanInactiveDeals() {
+    await this.restorePendingActions();
+    const rules = await prisma.automation.findMany({
+      where: { trigger: "DEAL_INACTIVE", isActive: true, deletedAt: null },
+      select: { workspaceId: true, id: true, triggerConfig: true },
+    });
+    const now = Date.now();
+    for (const rule of rules) {
+      const days = Number((rule.triggerConfig as { days?: number } | null)?.days);
+      if (!Number.isInteger(days) || days < 1) continue;
+      const cutoff = new Date(now - days * 86_400_000);
+      const deals = await prisma.deal.findMany({
+        where: {
+          workspaceId: rule.workspaceId,
+          status: "OPEN",
+          deletedAt: null,
+          updatedAt: { lte: cutoff },
+          contact: {
+            conversations: {
+              none: { workspaceId: rule.workspaceId, lastMessageAt: { gt: cutoff } },
+            },
+          },
+        },
+        select: {
+          id: true,
+          contactId: true,
+          updatedAt: true,
+          contact: {
+            select: {
+              conversations: {
+                where: { workspaceId: rule.workspaceId, lastMessageAt: { not: null } },
+                orderBy: { lastMessageAt: "desc" },
+                take: 1,
+                select: { lastMessageAt: true },
+              },
+            },
+          },
+        },
+      });
+      for (const deal of deals) {
+        const lastMessageAt = deal.contact.conversations[0]?.lastMessageAt;
+        const inactiveSince =
+          lastMessageAt && lastMessageAt > deal.updatedAt ? lastMessageAt : deal.updatedAt;
+        await this.process({
+          workspaceId: rule.workspaceId,
+          eventId: `inactive-${deal.id}-${inactiveSince.toISOString()}-${days}`,
+          eventType: "DEAL_INACTIVE",
+          dealId: deal.id,
+          contactId: deal.contactId,
+          inactivityDays: days,
+        });
+      }
+    }
+  }
+
+  private async restorePendingActions() {
+    if (!this.automationQueue) return;
+    const pending = await prisma.automationExecution.findMany({
+      where: { status: "WAITING" },
+      select: {
+        id: true,
+        workspaceId: true,
+        eventId: true,
+        eventType: true,
+        contactId: true,
+        dealId: true,
+        nextActionIndex: true,
+      },
+    });
+    for (const execution of pending) {
+      const jobId = `resume-${execution.id}-${execution.nextActionIndex}`;
+      if (await this.automationQueue.getJob(jobId)) continue;
+      await this.automationQueue.add(
+        "resume-actions",
+        {
+          workspaceId: execution.workspaceId,
+          eventId: execution.eventId,
+          eventType: execution.eventType as AutomationEvent["eventType"],
+          contactId: execution.contactId ?? undefined,
+          dealId: execution.dealId ?? undefined,
+        },
+        {
+          jobId,
+          attempts: 4,
+          backoff: { type: "exponential", delay: 1_000 },
+          removeOnComplete: true,
+        },
+      );
+    }
+  }
+
+  private async cancelPendingFollowUps(event: AutomationEvent) {
+    if (!event.contactId) return;
+    await prisma.automationExecution.updateMany({
+      where: { workspaceId: event.workspaceId, contactId: event.contactId, status: "WAITING" },
+      data: {
+        status: "CANCELLED",
+        errorMessage: "Follow-up cancelado porque o cliente respondeu.",
+        finishedAt: new Date(),
+      },
+    });
+  }
+
+  private async resumeActions(event: AutomationEvent) {
+    const execution = await prisma.automationExecution.findFirst({
+      where: {
+        workspaceId: event.workspaceId,
+        eventId: event.eventId,
+        status: { in: ["WAITING", "FAILED"] },
+      },
+      include: { automation: true },
+    });
+    if (!execution) return;
+    await prisma.automationExecution.update({
+      where: { id: execution.id },
+      data: { status: "RUNNING" },
+    });
+    const actions = execution.automation.actions as Action[];
+    try {
+      for (let index = execution.nextActionIndex; index < actions.length; index++) {
+        const action = actions[index];
+        await this.runAction(event, execution.id, index, action);
+        if (action.waitMinutes && index < actions.length - 1) {
+          const nextActionIndex = index + 1;
+          await prisma.automationExecution.update({
+            where: { id: execution.id },
+            data: { nextActionIndex, status: "WAITING" },
+          });
+          if (!this.automationQueue) throw new Error("A fila de automações não está disponível.");
+          await this.automationQueue.add("resume-actions", event, {
+            jobId: `resume-${execution.id}-${nextActionIndex}`,
+            delay: action.waitMinutes * 60_000,
+            attempts: 4,
+            backoff: { type: "exponential", delay: 1_000 },
+            removeOnComplete: true,
+          });
+          return;
+        }
+      }
+      await prisma.automationExecution.update({
+        where: { id: execution.id },
+        data: { status: "COMPLETED", finishedAt: new Date() },
+      });
+    } catch (error) {
+      await prisma.automationExecution.update({
+        where: { id: execution.id },
+        data: {
+          status: "FAILED",
+          errorMessage: error instanceof Error ? error.message.slice(0, 500) : "Falha na automação",
+          finishedAt: new Date(),
+        },
+      });
+      throw error;
+    }
   }
 
   private async runAction(

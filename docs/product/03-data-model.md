@@ -2115,14 +2115,15 @@ Esses pontos são estruturais.
 
 ### `automations`
 
-Cada regra pertence a um workspace e guarda gatilho, condição opcional, ações
-ordenadas, estado ligado/desligado e exclusão lógica. A condição e a lista de
-ações são JSON validado pela API; identidade, nome e gatilho continuam como
-campos consultáveis.
+Cada regra pertence a um workspace e guarda gatilho, configuração do gatilho,
+condição opcional, ações ordenadas, estado ligado/desligado e exclusão lógica.
+A condição pode ser um objeto legado ou uma lista de condições AND; configuração
+e ações são JSON validados pela API.
 
 ### `automation_executions`
 
 Cada execução pertence ao workspace e à regra, registra o identificador do
-evento que a iniciou, contato/oportunidade relacionados, status, erro legível e
-horários. A unicidade `(automation_id, event_id)` torna a execução idempotente;
-consultas sempre filtram por workspace.
+evento que a iniciou, contato/oportunidade relacionados, status, erro legível,
+cursor da próxima ação e horários. A unicidade `(automation_id, event_id)` torna
+a execução idempotente; o cursor e os jobs atrasados permitem retomar após
+reinício. Consultas sempre filtram por workspace.

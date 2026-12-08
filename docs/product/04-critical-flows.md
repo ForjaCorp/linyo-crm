@@ -2064,10 +2064,15 @@ Toda leitura e alteração valida `workspace_id`. Um contato, oportunidade, conv
 ## 13. Automação simples
 
 1. Administrador escolhe um modelo ou cria uma regra por formulário.
-2. Define gatilho, condição opcional e ações em ordem.
+2. Define gatilho, várias condições obrigatórias e ações em ordem, com espera opcional entre ações.
 3. A regra começa desligada; ao ligar, eventos novos entram na fila do workspace.
 4. O worker valida o workspace dos registros, executa ações e grava o resultado.
-5. A tela mostra execuções recentes e erros em linguagem simples.
+5. Uma resposta do cliente cancela continuações pendentes; a tela mostra execuções recentes e erros em linguagem simples.
+
+O gatilho de oportunidade parada verifica periodicamente oportunidades abertas
+sem atualização nem mensagem recente na conversa pelo número de dias escolhido
+pelo administrador. A mesma oportunidade não dispara de novo até sua atividade
+mudar e iniciar outro período de inatividade.
 
 O gatilho **Novo contato** também é emitido quando um contato novo chega pelo
 WhatsApp, depois que sua conversa existe. Ações de mensagem não têm conversa

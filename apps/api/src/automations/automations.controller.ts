@@ -24,7 +24,13 @@ export class AutomationsController {
 
   @Post() create(
     @ActiveWorkspace() workspace: Workspace,
-    @Body() body: { name: string; trigger: string; condition?: unknown; actions: unknown },
+    @Body() body: {
+      name: string;
+      trigger: string;
+      triggerConfig?: unknown;
+      condition?: unknown;
+      actions: unknown;
+    },
   ): Promise<unknown> {
     return this.service.create(workspace.id, body);
   }
@@ -35,6 +41,7 @@ export class AutomationsController {
     @Body() body: {
       name?: string;
       trigger?: string;
+      triggerConfig?: unknown;
       condition?: unknown;
       actions?: unknown;
       isActive?: boolean;

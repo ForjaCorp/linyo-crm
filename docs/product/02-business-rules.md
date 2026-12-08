@@ -87,11 +87,17 @@ Enviar eventos para ferramentas externas
 Integrar com Make, n8n, landing pages, checkouts e sistemas próprios
 ```
 
-O construtor oferece os gatilhos de mensagem recebida, novo contato e mudança de
-etapa da oportunidade. As ações são enviar mensagem, criar tarefa, adicionar
-etiqueta, mover etapa e atribuir responsável. Só administradores podem editar
-regras. Mensagens recebidas `fromMe` não acionam automações e cada contato pode
-receber no máximo três mensagens automáticas em 24 horas.
+O construtor oferece os gatilhos de mensagem recebida, novo contato, mudança de
+etapa e oportunidade aberta sem atividade por um prazo configurado pelo admin.
+Atividade considera atualização da oportunidade e mensagens recentes da
+conversa. Uma mesma oportunidade só dispara uma vez enquanto permanecer no
+mesmo período de inatividade. Regras aceitam várias condições, todas obrigatórias.
+As ações são enviar mensagem, criar tarefa, adicionar etiqueta, mover etapa,
+atribuir responsável e chamar webhooks inscritos; uma espera pode ser definida
+entre ações. Uma resposta do cliente cancela as continuações pendentes daquela
+pessoa no workspace. Só administradores editam regras. Mensagens recebidas
+`fromMe` não acionam automações e cada contato pode receber no máximo três
+mensagens automáticas em 24 horas.
 
 Webhooks continuam sendo o caminho para integrações externas. Canvas, código,
 chatbot e automações avançadas ficam fora do MVP.

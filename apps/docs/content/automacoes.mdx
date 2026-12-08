@@ -8,12 +8,15 @@ description: Configure ações simples para acompanhar contatos e oportunidades.
 As automações ajudam sua empresa a responder e acompanhar contatos sem tarefas
 manuais repetidas. Um administrador pode criar regras em **Automações**.
 
-Cada regra tem um gatilho, uma condição opcional e uma ou mais ações em ordem.
+Cada regra tem um gatilho, condições opcionais (todas precisam corresponder) e
+uma ou mais ações em ordem. Você pode definir uma espera entre ações; ela
+continua mesmo se o processamento for reiniciado.
 Você pode começar pelos modelos de boas-vindas, retorno ao orçamento ou tarefa
 para mensagens que mencionam preço.
 
-Gatilhos disponíveis: mensagem recebida, novo contato e mudança de etapa da
-oportunidade. Você pode filtrar por funil, etapa, origem, etiqueta ou
+Gatilhos disponíveis: mensagem recebida, novo contato, mudança de etapa e
+oportunidade aberta sem atividade pelo prazo que você escolher. Você pode
+filtrar por funil, etapa, origem, etiqueta ou
 responsável. Ações disponíveis: enviar mensagem pelo WhatsApp conectado, criar
 tarefa, adicionar etiqueta, mover a oportunidade para uma etapa aberta, atribuir
 responsável e chamar os webhooks inscritos no evento da automação.
@@ -24,4 +27,5 @@ automáticas em 24 horas. Mensagens enviadas pela própria empresa não acionam
 regras.
 
 Em **Execuções**, veja quando a regra rodou, foi ignorada por uma condição ou
-falhou, com uma explicação do resultado.
+falhou, com uma explicação do resultado. Se o cliente responder durante uma
+espera, as próximas ações pendentes daquela pessoa são canceladas.

@@ -1,5 +1,14 @@
 import { useAuth } from "@/context/auth-context";
-import { CircleDollarSign, Globe, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
+import { useDraggable } from "@dnd-kit/core";
+import {
+  CircleDollarSign,
+  Globe,
+  GripVertical,
+  Mail,
+  MessageSquare,
+  Phone,
+  Trash2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { DealWithContact } from "./KanbanBoard";
@@ -16,6 +25,8 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
   const router = useRouter();
   const [chatLoading, setChatLoading] = useState(false);
   const [chatFeedback, setChatFeedback] = useState<string | null>(null);
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
+    useDraggable({ id: deal.id });
 
   const handleStartChat = () => {
     const contactId = deal.contact.id;
@@ -104,17 +115,37 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
   };
 
   return (
-    <div className="flex flex-col gap-3.5 rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-4 shadow-md transition hover:border-brand-orange/45 hover:bg-brand-purple/35 font-sans relative overflow-hidden group">
+    <div
+      ref={setNodeRef}
+      style={
+        transform
+          ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 1 }
+          : undefined
+      }
+      className={`flex flex-col gap-3.5 rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-4 shadow-md transition hover:border-brand-orange/45 hover:bg-brand-purple/35 font-sans relative overflow-hidden group ${isDragging ? "opacity-40" : ""}`}
+    >
       {/* Glow on hover */}
       <div className="absolute top-0 right-0 w-16 h-16 bg-brand-orange/5 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
 
       <div className="flex items-start justify-between gap-2">
-        <h4
-          className="font-heading font-bold text-brand-white text-sm truncate leading-tight"
-          title={displayName}
-        >
-          {displayName}
-        </h4>
+        <div className="flex min-w-0 items-center gap-1">
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            {...attributes}
+            {...listeners}
+            aria-label={`Arrastar oportunidade ${displayName}`}
+            className="shrink-0 cursor-grab touch-none rounded p-1 text-brand-white-muted hover:text-brand-orange focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-orange active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <h4
+            className="font-heading font-bold text-brand-white text-sm truncate leading-tight"
+            title={displayName}
+          >
+            {displayName}
+          </h4>
+        </div>
         <span
           className={`px-2 py-0.5 rounded-lg text-[9px] font-bold tracking-wider uppercase border shrink-0 ${getStatusColor(deal.status)}`}
         >

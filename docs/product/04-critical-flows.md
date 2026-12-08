@@ -1300,7 +1300,7 @@ Permitir mover oportunidade entre etapas do pipeline com histórico, permissões
 ## 8.2 Processo interno
 
 ```txt
-1. Usuário move card no Kanban ou altera etapa.
+1. Usuário arrasta o card entre colunas com mouse, toque ou teclado, ou altera a etapa pelo seletor do card.
 2. Backend valida auth.
 3. Backend valida workspace.
 4. Backend valida permissão.
@@ -1314,6 +1314,8 @@ Permitir mover oportunidade entre etapas do pipeline com histórico, permissões
 12. Quando webhooks de saída forem entregues, agendar `deal.stage_changed`.
 13. Atualizar o frontend por polling. WebSocket é uma evolução planejada.
 ```
+
+Durante a movimentação pelo Kanban, a interface antecipa a mudança de coluna. Se a API recusar a alteração, o card volta à etapa anterior e a interface exibe o erro. A movimentação por teclado anuncia as etapas em português. Ao escolher uma etapa de perda por qualquer um dos controles, o sistema exige o motivo antes de enviar a alteração.
 
 ---
 
@@ -1365,6 +1367,7 @@ Metadata:
 ## 8.5 Critérios de aceite
 
 - Apenas usuários com permissão movem oportunidades.
+- O card pode ser movido entre colunas com mouse, toque ou teclado; o seletor de etapa permanece disponível.
 - Etapa precisa pertencer ao mesmo workspace/pipeline.
 - Movimento gera timeline.
 - Movimento dispara evento/webhook quando configurado.

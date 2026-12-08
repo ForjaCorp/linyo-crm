@@ -116,6 +116,7 @@ export default function PipelinePage() {
     lostReasonNote?: string,
   ) => {
     setActionError(null);
+    const previousBoard = boardRef.current;
 
     // Optimistically move the deal in local board state
     setBoard((prev) => {
@@ -168,7 +169,7 @@ export default function PipelinePage() {
       await loadBoard({ silent: true });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Erro ao mover oportunidade");
-      // Revert optimistic update on failure by pulling fresh state
+      setBoard(previousBoard);
       await loadBoard({ silent: true });
     }
   };
@@ -255,7 +256,7 @@ export default function PipelinePage() {
 
       {actionError && (
         <div className="rounded-md border border-red-800 bg-red-900/40 p-4 text-sm text-red-200 shadow-sm flex-none flex items-center justify-between">
-          <span>{actionError}</span>
+          <span role="alert">{actionError}</span>
           <button
             type="button"
             onClick={() => setActionError(null)}

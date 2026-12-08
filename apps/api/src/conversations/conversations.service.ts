@@ -543,6 +543,7 @@ export class ConversationsService {
   async startConversation(params: {
     workspaceId: string;
     userId: string;
+    role: WorkspaceRole;
     contactId: string;
     whatsappAccountId: string;
     content: string;
@@ -563,6 +564,7 @@ export class ConversationsService {
         id: params.contactId,
         workspaceId: params.workspaceId,
         deletedAt: null,
+        ...(params.role === WorkspaceRole.SELLER ? { ownerId: params.userId } : {}),
       },
     });
 

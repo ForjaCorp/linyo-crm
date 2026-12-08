@@ -315,6 +315,12 @@ Use this when validating:
 * JWT and CORS behavior;
 * deployment validation constraints.
 
+### 2.10 API and worker tenant isolation
+
+[`docs/engineering/tenant-isolation.md`](engineering/tenant-isolation.md)
+records the endpoint and processor authorization review, tenant scoping rules,
+and proving tests.
+
 ---
 
 ## 3. Backlog

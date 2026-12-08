@@ -209,7 +209,7 @@ describe("AutomationsProcessor", () => {
     } as never);
     const tx = {
       task: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn() },
-      deal: { update: vi.fn() },
+      deal: { findFirst: vi.fn(), update: vi.fn() },
       timelineEvent: { create: vi.fn() },
     };
     vi.mocked(prisma.$transaction).mockImplementationOnce((async (
@@ -234,6 +234,59 @@ describe("AutomationsProcessor", () => {
     );
     expect(prisma.automationExecution.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: "COMPLETED" }) }),
+    );
+  });
+
+  it("does not link an automated task to a deal from another workspace", async () => {
+    vi.mocked(prisma.automation.findMany).mockResolvedValueOnce([
+      { id: "rule-a", condition: null, actions: [{ type: "CREATE_TASK", title: "Retornar" }] },
+    ] as never);
+    vi.mocked(prisma.automationExecution.upsert).mockResolvedValueOnce({
+      id: "11111111-1111-4111-8111-111111111111",
+      status: "RUNNING",
+    } as never);
+    vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce({
+      id: "contact-a",
+      name: "João",
+      optOut: false,
+      ownerId: "seller-a",
+    } as never);
+    vi.mocked(prisma.workspaceMember.findFirst).mockResolvedValueOnce({
+      userId: "admin-a",
+    } as never);
+    const tx = {
+      task: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn() },
+      deal: { findFirst: vi.fn().mockResolvedValue(null) },
+      timelineEvent: { create: vi.fn() },
+    };
+    vi.mocked(prisma.$transaction).mockImplementationOnce((async (
+      callback: (client: unknown) => unknown,
+    ) => callback(tx)) as never);
+    vi.mocked(prisma.automationExecution.update).mockResolvedValue({} as never);
+
+    await expect(
+      processor.process({
+        workspaceId: "workspace-a",
+        eventId: "created",
+        eventType: "CONTACT_CREATED",
+        contactId: "contact-a",
+        dealId: "deal-from-b",
+      }),
+    ).rejects.toThrow("não pertence a este contato/workspace");
+
+    expect(tx.deal.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "deal-from-b",
+        workspaceId: "workspace-a",
+        contactId: "contact-a",
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    expect(tx.task.create).not.toHaveBeenCalled();
+    expect(tx.timelineEvent.create).not.toHaveBeenCalled();
+    expect(prisma.automationExecution.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "FAILED" }) }),
     );
   });
 

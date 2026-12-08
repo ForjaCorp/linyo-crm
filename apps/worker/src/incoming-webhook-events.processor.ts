@@ -180,7 +180,7 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
       include: { incomingWebhook: true },
     });
 
-    if (!initialEvent) {
+    if (!initialEvent || initialEvent.incomingWebhook?.workspaceId !== workspaceId) {
       this.logger.warn(`Event ${eventId} not found for workspace ${workspaceId}`);
       return "EVENT_NOT_FOUND";
     }

@@ -139,6 +139,7 @@ describe("IncomingWebhookEventsProcessorService", () => {
     receivedAt: new Date("2026-06-01T12:00:00Z"),
     incomingWebhook: {
       id: "webhook-1",
+      workspaceId: "ws-1",
       status: IncomingWebhookStatus.ACTIVE,
       deletedAt: null,
       fieldMappingJson: {
@@ -161,6 +162,18 @@ describe("IncomingWebhookEventsProcessorService", () => {
 
     const result = await service.processJob({ eventId: "evt-missing", workspaceId: "ws-1" });
     expect(result).toBe("EVENT_NOT_FOUND");
+    expect(prisma.incomingWebhookEvent.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("does not process an event whose webhook belongs to another workspace", async () => {
+    vi.mocked(prisma.incomingWebhookEvent.findFirst).mockResolvedValueOnce({
+      ...baseEvent,
+      incomingWebhook: { ...baseEvent.incomingWebhook, workspaceId: "ws-2" },
+    } as unknown as IncomingWebhookEvent);
+
+    await expect(service.processJob({ eventId: "evt-1", workspaceId: "ws-1" })).resolves.toBe(
+      "EVENT_NOT_FOUND",
+    );
     expect(prisma.incomingWebhookEvent.updateMany).not.toHaveBeenCalled();
   });
 

@@ -762,6 +762,7 @@ describe("ConversationsService", () => {
     const startParams = {
       workspaceId: "ws-1",
       userId: "user-1",
+      role: WorkspaceRole.ADMIN,
       contactId: "cont-1",
       whatsappAccountId: "acc-1",
       content: "Hello",
@@ -832,6 +833,24 @@ describe("ConversationsService", () => {
       vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce(null);
 
       await expect(service.startConversation(startParams)).rejects.toThrow(NotFoundException);
+    });
+
+    it("prevents a seller from starting a conversation with another seller's contact", async () => {
+      vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce(null);
+
+      await expect(
+        service.startConversation({ ...startParams, role: WorkspaceRole.SELLER }),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.contact.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: "cont-1",
+          workspaceId: "ws-1",
+          deletedAt: null,
+          ownerId: "user-1",
+        },
+      });
+      expect(messagesServiceMock.createOutboundTextMessage).not.toHaveBeenCalled();
+      expect(queueMock.enqueueMessage).not.toHaveBeenCalled();
     });
 
     it("should throw BadRequestException if contact has no phone", async () => {

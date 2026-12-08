@@ -183,12 +183,25 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
           const taskId = `${executionId.slice(0, 33)}${(actionIndex + 1).toString(16).padStart(3, "0")}`;
           const existing = await tx.task.findFirst({ where: { id: taskId } });
           if (existing) return;
+          const deal = event.dealId
+            ? await tx.deal.findFirst({
+                where: {
+                  id: event.dealId,
+                  workspaceId: event.workspaceId,
+                  contactId: contact.id,
+                  deletedAt: null,
+                },
+                select: { id: true },
+              })
+            : null;
+          if (event.dealId && !deal)
+            throw new Error("A oportunidade do evento não pertence a este contato/workspace.");
           await tx.task.create({
             data: {
               id: taskId,
               workspaceId: event.workspaceId,
               contactId: contact.id,
-              dealId: event.dealId,
+              dealId: deal?.id,
               createdByUserId: admin.userId,
               title: taskTitle,
               assignedToUserId: contact.ownerId ?? admin.userId,
@@ -198,7 +211,7 @@ export class AutomationsProcessor implements OnModuleInit, OnModuleDestroy {
             data: {
               workspaceId: event.workspaceId,
               contactId: contact.id,
-              dealId: event.dealId,
+              dealId: deal?.id,
               actorType: "automation",
               eventType: "task.created",
               title: "Tarefa criada pela automação",

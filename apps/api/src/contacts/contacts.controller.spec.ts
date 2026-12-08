@@ -6,6 +6,8 @@ import { ContactsService } from "./contacts.service";
 describe("ContactsController", () => {
   const makeController = () => {
     const service = {
+      listContactTags: vi.fn(),
+      setContactTags: vi.fn(),
       listContacts: vi.fn(),
       getContactById: vi.fn(),
       mergeContacts: vi.fn(),
@@ -21,6 +23,44 @@ describe("ContactsController", () => {
 
   const workspace = { id: "workspace-1" };
   const req = { membership: { role: WorkspaceRole.MANAGER } };
+
+  it("passes authenticated seller context when reading contact tags", async () => {
+    const { controller, service } = makeController();
+
+    await controller.listContactTags(
+      "contact-1",
+      workspace as never,
+      user as never,
+      {
+        membership: { role: WorkspaceRole.SELLER },
+      } as never,
+    );
+
+    expect(service.listContactTags).toHaveBeenCalledWith(
+      { workspaceId: "workspace-1", userId: "user-1", role: WorkspaceRole.SELLER },
+      "contact-1",
+    );
+  });
+
+  it("passes authenticated seller context when replacing contact tags", async () => {
+    const { controller, service } = makeController();
+
+    await controller.setContactTags(
+      "contact-1",
+      workspace as never,
+      user as never,
+      {
+        membership: { role: WorkspaceRole.SELLER },
+      } as never,
+      { tagIds: ["tag-1"] },
+    );
+
+    expect(service.setContactTags).toHaveBeenCalledWith(
+      { workspaceId: "workspace-1", userId: "user-1", role: WorkspaceRole.SELLER },
+      "contact-1",
+      ["tag-1"],
+    );
+  });
 
   it("uses workspace from guard for contact list and ignores external workspaceId", async () => {
     const { controller, service } = makeController();

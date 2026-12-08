@@ -9,7 +9,7 @@ import { DashboardService } from "./dashboard.service";
 
 @Controller("v1/dashboard")
 @UseGuards(SupabaseAuthGuard, WorkspaceGuard, RolesGuard)
-@Roles(WorkspaceRole.ADMIN, WorkspaceRole.MANAGER, WorkspaceRole.SELLER)
+@Roles(WorkspaceRole.ADMIN, WorkspaceRole.MANAGER)
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 

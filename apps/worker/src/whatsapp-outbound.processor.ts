@@ -101,6 +101,24 @@ export class WhatsappOutboundProcessorService implements OnModuleInit, OnModuleD
       return "FAILED_MISSING_CONTEXT";
     }
 
+    if (
+      message.conversation.workspaceId !== data.workspaceId ||
+      message.whatsappAccount.workspaceId !== data.workspaceId ||
+      message.conversation.whatsappAccountId !== message.whatsappAccount.id ||
+      message.conversation.contactId !== message.contactId ||
+      message.contact?.workspaceId !== data.workspaceId ||
+      message.conversation.contact.workspaceId !== data.workspaceId
+    ) {
+      await prisma.message.update({
+        where: { id: message.id },
+        data: {
+          status: "FAILED",
+          failureReason: "Workspace mismatch in WhatsApp outbound context",
+        },
+      });
+      return "FAILED_MISSING_CONTEXT";
+    }
+
     if (message.whatsappAccount.status !== "CONNECTED") {
       const liveStatus = await this.whatsappProvider.getConnectionStatus(
         message.whatsappAccount.evolutionInstanceId,

@@ -56,7 +56,7 @@ export default function ResetPasswordPage() {
         )}
         {updated ? (
           <div className="space-y-4">
-            <output className="bubble border border-success/50 bg-success/10 p-4 text-sm leading-6 text-success">
+            <output className="block bubble border border-success/50 bg-success/10 p-4 text-sm leading-6 text-success">
               Senha atualizada. Você já pode entrar com a nova senha.
             </output>
             <a

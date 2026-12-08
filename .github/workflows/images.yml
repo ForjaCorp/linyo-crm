@@ -1,0 +1,105 @@
+name: Container images
+
+# Builds the production images on GitHub runners so the server only has to pull them.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: api, app: wzrrx1yxryfxnwif2yrcpejn }
+          - { target: worker, app: mk80sgdcs2mnoxskkzrvngsh }
+          - { target: web, app: eqjumst52zuntgsok4rnw2y8 }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      PUSH: ${{ github.event_name == 'push' }}
+      # The web bundle embeds NEXT_PUBLIC_* at build time; never publish it without them.
+      SKIP: ${{ github.event_name == 'push' && matrix.target == 'web' && vars.NEXT_PUBLIC_API_URL == '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: env.PUSH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        if: env.SKIP != 'true'
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          load: true
+          tags: |
+            ghcr.io/forjacorp/linyo-${{ matrix.target }}:latest
+            ghcr.io/forjacorp/linyo-${{ matrix.target }}:${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+
+      - name: Boot the image and wait for /healthz
+        if: env.SKIP != 'true'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          case "$TARGET" in api) port=4000 ;; worker) port=4100 ;; web) port=3000 ;; esac
+          docker run -d --name app --network host \
+            -e DATABASE_URL=postgresql://postgres:ci@127.0.0.1:5432/postgres \
+            -e REDIS_URL=redis://127.0.0.1:6379 \
+            -e SUPABASE_URL=http://supabase.test -e SUPABASE_ANON_KEY=ci \
+            -e SUPABASE_JWKS_URL=http://supabase.test/jwks \
+            -e JWT_SECRET=ci-only-secret-ci-only-secret-ci-only \
+            -e WEBHOOK_SIGNING_SECRET=ci-only-secret-ci-only-secret-ci-only \
+            "ghcr.io/forjacorp/linyo-$TARGET:$GITHUB_SHA"
+          for _ in $(seq 60); do
+            curl -fsS "http://127.0.0.1:$port/healthz" && exit 0
+            [ "$(docker inspect -f '{{.State.Running}}' app)" = true ] || break
+            sleep 2
+          done
+          docker logs app
+          exit 1
+      - name: Check the pull-only Dockerfile Coolify uses
+        if: env.SKIP != 'true'
+        run: >-
+          docker buildx build --builder default -f deploy/${{ matrix.target }}.Dockerfile
+          --build-arg SOURCE_COMMIT=${{ github.sha }} .
+      - name: Push
+        if: env.PUSH == 'true' && env.SKIP != 'true'
+        run: docker push --all-tags "ghcr.io/forjacorp/linyo-${{ matrix.target }}"
+      - name: Ask Coolify to deploy
+        if: env.PUSH == 'true' && env.SKIP != 'true' && github.ref == 'refs/heads/main'
+        env:
+          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP: ${{ matrix.app }}
+        run: |
+          if [ -z "$COOLIFY_TOKEN" ]; then echo "COOLIFY_TOKEN not set; skipping"; exit 0; fi
+          curl -fsS -X POST "$COOLIFY_URL/api/v1/deploy?uuid=$APP" -H "Authorization: Bearer $COOLIFY_TOKEN"

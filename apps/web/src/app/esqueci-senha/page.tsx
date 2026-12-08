@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
           </p>
         )}
         {sent ? (
-          <output className="bubble border border-success/50 bg-success/10 p-4 text-sm leading-6 text-success">
+          <output className="block bubble border border-success/50 bg-success/10 p-4 text-sm leading-6 text-success">
             Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha. Confira
             sua caixa de entrada.
           </output>

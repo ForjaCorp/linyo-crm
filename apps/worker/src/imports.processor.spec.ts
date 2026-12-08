@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { prismaMock, txMock, r2Mock, workerMock } = vi.hoisted(() => {
+const { prismaMock, txMock, workerMock } = vi.hoisted(() => {
   const txMock = {
     importJobRow: { updateMany: vi.fn() },
     importJob: { update: vi.fn() },
@@ -20,9 +20,8 @@ const { prismaMock, txMock, r2Mock, workerMock } = vi.hoisted(() => {
       callback(txMock),
     ),
   };
-  const r2Mock = { delete: vi.fn().mockResolvedValue(undefined) };
   const workerMock = { on: vi.fn(), close: vi.fn().mockResolvedValue(undefined) };
-  return { prismaMock, txMock, r2Mock, workerMock };
+  return { prismaMock, txMock, workerMock };
 });
 
 vi.mock("@linyo/database", () => ({
@@ -47,12 +46,6 @@ vi.mock("@linyo/database", () => ({
   StageType: { OPEN: "OPEN" },
   TouchpointType: { CREATED_FROM: "CREATED_FROM", REENTRY: "REENTRY" },
 }));
-vi.mock("@linyo/shared", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@linyo/shared")>()),
-  R2Storage: class {
-    delete = r2Mock.delete;
-  },
-}));
 vi.mock("bullmq", () => ({ Worker: vi.fn(() => workerMock) }));
 
 import { ImportsProcessor } from "./imports.processor";
@@ -61,7 +54,6 @@ describe("ImportsProcessor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.REDIS_URL = "redis://localhost:6379";
-    r2Mock.delete.mockResolvedValue(undefined);
     prismaMock.importJob.findFirst.mockResolvedValue({
       status: "PROCESSING",
       columnMapping: {
@@ -75,7 +67,6 @@ describe("ImportsProcessor", () => {
       },
       createDeals: true,
       uploadedByUserId: "user-1",
-      fileKey: "workspace/file.csv",
     });
     prismaMock.importJobRow.findMany.mockResolvedValue([
       {
@@ -205,7 +196,6 @@ describe("ImportsProcessor", () => {
       columnMapping: { phone: "telefone", name: "nome" },
       createDeals: false,
       uploadedByUserId: "u1",
-      fileKey: "file",
     });
     prismaMock.importJobRow.findMany.mockResolvedValue([
       { id: "r1", rowNumber: 2, rawData: { telefone: "82999999999", nome: "Ana" } },
@@ -257,7 +247,6 @@ describe("ImportsProcessor", () => {
       columnMapping: { phone: "telefone", email: "email", dealValue: "valor" },
       createDeals: true,
       uploadedByUserId: "u1",
-      fileKey: "file",
     });
     prismaMock.importJobRow.findMany.mockResolvedValue([
       {
@@ -312,6 +301,5 @@ describe("ImportsProcessor", () => {
         data: expect.objectContaining({ status: "FAILED", errorCount: { increment: 2 } }),
       }),
     );
-    expect(r2Mock.delete).toHaveBeenCalledWith("workspace/file.csv");
   });
 });

@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { ImportJobRowStatus, ImportJobStatus, prisma } from "@linyo/database";
-import { R2Storage } from "@linyo/shared";
 import {
   BadRequestException,
   Injectable,
@@ -42,52 +41,29 @@ export class ImportsService implements OnModuleDestroy {
       throw new BadRequestException("O nome do arquivo deve ter no máximo 200 caracteres.");
     const spreadsheet = parseSpreadsheet(file.buffer, file.originalname);
     const id = randomUUID();
-    const fileKey = `workspaces/${workspaceId}/imports/${id}/${file.originalname.replace(/[^\p{L}\p{N}._-]/gu, "_")}`;
-    let storage: R2Storage;
-    try {
-      storage = new R2Storage();
-      await storage.put(
-        fileKey,
-        file.buffer,
-        file.originalname.toLowerCase().endsWith(".xlsx")
-          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          : "text/csv; charset=utf-8",
-      );
-    } catch {
-      throw new ServiceUnavailableException(
-        "Não foi possível armazenar a planilha. Confira a configuração de arquivos.",
-      );
-    }
-
-    try {
-      await prisma.$transaction(async (tx) => {
-        await tx.importJob.create({
-          data: {
-            id,
-            workspaceId,
-            uploadedByUserId: userId,
-            fileKey,
-            fileName: file.originalname,
-            totalRows: spreadsheet.rows.length,
-            columnMapping: {},
-            createDeals: false,
-          },
-        });
-        for (let index = 0; index < spreadsheet.rows.length; index += 5000) {
-          await tx.importJobRow.createMany({
-            data: spreadsheet.rows.slice(index, index + 5000).map((row, rowIndex) => ({
-              workspaceId,
-              importJobId: id,
-              rowNumber: index + rowIndex + 2,
-              rawData: this.rowObject(spreadsheet.headers, row),
-            })),
-          });
-        }
+    await prisma.$transaction(async (tx) => {
+      await tx.importJob.create({
+        data: {
+          id,
+          workspaceId,
+          uploadedByUserId: userId,
+          fileName: file.originalname,
+          totalRows: spreadsheet.rows.length,
+          columnMapping: {},
+          createDeals: false,
+        },
       });
-    } catch (error) {
-      await storage.delete(fileKey).catch(() => undefined);
-      throw error;
-    }
+      for (let index = 0; index < spreadsheet.rows.length; index += 5000) {
+        await tx.importJobRow.createMany({
+          data: spreadsheet.rows.slice(index, index + 5000).map((row, rowIndex) => ({
+            workspaceId,
+            importJobId: id,
+            rowNumber: index + rowIndex + 2,
+            rawData: this.rowObject(spreadsheet.headers, row),
+          })),
+        });
+      }
+    });
     return {
       id,
       fileName: file.originalname,

@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { prismaMock, txMock, storageMock } = vi.hoisted(() => {
+const { prismaMock, txMock } = vi.hoisted(() => {
   const txMock = { importJob: { create: vi.fn() }, importJobRow: { createMany: vi.fn() } };
   return {
     txMock,
-    storageMock: { put: vi.fn(), delete: vi.fn() },
     prismaMock: {
       importJob: { findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
       importJobRow: { findMany: vi.fn(), updateMany: vi.fn(), createMany: vi.fn() },
@@ -21,21 +20,11 @@ vi.mock("@linyo/database", () => ({
   ImportJobRowStatus: { ERROR: "ERROR", DUPLICATE: "DUPLICATE" },
   ImportJobStatus: { UPLOADED: "UPLOADED", PROCESSING: "PROCESSING" },
 }));
-vi.mock("@linyo/shared", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@linyo/shared")>()),
-  R2Storage: class {
-    put = storageMock.put;
-    delete = storageMock.delete;
-  },
-}));
-
 import { ImportsService } from "./imports.service";
 
 describe("ImportsService workspace isolation and lifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    storageMock.put.mockResolvedValue(undefined);
-    storageMock.delete.mockResolvedValue(undefined);
   });
 
   it("does not return an import belonging to another workspace", async () => {
@@ -87,7 +76,7 @@ describe("ImportsService workspace isolation and lifecycle", () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it("uploads CSV to R2 and stores parsed rows in the authorized workspace", async () => {
+  it("parses a CSV upload and stores parsed rows in the authorized workspace", async () => {
     const service = new ImportsService({} as never);
     const result = await service.upload("workspace-a", "user-a", {
       originalname: "leads.csv",
@@ -99,11 +88,6 @@ describe("ImportsService workspace isolation and lifecycle", () => {
       totalRows: 1,
       status: "UPLOADED",
     });
-    expect(storageMock.put).toHaveBeenCalledWith(
-      expect.stringMatching(/^workspaces\/workspace-a\/imports\//),
-      expect.any(Buffer),
-      "text/csv; charset=utf-8",
-    );
     expect(txMock.importJobRow.createMany).toHaveBeenCalledWith({
       data: [
         {
@@ -116,7 +100,7 @@ describe("ImportsService workspace isolation and lifecycle", () => {
     });
   });
 
-  it("rejects oversized file names before storage or database writes", async () => {
+  it("rejects oversized file names before database writes", async () => {
     const service = new ImportsService({} as never);
     await expect(
       service.upload("workspace-a", "user-a", {
@@ -124,22 +108,7 @@ describe("ImportsService workspace isolation and lifecycle", () => {
         buffer: Buffer.from("phone\n82999999999"),
       }),
     ).rejects.toMatchObject({ status: 400 });
-    expect(storageMock.put).not.toHaveBeenCalled();
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
-  });
-
-  it("removes an uploaded file when database persistence fails", async () => {
-    prismaMock.$transaction.mockRejectedValue(new Error("database unavailable"));
-    const service = new ImportsService({} as never);
-    await expect(
-      service.upload("workspace-a", "user-a", {
-        originalname: "leads.csv",
-        buffer: Buffer.from("phone\n82999999999"),
-      }),
-    ).rejects.toThrow("database unavailable");
-    expect(storageMock.delete).toHaveBeenCalledWith(
-      expect.stringMatching(/^workspaces\/workspace-a\/imports\//),
-    );
   });
 
   it("lists jobs, returns workspace scoped detail and builds an error report", async () => {

@@ -13,7 +13,6 @@ import {
 import {
   IMPORTS_QUEUE,
   type ImportJobData,
-  R2Storage,
   buildBrazilPhoneVariants,
   normalizePhoneValue,
 } from "@linyo/shared";
@@ -130,13 +129,6 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
       where: { id: importJobId, workspaceId, status: ImportJobStatus.PROCESSING },
       data: { status: ImportJobStatus.COMPLETED, finishedAt: new Date() },
     });
-    try {
-      await new R2Storage().delete(importJob.fileKey);
-    } catch (error) {
-      this.logger.warn(
-        `Temporary import file cleanup failed for ${importJobId}: ${error instanceof Error ? error.message : "unknown error"}`,
-      );
-    }
   }
 
   private async processRow(
@@ -420,6 +412,5 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
         finishedAt: new Date(),
       },
     });
-    await new R2Storage().delete(job.fileKey);
   }
 }

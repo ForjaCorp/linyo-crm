@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { AuthModule } from "./auth/auth.module";
+import { AutomationsModule } from "./automations/automations.module";
 import { ContactsModule } from "./contacts/contacts.module";
 import { ConversationsModule } from "./conversations/conversations.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
@@ -22,6 +23,7 @@ import { WorkspacesModule } from "./workspaces/workspaces.module";
 @Module({
   imports: [
     AuthModule,
+    AutomationsModule,
     WorkspacesModule,
     ContactsModule,
     LeadEventsModule,

@@ -18,6 +18,7 @@ import {
 } from "@linyo/shared";
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { type Job, Worker } from "bullmq";
+import { enqueueAutomationEvent } from "./automation-event-queue";
 
 const redisUrl = () => {
   if (!process.env.REDIS_URL) throw new Error("REDIS_URL não configurada.");
@@ -157,6 +158,7 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
         });
         const contact =
           candidates.find((candidate) => candidate.phoneE164 === phone) ?? candidates[0];
+        const contactCreated = !contact;
         const name = mapped.name || mapped.email?.split("@")[0] || "Lead importado";
         if (mapped.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mapped.email))
           throw new Error("E-mail inválido.");
@@ -259,9 +261,18 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
           where: { workspaceId_id: { workspaceId, id: importJobId } },
           data: { processedRows: { increment: 1 }, successCount: { increment: 1 } },
         });
-        return { contactId: finalContact.id, leadEventId: leadEvent.id };
+        return { contactId: finalContact.id, leadEventId: leadEvent.id, contactCreated };
       });
-      if (result) this.logger.debug(`Imported row ${rowNumber} for workspace ${workspaceId}`);
+      if (result) {
+        if (result.contactCreated)
+          await enqueueAutomationEvent({
+            workspaceId,
+            eventId: `contact-${result.contactId}`,
+            eventType: "CONTACT_CREATED",
+            contactId: result.contactId,
+          });
+        this.logger.debug(`Imported row ${rowNumber} for workspace ${workspaceId}`);
+      }
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError ||

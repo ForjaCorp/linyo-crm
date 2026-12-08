@@ -9,7 +9,7 @@ trigger: always_on
 Linyo is a simple CRM for teams that sell through WhatsApp. Scope comes from the
 owning backlog epic and `docs/product/`. Outside the MVP, built only on explicit
 request: official WhatsApp API, omnichannel, mass campaigns, advanced chatbot,
-visual automation builder, Meta Conversions API, mobile app, enterprise
+Meta Conversions API, mobile app, enterprise
 permissions, advanced BI.
 
 ## Workspace isolation

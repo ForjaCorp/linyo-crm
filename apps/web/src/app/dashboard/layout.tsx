@@ -49,6 +49,11 @@ export default function DashboardLayout({
   ];
 
   if (activeWorkspace?.role === "ADMIN") {
+    navigationItems.push({
+      href: "/dashboard/integrations/automations",
+      label: "Automações",
+      icon: RefreshCw,
+    });
     navigationItems.push({ href: "/dashboard/imports", label: "Importar planilhas", icon: Upload });
     navigationItems.push({
       href: "/dashboard/onboarding",
@@ -60,6 +65,14 @@ export default function DashboardLayout({
   if (activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER") {
     navigationItems.push({ href: "/dashboard/integrations", label: "Integrações", icon: Plug });
   }
+
+  const activeNavigationHref = navigationItems
+    .filter((item) =>
+      item.href === "/dashboard"
+        ? pathname === item.href
+        : pathname === item.href || pathname.startsWith(`${item.href}/`),
+    )
+    .sort((left, right) => right.href.length - left.href.length)[0]?.href;
 
   // Enforce auth & active workspace isolation on the frontend
   useEffect(() => {
@@ -118,10 +131,7 @@ export default function DashboardLayout({
               </div>
               <nav className="space-y-1">
                 {navigationItems.map((item) => {
-                  const isActive =
-                    item.href === "/dashboard"
-                      ? pathname === "/dashboard"
-                      : pathname.startsWith(item.href);
+                  const isActive = item.href === activeNavigationHref;
 
                   const IconComponent = item.icon;
 
@@ -339,10 +349,7 @@ export default function DashboardLayout({
           >
             <ul className="space-y-1">
               {navigationItems.map((item) => {
-                const isActive =
-                  item.href === "/dashboard"
-                    ? pathname === "/dashboard"
-                    : pathname.startsWith(item.href);
+                const isActive = item.href === activeNavigationHref;
                 const IconComponent = item.icon;
                 return (
                   <li key={item.href}>

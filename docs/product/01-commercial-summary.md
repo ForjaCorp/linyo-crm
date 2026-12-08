@@ -265,7 +265,8 @@ O Linyo deve ser posicionado como uma opção mais acessível e fácil de adotar
 
 ### 9.4 Automação sem complexidade
 
-O MVP usa webhooks como primeiro mecanismo de automação.
+O MVP oferece automações simples por formulário e webhooks para conectar
+formulários, landing pages, checkouts e outras ferramentas ao Linyo.
 
 Comercialmente, isso pode ser descrito como:
 

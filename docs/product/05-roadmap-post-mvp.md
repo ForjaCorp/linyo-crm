@@ -31,7 +31,7 @@ WhatsApp API oficial
 Omnichannel
 Campanhas em massa
 Meta Conversions API completa
-Construtor visual de automações
+Canvas e automações avançadas
 Chatbot avançado
 Marketplace de integrações
 App mobile nativo
@@ -347,17 +347,19 @@ deal.won
 
 ---
 
-## 8. Construtor visual de automações
+## 8. Automações avançadas
 
 ### Status
 
 ```txt
-post_mvp
+mvp_parcial
 ```
 
 ### Descrição
 
-Interface para criar automações sem depender de Make/n8n.
+O MVP tem um construtor simples por formulários e listas, com gatilhos de
+mensagem recebida, novo contato e mudança de etapa. Este item pós-MVP cobre
+canvas, condições avançadas, atrasos e encadeamentos.
 
 Exemplos:
 
@@ -370,18 +372,15 @@ Quando venda for ganha -> enviar webhook
 
 ### Motivo para não entrar no MVP
 
-O MVP já terá webhooks de entrada e saída.
-
-Isso resolve integrações iniciais sem criar um produto complexo de automação.
+O construtor simples atende as rotinas mais comuns; webhooks de entrada e saída
+atendem integrações externas.
 
 ### Critério para priorizar
 
 Priorizar quando:
 
-* usuários não técnicos tiverem dificuldade com Make/n8n;
-* padrões de automação se repetirem muito;
-* houver demanda clara de clientes pagantes;
-* webhooks deixarem de ser suficientes.
+* houver demanda clara por condições e fluxos avançados;
+* clientes precisarem de atrasos, ramificações ou encadeamentos.
 
 ---
 
@@ -797,7 +796,7 @@ Sequência sugerida depois do MVP:
 ```txt
 1. Melhorias de estabilidade do WhatsApp QR
 2. Relatórios e filtros melhores
-3. Automações simples sem Make/n8n
+3. Automações avançadas com canvas
 4. API oficial do WhatsApp
 5. Meta Conversions API
 6. Campanhas com opt-in

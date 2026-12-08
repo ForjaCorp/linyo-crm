@@ -17,7 +17,9 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
+import { AutomationsService } from "../automations/automations.service";
 import { buildBrazilPhoneVariants } from "../common/utils/brazil-phone-variants";
 import { normalizePhone } from "../common/utils/phone-normalizer";
 
@@ -96,6 +98,7 @@ export interface ContactDetailParams {
 
 @Injectable()
 export class ContactsService {
+  constructor(@Optional() private readonly automations?: AutomationsService) {}
   private readonly logger = new Logger(ContactsService.name);
 
   async listContactTags(workspaceId: string, contactId: string) {
@@ -208,6 +211,7 @@ export class ContactsService {
       lastInteractionAt?: Date;
     },
     tx?: Prisma.TransactionClient,
+    options: { emitAutomation?: boolean; onCreated?: (contact: Contact) => void } = {},
   ): Promise<Contact> {
     if (!data.workspaceId) {
       throw new BadRequestException("O workspace_id é obrigatório");
@@ -275,6 +279,15 @@ export class ContactsService {
         title: "Contato criado",
       },
     });
+    options.onCreated?.(contact);
+    if (!tx && options.emitAutomation !== false && this.automations) {
+      await this.automations.emit({
+        workspaceId: data.workspaceId,
+        eventId: `contact-${contact.id}`,
+        eventType: "CONTACT_CREATED",
+        contactId: contact.id,
+      });
+    }
     return contact;
   }
 

@@ -2061,3 +2061,19 @@ Toda leitura e alteração valida `workspace_id`. Um contato, oportunidade, conv
 2. Mensagens duplicadas não alteram conversa, histórico ou contador de não lidas. Mensagens `fromMe` são registradas como enviadas e não criam efeitos comerciais nem incrementam não lidas.
 3. Para trocar o número, o usuário usa a ação de recriar conexão. O provedor apaga e recria a sessão; o registro da conta e seu workspace permanecem.
 4. A rotina do worker compara o estado persistido ao estado do provedor e só corrige divergências estáveis. Falhas de consulta e estados transitórios não rebaixam uma conexão já funcional.
+## 13. Automação simples
+
+1. Administrador escolhe um modelo ou cria uma regra por formulário.
+2. Define gatilho, condição opcional e ações em ordem.
+3. A regra começa desligada; ao ligar, eventos novos entram na fila do workspace.
+4. O worker valida o workspace dos registros, executa ações e grava o resultado.
+5. A tela mostra execuções recentes e erros em linguagem simples.
+
+O gatilho **Novo contato** também é emitido quando um contato novo chega pelo
+WhatsApp, depois que sua conversa existe. Ações de mensagem não têm conversa
+disponível para contatos criados por importação ou cadastro manual e falham com
+essa explicação no histórico.
+
+Eventos criados por uma ação automática não acionam novamente o motor. Mensagens
+`fromMe` são ignoradas; o limite é três mensagens automáticas por contato em 24
+horas.

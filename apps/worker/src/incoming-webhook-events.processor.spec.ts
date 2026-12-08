@@ -65,6 +65,10 @@ vi.mock("@linyo/database", () => {
   };
 });
 
+vi.mock("./automation-event-queue", () => ({
+  enqueueAutomationEvent: vi.fn().mockResolvedValue(undefined),
+}));
+
 describe("Phone Utilities", () => {
   describe("normalizePhone", () => {
     it("should normalize already formatted E.164 phone numbers with +", () => {
@@ -321,6 +325,15 @@ describe("IncomingWebhookEventsProcessorService", () => {
         lastSource: "OTHER",
       },
     });
+    expect(
+      await import("./automation-event-queue").then((module) => module.enqueueAutomationEvent),
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "ws-1",
+        eventType: "CONTACT_CREATED",
+        contactId: "ct-1",
+      }),
+    );
 
     expect(prisma.leadEvent.create).toHaveBeenCalledWith({
       data: {

@@ -342,6 +342,7 @@ docs/backlog/EPIC-09-dashboard-reports.md
 docs/backlog/EPIC-10-mvp-deployment.md
 docs/backlog/EPIC-11-whatsapp-reliability.md
 docs/backlog/EPIC-12-global-search.md
+docs/backlog/EPIC-13-automations.md
 ```
 
 Planned epics:
@@ -360,6 +361,7 @@ EPIC-09 — Dashboard e Relatórios Básicos
 EPIC-10 — Deploy do MVP
 EPIC-11 — Confiabilidade WhatsApp
 EPIC-12 — Busca Global e Navegação
+EPIC-13 — Automações Simples
 ```
 
 Before implementing a task, always read the relevant epic.
@@ -415,6 +417,8 @@ Auth and workspaces
 Contacts, leads, deals and pipeline
 WhatsApp QR and shared inbox
 Incoming webhooks
+Simple workspace automations
+Simple workspace automations
 ```
 
 Planned MVP slices include imports, tasks/notes/tags, dashboard and realtime

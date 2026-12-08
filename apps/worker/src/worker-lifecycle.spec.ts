@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { AutomationsProcessor } from "./automations.processor";
 import { IncomingWebhookEventsProcessorService } from "./incoming-webhook-events.processor";
 import { OutgoingWebhooksProcessor } from "./outgoing-webhooks.processor";
 import { WhatsappOutboundProcessorService } from "./whatsapp-outbound.processor";
@@ -42,16 +43,20 @@ describe("worker readiness (/healthz)", () => {
     const outbound = new WhatsappOutboundProcessorService({} as never);
     const incoming = new IncomingWebhookEventsProcessorService();
     const outgoing = new OutgoingWebhooksProcessor();
+    const automations = new AutomationsProcessor();
     outbound.onModuleInit();
     incoming.onModuleInit();
     outgoing.onModuleInit();
-    const [outboundEvents, incomingEvents, outgoingEvents] = handlers;
+    automations.onModuleInit();
+    const [outboundEvents, incomingEvents, outgoingEvents, automationEvents] = handlers;
 
     outboundEvents.ready();
     expect(areWorkersReady()).toBe(false);
     incomingEvents.ready();
     expect(areWorkersReady()).toBe(false);
     outgoingEvents.ready();
+    expect(areWorkersReady()).toBe(false);
+    automationEvents.ready();
     expect(areWorkersReady()).toBe(true);
 
     for (const events of [outboundEvents, incomingEvents]) {
@@ -65,11 +70,15 @@ describe("worker readiness (/healthz)", () => {
     outgoingEvents.error(new Error("redis down"));
     expect(areWorkersReady()).toBe(false);
     outgoingEvents.ready();
+    automationEvents.error(new Error("redis down"));
+    expect(areWorkersReady()).toBe(false);
+    automationEvents.ready();
 
     await outbound.onModuleDestroy();
     expect(areWorkersReady()).toBe(false);
     outboundEvents.error(new Error("redis down"));
     await incoming.onModuleDestroy();
     await outgoing.onModuleDestroy();
+    await automations.onModuleDestroy();
   });
 });

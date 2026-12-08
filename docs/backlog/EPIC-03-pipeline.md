@@ -28,7 +28,7 @@ Este épico permite que vendedores e gestores acompanhem oportunidades ativas de
 ### Não entra no Épico (Fora do Escopo):
 *   *Múltiplos funis customizados* na interface (O sistema sempre renderiza o pipeline default do workspace ativo).
 *   *Filtros avançados* por origem, tag, responsável (Fica para expansões futuras do painel).
-*   *Automações visuais* acionadas pela mudança de etapa.
+*   Automações simples acionadas pela mudança de etapa (EPIC-13).
 
 ---
 

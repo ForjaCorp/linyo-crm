@@ -1226,7 +1226,7 @@ timeline events
 outgoing webhooks
 realtime events
 dashboard updates
-future automations
+workspace-scoped automation rules and execution history
 ```
 
 Rules:
@@ -1234,6 +1234,8 @@ Rules:
 - Domain events should represent business changes.
 - Do not use provider-specific events directly as domain events.
 - Normalize external events first.
+- Automation actions run in the worker and do not emit automation trigger events.
+- WhatsApp inbound messages marked `fromMe` never enter the automation queue.
 
 ---
 

@@ -9,6 +9,7 @@ import {
 } from "@linyo/database";
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { type Job, Worker } from "bullmq";
+import { enqueueAutomationEvent } from "./automation-event-queue";
 import { setWorkerReady } from "./worker-readiness";
 
 export const INCOMING_WEBHOOK_EVENTS_QUEUE_NAME = "incoming-webhook-events";
@@ -319,6 +320,7 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
 
       const rawPayloadJson = event.payloadJson as Prisma.InputJsonValue;
 
+      let createdContactId: string | null = null;
       const result = await prisma.$transaction(async (tx) => {
         // Safe Contact Upsert
         const candidates = await tx.contact.findMany({
@@ -378,6 +380,7 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
             },
           });
           contactId = newContact.id;
+          createdContactId = newContact.id;
           await tx.timelineEvent?.create?.({
             data: {
               workspaceId,
@@ -444,6 +447,15 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
 
         return updatedEvent;
       });
+
+      if (createdContactId) {
+        await enqueueAutomationEvent({
+          workspaceId,
+          eventId: `contact-${createdContactId}`,
+          eventType: "CONTACT_CREATED",
+          contactId: createdContactId,
+        });
+      }
 
       return `PROCESSED_EVENT_${result.id}`;
     } catch (error) {

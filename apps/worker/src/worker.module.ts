@@ -1,5 +1,6 @@
 import { EvolutionWhatsAppProvider, WHATSAPP_PROVIDER } from "@linyo/whatsapp-provider";
 import { Module } from "@nestjs/common";
+import { AutomationsProcessor } from "./automations.processor";
 import { ImportsProcessor } from "./imports.processor";
 import { IncomingWebhookEventsProcessorService } from "./incoming-webhook-events.processor";
 import { OutgoingWebhooksProcessor } from "./outgoing-webhooks.processor";
@@ -15,6 +16,7 @@ import { WorkerService } from "./worker.service";
     IncomingWebhookEventsProcessorService,
     OutgoingWebhooksProcessor,
     ImportsProcessor,
+    AutomationsProcessor,
     WhatsappStatusReconciliationService,
     {
       provide: WHATSAPP_PROVIDER,

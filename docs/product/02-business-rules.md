@@ -74,9 +74,10 @@ Disparo por tag
 Ferramentas para burlar bloqueios do WhatsApp
 ```
 
-### 2.4 Webhooks como primeira automação
+### 2.4 Automações simples no CRM
 
-No MVP, webhooks serão o principal mecanismo de automação.
+O MVP inclui regras simples montadas por listas e formulários, além dos webhooks.
+Automações são executadas em segundo plano e não encadeiam outras automações.
 
 O produto deve permitir:
 
@@ -86,7 +87,14 @@ Enviar eventos para ferramentas externas
 Integrar com Make, n8n, landing pages, checkouts e sistemas próprios
 ```
 
-Construtor visual de automação fica para pós-MVP.
+O construtor oferece os gatilhos de mensagem recebida, novo contato e mudança de
+etapa da oportunidade. As ações são enviar mensagem, criar tarefa, adicionar
+etiqueta, mover etapa e atribuir responsável. Só administradores podem editar
+regras. Mensagens recebidas `fromMe` não acionam automações e cada contato pode
+receber no máximo três mensagens automáticas em 24 horas.
+
+Webhooks continuam sendo o caminho para integrações externas. Canvas, código,
+chatbot e automações avançadas ficam fora do MVP.
 
 ### 2.5 Dados técnicos devem virar views úteis
 
@@ -127,6 +135,7 @@ Criação manual de leads
 Importação de leads por planilha
 Entrada de leads via webhook
 Webhooks de saída
+Automações simples por formulário
 Responsáveis por lead/conversa/oportunidade
 Tags
 Notas
@@ -146,7 +155,7 @@ WhatsApp API oficial
 Omnichannel
 Campanhas em massa
 Chatbot avançado
-Construtor visual de automações
+Canvas e automações avançadas
 Marketplace de integrações
 App mobile nativo
 Permissões enterprise granulares
@@ -164,7 +173,7 @@ WhatsApp API oficial
 Meta Conversions API for Business Messaging
 Omnichannel
 Campanhas com opt-in
-Automações visuais
+Automações avançadas e chatbot
 Múltiplos provedores de WhatsApp
 Múltiplos funis avançados
 Permissões avançadas

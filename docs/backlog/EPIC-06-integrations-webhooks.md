@@ -35,13 +35,13 @@ Este épico precisa ser suficientemente genérico para atender diferentes integr
 ### Não entra no EPIC-06
 
 - OAuth/SDK direto com plataformas externas;
-- automação visual avançada;
+- construtor de automações com canvas e lógica avançada (ver EPIC-13);
 - transformações customizadas em JavaScript na UI;
 - integração profunda e nativa com ERPs específicos;
 - replay avançado para terceiros sem controle;
 - backfill/reconciliação específica da Evolution;
 - reset/recreate de instância WhatsApp;
-- builder visual de automações.
+- builder com canvas e ramificações livres.
 
 ---
 
@@ -185,7 +185,7 @@ O primeiro ciclo implementável deste épico cobre apenas a entrada de webhooks 
 - deliveries;
 - retry outgoing;
 - UI completa;
-- builder visual;
+- builder com canvas;
 - Meta Lead Ads dedicado;
 - WhatsApp reliability;
 - `event_outbox`.
@@ -355,7 +355,7 @@ Status codes:
 - deliveries;
 - retry outgoing;
 - UI completa;
-- builder visual;
+- builder com canvas;
 - Meta Lead Ads dedicado;
 - WhatsApp reliability;
 - `event_outbox`.

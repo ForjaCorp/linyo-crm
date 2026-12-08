@@ -96,6 +96,12 @@ const defaultApiHandler: ApiHandler = async (route) => {
     });
   }
 
+  if (url.pathname === "/v1/automations") return json(route, []);
+  if (/^\/v1\/automations\/[^/]+\/executions$/.test(url.pathname)) return json(route, []);
+  if (/^\/v1\/automations\/[^/]+$/.test(url.pathname)) return json(route, {});
+  if (url.pathname === "/v1/automations/options")
+    return json(route, { tags: [], members: [], stages: [] });
+
   if (
     url.pathname === "/v1/integrations/outgoing-webhooks" ||
     url.pathname === "/v1/integrations/outgoing-webhooks/deliveries"

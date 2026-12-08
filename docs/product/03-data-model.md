@@ -1101,6 +1101,8 @@ failed
 - Mensagem enviada por usuário tem `sender_user_id`.
 - Mensagem recebida tem `sender_type = contact`.
 - Mensagem automática tem `sender_type = automation`.
+- `is_automated` identifica mensagens criadas por regras automáticas; apenas
+  mensagens com envio ainda não falho entram no limite de três em 24 horas.
 - `provider_message_id` guarda o ID da Evolution/provedor.
 - Falhas devem ser salvas, não apagadas.
 - Se WhatsApp estiver desconectado, registrar falha clara.
@@ -2106,3 +2108,21 @@ isolamento do WhatsAppProvider
 ```
 
 Esses pontos são estruturais.
+
+---
+
+## 18. Automações
+
+### `automations`
+
+Cada regra pertence a um workspace e guarda gatilho, condição opcional, ações
+ordenadas, estado ligado/desligado e exclusão lógica. A condição e a lista de
+ações são JSON validado pela API; identidade, nome e gatilho continuam como
+campos consultáveis.
+
+### `automation_executions`
+
+Cada execução pertence ao workspace e à regra, registra o identificador do
+evento que a iniciou, contato/oportunidade relacionados, status, erro legível e
+horários. A unicidade `(automation_id, event_id)` torna a execução idempotente;
+consultas sempre filtram por workspace.

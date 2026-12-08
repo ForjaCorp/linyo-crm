@@ -36,8 +36,12 @@ const roboto = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Linyo CRM",
-  description: "O CRM simples para times que vendem pelo WhatsApp",
+  title: {
+    default: "Linyo | CRM simples para equipes que vendem pelo WhatsApp",
+    template: "%s",
+  },
+  description:
+    "Organize conversas, contatos e oportunidades em um funil visual com o CRM simples para equipes que vendem pelo WhatsApp.",
 };
 
 export default function RootLayout({

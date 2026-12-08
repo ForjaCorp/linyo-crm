@@ -1,0 +1,18 @@
+# Importar leads por planilha
+
+Administradores podem importar contatos em lote na área **Contatos → Importar planilhas**.
+
+## Preparar o arquivo
+
+- Use arquivo CSV ou XLSX com cabeçalho na primeira linha.
+- O limite é 10 MiB, 50 mil linhas e 100 colunas.
+- Mapeie a coluna de telefone; ela é obrigatória. Nome, e-mail, origem, campanha, observações, tags e valor da oportunidade são opcionais.
+- Tags podem ser separadas por vírgula ou ponto e vírgula.
+
+## Revisar e confirmar
+
+Depois do envio, associe as colunas aos campos e selecione **Validar e ver prévia**. A prévia mostra quantas linhas são válidas, quantos contatos são novos ou já existem, quantas linhas estão duplicadas e quantas têm erro. O Linyo considera o telefone normalizado para encontrar contatos existentes.
+
+Confirme a importação para iniciar o processamento em segundo plano. É possível sair da página e consultar o progresso no histórico. Um telefone repetido na planilha é processado na primeira ocorrência; as próximas aparecem como duplicadas. Contatos existentes são atualizados apenas nos campos vazios e recebem um novo evento de lead.
+
+O arquivo original é temporário. Quando houver erros ou duplicidades, baixe o relatório CSV no histórico para consultar a linha e o motivo. A importação não envia mensagens.

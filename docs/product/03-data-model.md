@@ -12,7 +12,7 @@ Escopo: MVP
 Este documento descreve o modelo de dados conceitual do MVP completo do Linyo.
 
 > [!NOTE]
-> Como este é um modelo de dados de produto de caráter conceitual para o MVP completo, a modelagem física real em [schema.prisma](file:///home/moralzin/dev/linyo-crm/packages/database/prisma/schema.prisma) é construída de forma incremental. Tabelas, enums e relações que pertencem a módulos de épicos planejados (como Webhooks no Épico 06, Importações no Épico 07, Notas/Tarefas no Épico 08, etc.) são adicionados ao banco físico apenas quando o desenvolvimento do respectivo épico é iniciado. Campos ou tabelas explicitamente assinalados como "planejados" ou "futuros" no corpo deste documento não estão presentes no schema de produção atual.
+> Como este é um modelo conceitual do MVP completo, a modelagem física real em [schema.prisma](file:///home/moralzin/dev/linyo-crm/packages/database/prisma/schema.prisma) evolui de forma incremental. O EPIC-07 adiciona ao schema os dados de importação e as estruturas mínimas de tags e notas usadas pelo fluxo; o restante dos módulos planejados, como tarefas e relações de tags com deals, continua condicionado aos seus épicos. Campos ou tabelas explicitamente assinalados como "planejados" ou "futuros" no corpo deste documento podem não existir no schema físico.
 
 Este documento deve orientar:
 
@@ -316,6 +316,33 @@ disabled
 ```txt
 unique(workspace_id, user_id)
 ```
+
+## 4.4 `workspace_invites`
+
+Convites de entrada em um workspace, vinculados ao e-mail e ao papel concedido.
+
+### Campos
+
+```txt
+id
+workspace_id
+email
+role
+token_hash
+expires_at
+accepted_at
+revoked_at
+created_by_id
+created_at
+```
+
+### Regras
+
+- O token bruto aparece apenas na criação do link; o banco guarda somente seu hash.
+- O convite expira em 7 dias e só pode ser aceito uma vez.
+- O usuário autenticado precisa ter o mesmo e-mail do convite.
+- Workspace e criador são registrados para restringir e auditar a concessão.
+- Convites são invalidados quando um novo convite é emitido para o mesmo e-mail no workspace.
 
 ---
 
@@ -1115,7 +1142,7 @@ deleted_at
 
 - Arquivo binário não deve ser salvo no banco.
 - Banco salva metadata.
-- R2 salva arquivo.
+- API interpreta o arquivo e grava as linhas.
 - Preferir URLs assinadas em vez de URL pública permanente.
 - Mídias do WhatsApp devem apontar para `files`.
 
@@ -1279,6 +1306,8 @@ cancelled
 - Tarefa pode estar ligada a contato, deal ou conversa.
 - Tarefa vencida pode ser calculada por `due_at < now()` e `status = pending`.
 - Conclusão de tarefa gera timeline.
+- `status` usa `pending`, `completed` ou `cancelled`; atraso é calculado quando `due_at` já passou e o status continua `pending`.
+- Responsável, contato, oportunidade e conversa devem pertencer ao mesmo workspace da tarefa.
 
 ---
 
@@ -1805,6 +1834,8 @@ cancelled
 - Importação deve ser processada em background.
 - Deve haver prévia antes de confirmar.
 - Resultado deve mostrar sucesso, erro e duplicidade.
+- Arquivos CSV/XLSX têm limite de 10 MiB e 50 mil linhas; o original não é armazenado.
+- O worker recebe `workspace_id` no job e restringe leituras e gravações ao workspace.
 
 ---
 
@@ -1852,6 +1883,7 @@ ignored
 - Se uma linha falhar, o usuário deve conseguir entender por quê.
 - Telefone é obrigatório.
 - Duplicidade por telefone deve ser tratada por workspace.
+- Relatórios de erros em CSV devem neutralizar células com prefixo de fórmula.
 
 ### Índices recomendados
 

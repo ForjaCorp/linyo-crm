@@ -61,6 +61,23 @@ describe("AuthService", () => {
     expect(result).toEqual(mockUser);
   });
 
+  it("should reject a locally disabled user even when the Supabase subject matches", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+      id: "local-uuid-123",
+      supabaseUserId: "supabase-uuid-123",
+      name: "Disabled User",
+      email: "disabled@example.com",
+      avatarUrl: null,
+      status: "disabled",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    await expect(
+      service.validateOrCreateUser({ sub: "supabase-uuid-123", email: "disabled@example.com" }),
+    ).rejects.toThrow(UnauthorizedException);
+  });
+
   it("should sync user and update details if user exists only by email", async () => {
     const payload = {
       sub: "supabase-uuid-123",

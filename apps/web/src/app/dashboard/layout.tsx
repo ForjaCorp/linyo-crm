@@ -6,6 +6,7 @@ import {
   Building,
   ChevronDown,
   Home,
+  ListTodo,
   LogOut,
   MessageSquare,
   Plug,
@@ -35,9 +36,14 @@ export default function DashboardLayout({
     { href: "/dashboard/pipeline", label: "Funil", icon: BarChart2 },
     { href: "/dashboard/inbox", label: "Conversas", icon: MessageSquare },
     { href: "/dashboard/contacts", label: "Contatos", icon: Users },
+    { href: "/dashboard/tasks", label: "Tarefas", icon: ListTodo },
     { href: "/dashboard/leads/new", label: "Novo Lead", icon: Plus },
     { href: "/dashboard/settings", label: "Configurações", mobileLabel: "Ajustes", icon: Settings },
   ];
+
+  if (activeWorkspace?.role === "ADMIN") {
+    navigationItems.push({ href: "/dashboard/imports", label: "Importar planilhas", icon: Users });
+  }
 
   if (activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER") {
     navigationItems.push({ href: "/dashboard/integrations", label: "Integrações", icon: Plug });

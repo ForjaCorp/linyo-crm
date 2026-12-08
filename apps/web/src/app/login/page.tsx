@@ -18,7 +18,12 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      router.replace("/select-workspace");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.replace(
+        next && new URL(next, location.origin).origin === location.origin
+          ? next
+          : "/select-workspace",
+      );
     }
   }, [user, isLoading, router]);
 
@@ -53,7 +58,12 @@ export default function LoginPage() {
           password,
         });
         if (signInError) throw signInError;
-        router.push("/select-workspace");
+        const next = new URLSearchParams(window.location.search).get("next");
+        router.push(
+          next && new URL(next, location.origin).origin === location.origin
+            ? next
+            : "/select-workspace",
+        );
       }
     } catch (err) {
       setError(getAuthErrorMessage(err, isSignUp));
@@ -170,6 +180,17 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
+
+        {!isSignUp && (
+          <div className="text-center -mt-2">
+            <a
+              href="/esqueci-senha"
+              className="text-sm font-medium text-brand-white-muted hover:text-brand-orange hover:underline"
+            >
+              Esqueceu sua senha?
+            </a>
+          </div>
+        )}
 
         <div className="text-center mt-4">
           <button

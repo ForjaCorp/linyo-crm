@@ -1,4 +1,4 @@
-import { UnauthorizedException } from "@nestjs/common";
+import { ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import type { Request } from "express";
 
 import { Test, type TestingModule } from "@nestjs/testing";
@@ -29,6 +29,7 @@ describe("WebhooksController", () => {
 
     // biome-ignore lint/performance/noDelete: process.env properties must be deleted, setting to undefined coerces to string "undefined"
     delete process.env.EVOLUTION_WEBHOOK_SECRET;
+    process.env.EVOLUTION_WEBHOOK_SECRET = "secret123";
   });
 
   it("should process valid payload and return success", async () => {
@@ -41,7 +42,7 @@ describe("WebhooksController", () => {
       },
     };
 
-    const req = { headers: {} } as unknown as Request;
+    const req = { headers: { apikey: "secret123" } } as unknown as Request;
 
     const result = await controller.handleWebhook(req, payload);
 
@@ -59,7 +60,7 @@ describe("WebhooksController", () => {
       },
     };
 
-    const req = { headers: {} } as unknown as Request;
+    const req = { headers: { apikey: "secret123" } } as unknown as Request;
 
     const result = await controller.handleWebhook(req, payload);
 
@@ -75,7 +76,7 @@ describe("WebhooksController", () => {
       data: {},
     };
 
-    const req = { headers: {} } as unknown as Request;
+    const req = { headers: { apikey: "secret123" } } as unknown as Request;
 
     const result = await controller.handleWebhook(req, payload);
 
@@ -113,6 +114,24 @@ describe("WebhooksController", () => {
     expect(result).toEqual({ success: true });
   });
 
+  it("should fail closed when the webhook secret is not configured", async () => {
+    // biome-ignore lint/performance/noDelete: process.env properties must be deleted to simulate missing configuration
+    delete process.env.EVOLUTION_WEBHOOK_SECRET;
+    const payload = {
+      event: "messages.upsert",
+      instance: "inst-1",
+      data: {
+        message: { conversation: "Hello" },
+        key: { remoteJid: "5511999999999@s.whatsapp.net", id: "msg-1" },
+      },
+    };
+
+    await expect(
+      controller.handleWebhook({ headers: {} } as unknown as Request, payload),
+    ).rejects.toThrow(ServiceUnavailableException);
+    expect(serviceMock.handleInboundMessage).not.toHaveBeenCalled();
+  });
+
   it("should not process if payload is missing key fields, but should return success handled by parser (ignore group chat)", async () => {
     const payload = {
       event: "messages.upsert",
@@ -123,7 +142,7 @@ describe("WebhooksController", () => {
       },
     };
 
-    const req = { headers: {} } as unknown as Request;
+    const req = { headers: { apikey: "secret123" } } as unknown as Request;
     const result = await controller.handleWebhook(req, payload);
 
     expect(result).toEqual({ success: true });

@@ -1,6 +1,6 @@
 # EPIC-09 — Dashboard e Relatórios Básicos
 
-Status: `planned`  
+Status: `in_progress`
 Prioridade: `medium`  
 Fase: MVP  
 Depende de: `EPIC-02 — Contatos, Leads e Oportunidades`, `EPIC-03 — Funil Comercial` e `EPIC-04 — Integração WhatsApp (Evolution API)`
@@ -108,3 +108,15 @@ Antes de iniciar este épico, detalhar tarefas como:
 - escolha e configuração da biblioteca de gráficos no Next.js;
 - design de layout responsivo e limpo para o Dashboard;
 - testes automatizados das queries SQL geradas pelo Prisma.
+
+## 10. Entrega desta implementação
+
+Implementados endpoint e painel responsivo para novos eventos de lead, pipeline
+aberto por etapa, ganhos e perdas por período, valores ganhos e perdidos,
+conversão, motivos de perda e origem dos leads. Os filtros disponíveis são
+últimos 7 dias, últimos 30 dias e mês atual. Os dados são sempre limitados ao
+workspace ativo e os gráficos usam CSS, sem dependência adicional.
+
+O escopo de métricas relacionado a tarefas permanece fora desta entrega. As
+métricas de atendimento e os filtros customizados ou de ontem ainda não estão
+implementados; o épico permanece `in_progress` até a conclusão do escopo restante.

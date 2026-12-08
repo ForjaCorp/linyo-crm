@@ -1016,9 +1016,8 @@ Worker process:
 
 ```txt
 load import job
-load file from R2
-parse rows
-validate rows
+load parsed rows scoped to workspace
+validate each mapped row
 create/update contacts
 create lead_events
 create deals/touchpoints
@@ -1027,6 +1026,8 @@ update counters
 finish job
 notify frontend
 ```
+
+The API parses the upload for its preview and persists parsed rows before confirmation. Import workers receive both `import_job_id` and `workspace_id`; row and contact queries stay scoped to that workspace. Original CSV/XLSX files are not stored; parsed row data and outcomes remain in Postgres for progress and error reports.
 
 ---
 

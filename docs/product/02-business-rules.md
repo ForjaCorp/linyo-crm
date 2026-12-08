@@ -209,12 +209,17 @@ Regras:
 * A autenticação será feita via Supabase Auth.
 * O backend do Linyo controla workspaces, papéis e permissões.
 * O mesmo usuário pode participar de múltiplos workspaces.
+* Apenas usuários locais com status `active` podem autenticar na API.
 * **Resiliência de Sessão (Auth Retry)**: Em caso de erros transitórios HTTP 401 de autenticação da API (por exemplo, token Supabase expirado no momento do request), a camada de rede do frontend (`apiFetch`) tenta renovar silenciosamente a sessão Supabase e repetir a chamada original uma única vez antes de redirecionar para login ou exibir falhas de segurança.
 
 
 ### 5.2 Membro de workspace
 
 A relação entre usuário e workspace define o papel daquele usuário naquele workspace.
+
+O backend só autoriza membros ativos em workspaces com status `active` ou
+`trialing`. Workspaces `suspended` e `cancelled`, assim como workspaces excluídos,
+não permitem acesso aos dados do CRM.
 
 Papéis do MVP:
 
@@ -223,6 +228,12 @@ admin
 manager
 seller
 ```
+
+Somente `admin` pode convidar, listar ou gerenciar membros do workspace. O
+convite é um link sem envio automático de e-mail, vale por 7 dias e exige que a
+pessoa entre com o e-mail convidado. O token é de uso único. Um workspace deve
+manter ao menos um administrador ativo; o último administrador não pode ser
+removido nem rebaixado.
 
 ### 5.3 Admin
 
@@ -1235,6 +1246,8 @@ gerar timeline
 
 A importação por planilha serve para alimentar o CRM, não para disparar mensagens em massa.
 
+No MVP, o upload aceita CSV e XLSX de até 10 MiB e 50 mil linhas. O arquivo original não é armazenado: só as linhas interpretadas ficam no Postgres. A prévia informa linhas válidas, contatos novos e existentes, duplicidades e erros. O relatório CSV de erros neutraliza valores que poderiam ser interpretados como fórmulas por planilhas.
+
 ### 20.1 Modelo base
 
 Colunas recomendadas:
@@ -1541,6 +1554,8 @@ Regras:
 * nota pode estar ligada a contato, oportunidade ou conversa;
 * nota deve entrar na timeline;
 * nota deve registrar autor e data.
+* notas podem ser editadas ou removidas pelo autor; administradores do workspace também podem fazer isso;
+* remoção é lógica e mantém os eventos já gravados na timeline.
 
 ---
 
@@ -1574,6 +1589,9 @@ Regras:
 * tarefa vencida pode ser calculada por data;
 * tarefa concluída deve gerar timeline;
 * tarefa pode ser criada manualmente;
+* tarefa pertence ao workspace e pode ser atribuída a um membro ativo desse workspace;
+* vendedores veem as tarefas atribuídas a si; administradores e gerentes veem as tarefas do workspace;
+* alterações e conclusão de tarefa geram eventos imutáveis na timeline;
 * automações criando tarefas ficam para evolução posterior, mas o modelo deve permitir.
 
 ---
@@ -1620,29 +1638,30 @@ Timeline é parte central do valor do CRM.
 
 O dashboard do MVP deve ser simples.
 
-Indicadores:
+Indicadores comerciais no painel inicial:
 
 ```txt
 novos leads
-conversas abertas
-conversas sem responsável
 oportunidades abertas
-oportunidades por etapa
-vendas ganhas
-valor vendido
+oportunidades abertas por etapa
+vendas ganhas e valor ganho
+vendas perdidas e valor perdido
+taxa de conversão = vendas ganhas / (vendas ganhas + vendas perdidas)
 motivos de perda
-tempo desde última interação
 leads por origem
 ```
 
-Filtros:
+Os indicadores de leads, ganhos, perdas, conversão, valores, motivos de perda e
+origem usam o período selecionado. A distribuição por etapa representa o funil
+aberto no momento. Os valores somam o valor registrado nas oportunidades; um
+valor ausente conta como zero. Todos os resultados pertencem ao workspace ativo.
+
+Filtros de período disponíveis:
 
 ```txt
-período
-responsável
-origem
-etapa
-tag
+últimos 7 dias
+últimos 30 dias
+mês atual
 ```
 
 BI avançado fica fora do MVP.

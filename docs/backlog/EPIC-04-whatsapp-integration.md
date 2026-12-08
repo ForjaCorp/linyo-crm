@@ -103,7 +103,7 @@ Este épico prepara a base técnica que será consumida pelo EPIC-05, sem entreg
 
 ### 6.3 Webhook inbound
 
-- `WebhooksController` valida secret opcional via `EVOLUTION_WEBHOOK_SECRET`.
+- `WebhooksController` exige `EVOLUTION_WEBHOOK_SECRET`; quando ausente, rejeita a chamada sem processar o evento.
 - `WebhooksService` resolve workspace pela conta Evolution.
 - O fluxo inbound é idempotente e não depende de `workspaceId` externo.
 - Conflitos de concorrência em conversation/message não descartam mensagem válida.

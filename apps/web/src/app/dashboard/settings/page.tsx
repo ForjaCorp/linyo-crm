@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WhatsAppConnection } from "../inbox/whatsapp-connection";
+import { MembersManager } from "./members-manager";
 
 export default function SettingsPage() {
   const { user, activeWorkspace } = useAuth();
@@ -333,6 +334,7 @@ export default function SettingsPage() {
           </div>
         </div>
       </div>
+      <MembersManager />
     </div>
   );
 }

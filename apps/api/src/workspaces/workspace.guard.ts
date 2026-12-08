@@ -41,7 +41,12 @@ export class WorkspaceGuard implements CanActivate {
       },
     });
 
-    if (!membership || membership.status !== "active" || membership.workspace.deletedAt) {
+    if (
+      !membership ||
+      membership.status !== "active" ||
+      !["active", "trialing"].includes(membership.workspace.status) ||
+      membership.workspace.deletedAt
+    ) {
       throw new ForbiddenException("You do not belong to this active workspace");
     }
 

@@ -403,6 +403,8 @@ telefone
 19. Interface mostra resultado.
 ```
 
+O upload aceita arquivos CSV/XLSX de até 10 MiB e 50 mil linhas. A interface de importação é exclusiva para administradores. O arquivo original não é armazenado: só as linhas interpretadas ficam no Postgres. O relatório baixável de linhas com erro ou duplicadas neutraliza valores iniciados por caracteres de fórmula.
+
 ---
 
 ## 4.5 Prévia antes de importar
@@ -1913,6 +1915,15 @@ No futuro, pode existir fila com retry automático.
 
 ---
 
+## Gestão de membros do workspace
+
+1. Um administrador informa e-mail e papel na tela de configurações.
+2. A API valida a permissão e cria um token aleatório, armazenando somente o hash e a validade de 7 dias.
+3. A interface mostra o link uma única vez para o administrador copiar e enviar por conta própria.
+4. A pessoa abre o link e entra no Linyo; o aceite exige que o e-mail autenticado corresponda ao convite.
+5. A API consome o token uma única vez e ativa a associação no workspace indicado pelo convite.
+6. Administradores podem listar membros, alterar papéis e remover membros. A API bloqueia operações sobre membros de outro workspace e protege o último administrador ativo.
+
 # 13. Eventos de domínio envolvidos
 
 Eventos principais que atravessam os fluxos:
@@ -2005,3 +2016,16 @@ WhatsApp desconectado deve falhar envios claramente.
 Produto não promete recuperar mensagens durante desconexão.
 Falha ao iniciar uma conexão WhatsApp deve mostrar uma mensagem útil em PT-BR, sem expor erros internos do servidor ou do provedor.
 ```
+
+---
+
+# 16. Notas, tarefas e histórico do contato
+
+1. O vendedor abre o contato e consulta a timeline, que carrega os eventos mais recentes primeiro e permite filtrar por notas, tarefas, WhatsApp ou sistema.
+2. Para registrar uma nota, informa o texto; o backend valida o vínculo no workspace ativo, grava a nota e o evento `note.created` juntos.
+3. Para criar um acompanhamento, informa título e, opcionalmente, vencimento e responsável membro ativo do workspace; sem responsável escolhido, a tarefa fica com quem a criou.
+4. A lista de tarefas mostra as pendentes do vendedor responsável. Administradores e gerentes podem consultar todas as tarefas do workspace.
+5. Ao concluir ou alterar uma tarefa, o backend grava a mudança e um evento de timeline na mesma transação.
+6. Atraso é indicado visualmente quando o vencimento passou e a tarefa ainda está pendente; não há notificação externa.
+
+Toda leitura e alteração valida `workspace_id`. Um contato, oportunidade, conversa ou responsável de outro workspace é rejeitado. Anexos em notas aguardam a implantação do storage de arquivos prevista no EPIC-00.

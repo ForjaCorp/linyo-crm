@@ -14,8 +14,10 @@ import {
   Plug,
   Plus,
   RefreshCw,
+  Rocket,
   Settings,
   Shield,
+  Upload,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -31,6 +33,7 @@ export default function DashboardLayout({
     useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const isInbox = pathname === "/dashboard/inbox";
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
@@ -45,11 +48,11 @@ export default function DashboardLayout({
   ];
 
   if (activeWorkspace?.role === "ADMIN") {
-    navigationItems.push({ href: "/dashboard/imports", label: "Importar planilhas", icon: Users });
+    navigationItems.push({ href: "/dashboard/imports", label: "Importar planilhas", icon: Upload });
     navigationItems.push({
       href: "/dashboard/onboarding",
       label: "Configuração inicial",
-      icon: Settings,
+      icon: Rocket,
     });
   }
 
@@ -94,20 +97,25 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-brand-purple-dark text-brand-white font-sans relative overflow-hidden">
+    <div
+      className={`${isInbox ? "h-dvh" : "min-h-screen"} relative overflow-hidden bg-brand-purple-dark font-sans text-brand-white`}
+    >
       {/* Background radial glow */}
       <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-brand-purple/10 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-brand-orange/5 rounded-full blur-[150px] pointer-events-none" />
 
-      <div className="flex min-h-screen relative z-10">
+      <div className={`relative z-10 flex ${isInbox ? "h-full min-h-0" : "min-h-screen"}`}>
         <aside
           aria-label="Menu principal"
-          className="hidden w-64 shrink-0 flex-col justify-between border-r border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-4 py-5 md:flex"
+          className="hidden w-16 shrink-0 flex-col justify-between border-r border-border-brand bg-brand-purple-dark/85 px-2 py-5 backdrop-blur-xl md:flex xl:w-64 xl:px-4"
         >
           <div className="space-y-8">
-            <div className="relative inline-block px-3 py-1">
+            <div className="relative inline-block px-1 py-1 xl:px-3">
               <h1 className="font-heading text-2xl font-bold tracking-tight text-brand-white leading-none">
-                Linyo CRM
+                <span className="hidden xl:inline">Linyo CRM</span>
+                <span className="xl:hidden" aria-hidden="true">
+                  L
+                </span>
               </h1>
               <img
                 src="/forja-assets/star-purple.svg"
@@ -117,7 +125,7 @@ export default function DashboardLayout({
             </div>
 
             <div>
-              <div className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-brand-purple-muted">
+              <div className="mb-3 hidden px-3 text-xs font-semibold uppercase tracking-wider text-brand-purple-muted xl:block">
                 Principal
               </div>
               <nav className="space-y-1">
@@ -133,7 +141,9 @@ export default function DashboardLayout({
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-sm transition group ${
+                      aria-label={item.label}
+                      title={item.label}
+                      className={`flex items-center justify-center gap-3 rounded-lg border px-2 py-2 text-sm transition group xl:justify-start xl:px-3 ${
                         isActive
                           ? "border-brand-orange/30 bg-gradient-to-r from-brand-orange/20 to-brand-orange/5 text-brand-white font-medium"
                           : "border-transparent text-brand-white-muted hover:bg-brand-purple-light/40 hover:text-brand-white"
@@ -146,7 +156,7 @@ export default function DashboardLayout({
                             : "text-brand-purple-muted group-hover:text-brand-orange"
                         }`}
                       />
-                      <span>{item.label}</span>
+                      <span className="sr-only xl:not-sr-only">{item.label}</span>
                     </Link>
                   );
                 })}
@@ -155,12 +165,14 @@ export default function DashboardLayout({
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-4 text-center">
-              <div className="flex items-center justify-center gap-1.5 mb-1">
+            <div className="rounded-xl border border-border-brand bg-brand-purple/20 p-1 text-center backdrop-blur-md xl:p-4">
+              <div className="mb-1 flex items-center justify-center gap-1.5">
                 <Shield className="h-3.5 w-3.5 text-brand-orange" />
-                <div className="text-xs text-brand-white-muted font-medium">Seu cargo</div>
+                <div className="hidden text-xs font-medium text-brand-white-muted xl:block">
+                  Seu cargo
+                </div>
               </div>
-              <div className="font-mono text-xs font-bold uppercase tracking-widest text-brand-orange">
+              <div className="hidden font-mono text-xs font-bold uppercase tracking-widest text-brand-orange xl:block">
                 {activeWorkspace.role === "ADMIN"
                   ? "Admin"
                   : activeWorkspace.role === "MANAGER"
@@ -171,7 +183,7 @@ export default function DashboardLayout({
               </div>
             </div>
 
-            <div className="flex flex-col items-center gap-1.5 pt-1.5 opacity-60 hover:opacity-100 transition-opacity">
+            <div className="hidden flex-col items-center gap-1.5 pt-1.5 opacity-60 transition-opacity hover:opacity-100 xl:flex">
               <span className="text-[9px] uppercase tracking-widest text-brand-white-muted font-bold">
                 Desenvolvido por
               </span>
@@ -297,8 +309,16 @@ export default function DashboardLayout({
             </div>
           </header>
 
-          <main className="flex-1 overflow-auto bg-brand-purple-dark/40">
-            <div className="mx-auto w-full max-w-7xl px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-8">
+          <main
+            className={`flex-1 bg-brand-purple-dark/40 ${isInbox ? "min-h-0 overflow-hidden pb-16 md:pb-0" : "overflow-auto"}`}
+          >
+            <div
+              className={
+                isInbox
+                  ? "h-full min-h-0 w-full"
+                  : "mx-auto w-full max-w-7xl px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-8"
+              }
+            >
               {children}
             </div>
           </main>

@@ -104,7 +104,7 @@ export default function InboxPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-[calc(100vh-140px)] items-center justify-center bg-slate-950 text-slate-100">
+        <div className="flex h-full min-h-0 items-center justify-center bg-slate-950 text-slate-100">
           <div className="text-center">
             <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-slate-400">Carregando Inbox...</p>
@@ -170,6 +170,7 @@ function InboxContent() {
   const [isSending, setIsSending] = useState(false);
   const [sendingError, setSendingError] = useState<string | null>(null);
   const [contactTags, setContactTags] = useState<ContactTag[]>([]);
+  const [isContactPanelOpen, setIsContactPanelOpen] = useState(false);
   const [quickReplies, setQuickReplies] = useState<QuickReply[]>([]);
   const [newQuickReplyName, setNewQuickReplyName] = useState("");
   const [newQuickReplyContent, setNewQuickReplyContent] = useState("");
@@ -184,6 +185,8 @@ function InboxContent() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
+  const contactPanelTriggerRef = useRef<HTMLButtonElement>(null);
+  const contactPanelCloseRef = useRef<HTMLButtonElement>(null);
   const conversationsRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const conversationsRefreshInFlightRef = useRef(false);
   const pendingMessagesRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -206,6 +209,36 @@ function InboxContent() {
       composerInputRef.current?.focus();
     });
   }, []);
+
+  useEffect(() => {
+    if (!isContactPanelOpen) return;
+    contactPanelCloseRef.current?.focus();
+    const handlePanelKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsContactPanelOpen(false);
+        contactPanelTriggerRef.current?.focus();
+      }
+      if (event.key === "Tab") {
+        const focusable = contactPanelCloseRef.current
+          ?.closest("[role='dialog']")
+          ?.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          );
+        if (!focusable?.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", handlePanelKeyDown);
+    return () => window.removeEventListener("keydown", handlePanelKeyDown);
+  }, [isContactPanelOpen]);
 
   // Load conversations
   const loadConversations = useCallback(
@@ -935,8 +968,8 @@ function InboxContent() {
     }
   };
 
-  const createQuickReply = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const createQuickReply = async () => {
+    if (!newQuickReplyName.trim() || !newQuickReplyContent.trim()) return;
     setIsCreatingQuickReply(true);
     setQuickReplyError(null);
     try {
@@ -1007,11 +1040,11 @@ function InboxContent() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-160px)] md:h-[calc(100vh-140px)] items-stretch overflow-hidden rounded-2xl border border-border-brand bg-brand-purple/10 backdrop-blur-md shadow-2xl font-sans">
+    <div className="relative flex h-full min-h-0 w-full items-stretch overflow-hidden border-border-brand bg-brand-purple/10 font-sans xl:rounded-2xl xl:border xl:backdrop-blur-md xl:shadow-2xl">
       {/* COLUMN 1: CONVERSATION LIST */}
       <section
         aria-label="Lista de conversas"
-        className={`w-full md:w-80 border-r border-border-brand shrink-0 bg-brand-purple-dark/40 flex-col ${activeConversation ? "hidden md:flex" : "flex"}`}
+        className={`w-full shrink-0 border-r border-border-brand bg-brand-purple-dark/40 flex-col xl:w-72 ${activeConversation ? "hidden xl:flex" : "flex"}`}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/50">
@@ -1133,8 +1166,9 @@ function InboxContent() {
       </section>
 
       {/* COLUMN 2: MESSAGE THREAD */}
-      <div
-        className={`flex-1 flex-col bg-brand-purple-dark/20 relative min-w-0 ${activeConversation ? "flex" : "hidden md:flex"}`}
+      <section
+        aria-label="Conversa ativa"
+        className={`min-w-0 flex-1 flex-col bg-brand-purple-dark/20 relative ${activeConversation ? "flex" : "hidden xl:flex"}`}
       >
         {activeConversation ? (
           <>
@@ -1144,7 +1178,7 @@ function InboxContent() {
                 <button
                   type="button"
                   onClick={() => setActiveConversationId(null)}
-                  className="mr-1 rounded-lg p-1.5 text-brand-white-muted hover:bg-brand-purple-light/40 hover:text-brand-white md:hidden cursor-pointer"
+                  className="mr-1 rounded-lg p-1.5 text-brand-white-muted hover:bg-brand-purple-light/40 hover:text-brand-white xl:hidden cursor-pointer"
                   aria-label="Voltar para lista de conversas"
                 >
                   <ArrowLeft className="h-5 w-5" />
@@ -1163,6 +1197,16 @@ function InboxContent() {
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  ref={contactPanelTriggerRef}
+                  type="button"
+                  onClick={() => setIsContactPanelOpen(true)}
+                  className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 p-2 text-brand-white transition hover:bg-brand-purple-light/45 xl:hidden"
+                  aria-label="Abrir ficha do contato"
+                  aria-haspopup="dialog"
+                >
+                  <User className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   onClick={handleQualifyConversation}
@@ -1294,7 +1338,7 @@ function InboxContent() {
             </div>
 
             {/* Message Composer (Fase 5.3) */}
-            <div className="border-t border-border-brand/40 p-4 bg-brand-purple-dark/30 flex-none">
+            <div className="border-t border-border-brand/40 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-brand-purple-dark/30 flex-none">
               <form onSubmit={(e) => void handleSendMessage(e)} className="space-y-2">
                 {sendingError && (
                   <div className="text-[11px] font-semibold text-red-400 flex items-center gap-1.5 px-1">
@@ -1326,10 +1370,8 @@ function InboxContent() {
                 {(activeWorkspace?.role === "ADMIN" || activeWorkspace?.role === "MANAGER") && (
                   <details className="text-xs text-brand-white-muted">
                     <summary className="cursor-pointer">Criar resposta rápida</summary>
-                    <form
-                      onSubmit={(event) => void createQuickReply(event)}
-                      className="mt-2 flex flex-wrap gap-2"
-                    >
+                    <fieldset className="mt-2 flex flex-wrap gap-2">
+                      <legend className="sr-only">Criar resposta rápida</legend>
                       <input
                         aria-label="Nome da resposta rápida"
                         value={newQuickReplyName}
@@ -1349,13 +1391,18 @@ function InboxContent() {
                         className="h-8 min-w-48 flex-1 rounded-lg border border-border-brand bg-brand-purple-dark px-2"
                       />
                       <button
-                        type="submit"
-                        disabled={isCreatingQuickReply}
+                        type="button"
+                        onClick={() => void createQuickReply()}
+                        disabled={
+                          isCreatingQuickReply ||
+                          !newQuickReplyName.trim() ||
+                          !newQuickReplyContent.trim()
+                        }
                         className="rounded-lg bg-brand-orange px-3 font-semibold text-white disabled:opacity-50"
                       >
                         Salvar
                       </button>
-                    </form>
+                    </fieldset>
                     {quickReplyError && (
                       <p role="alert" className="mt-1 text-red-400">
                         {quickReplyError}
@@ -1535,17 +1582,43 @@ function InboxContent() {
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       {/* COLUMN 3: CONTACT SUMMARY SIDEBAR */}
+      {isContactPanelOpen && (
+        <button
+          type="button"
+          aria-label="Fechar ficha do contato"
+          onClick={() => {
+            setIsContactPanelOpen(false);
+            contactPanelTriggerRef.current?.focus();
+          }}
+          className="absolute inset-0 z-40 bg-black/60 xl:hidden"
+        />
+      )}
       <section
-        aria-label="Ficha do contato"
-        className="hidden lg:flex w-80 border-l border-border-brand shrink-0 bg-brand-purple-dark/45 flex-col overflow-y-auto"
+        id="contact-details-panel"
+        role={isContactPanelOpen ? "dialog" : undefined}
+        aria-modal={isContactPanelOpen ? true : undefined}
+        aria-label={isContactPanelOpen ? "Ficha do contato" : undefined}
+        className={`${isContactPanelOpen ? "absolute inset-y-0 right-0 z-50 flex w-80 max-w-full shadow-2xl" : "hidden"} xl:static xl:z-auto xl:flex xl:w-72 xl:max-w-none xl:shrink-0 xl:border-l xl:border-border-brand flex-col overflow-y-auto bg-brand-purple-dark/95 xl:bg-brand-purple-dark/45`}
       >
-        <div className="border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/50">
+        <div className="flex items-center justify-between border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/50">
           <h2 className="text-xs font-bold tracking-wider uppercase text-brand-purple-muted font-heading">
             Ficha do Contato
           </h2>
+          <button
+            ref={contactPanelCloseRef}
+            type="button"
+            onClick={() => {
+              setIsContactPanelOpen(false);
+              contactPanelTriggerRef.current?.focus();
+            }}
+            aria-label="Fechar ficha do contato"
+            className="rounded-lg p-1.5 text-brand-white-muted hover:bg-brand-purple-light/45 xl:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         {activeConversation || startModeContact ? (

@@ -34,7 +34,6 @@ describe("spreadsheet import workspace constraints", () => {
       data: {
         workspaceId: first.id,
         uploadedByUserId: user.id,
-        fileKey: `workspaces/${first.id}/imports/${suffix}.csv`,
         fileName: "leads.csv",
         totalRows: 1,
         columnMapping: {},

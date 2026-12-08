@@ -18,7 +18,7 @@ Implementar a funcionalidade de importação de contatos e leads em massa por me
 Entra neste épico:
 
 - upload de arquivos de planilhas (CSV e Excel XLSX);
-- armazenamento temporário do arquivo no R2;
+- leitura do arquivo no upload, sem armazenar o original;
 - tela de mapeamento de colunas (associar colunas da planilha aos campos do contato/lead);
 - processamento assíncrono em segundo plano (background worker);
 - normalização e deduplicação de números de telefone durante a importação;
@@ -86,7 +86,6 @@ Depende de:
 
 - auth/workspaces;
 - contatos/deals;
-- Cloudflare R2 para uploads temporários;
 - Fila Redis/BullMQ para processamento em background.
 
 ---
@@ -105,7 +104,7 @@ Este épico estará concluído quando:
 
 ### Entrega
 
-- Upload limitado a 10 MiB, 50 mil linhas e 100 colunas; CSV e XLSX ficam temporariamente no R2.
+- Upload limitado a 10 MiB, 50 mil linhas e 100 colunas; o arquivo original não é armazenado.
 - A prévia apresenta o mapeamento, a deduplicação e a validação das linhas antes da confirmação.
 - O histórico atualiza o progresso por consulta periódica e permite baixar um CSV de erros com células neutralizadas contra fórmulas.
 - Isolamento por workspace coberto por testes unitários e por integração no banco.

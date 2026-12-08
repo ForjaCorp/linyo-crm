@@ -1027,7 +1027,7 @@ finish job
 notify frontend
 ```
 
-The API parses the upload for its preview and persists parsed rows before confirmation. Import workers receive both `import_job_id` and `workspace_id`; row and contact queries stay scoped to that workspace. Original CSV/XLSX files are stored temporarily in R2 and removed after processing, while parsed row data and outcomes remain in Postgres for progress and error reports.
+The API parses the upload for its preview and persists parsed rows before confirmation. Import workers receive both `import_job_id` and `workspace_id`; row and contact queries stay scoped to that workspace. Original CSV/XLSX files are not stored; parsed row data and outcomes remain in Postgres for progress and error reports.
 
 ---
 

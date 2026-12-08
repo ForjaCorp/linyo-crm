@@ -1142,7 +1142,7 @@ deleted_at
 
 - Arquivo binário não deve ser salvo no banco.
 - Banco salva metadata.
-- R2 salva arquivo.
+- API interpreta o arquivo e grava as linhas.
 - Preferir URLs assinadas em vez de URL pública permanente.
 - Mídias do WhatsApp devem apontar para `files`.
 
@@ -1834,7 +1834,7 @@ cancelled
 - Importação deve ser processada em background.
 - Deve haver prévia antes de confirmar.
 - Resultado deve mostrar sucesso, erro e duplicidade.
-- Arquivos CSV/XLSX têm limite de 10 MiB e 50 mil linhas e ficam temporariamente no R2.
+- Arquivos CSV/XLSX têm limite de 10 MiB e 50 mil linhas; o original não é armazenado.
 - O worker recebe `workspace_id` no job e restringe leituras e gravações ao workspace.
 
 ---

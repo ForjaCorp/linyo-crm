@@ -6,7 +6,6 @@ CREATE TABLE "import_jobs" (
     "id" UUID NOT NULL,
     "workspace_id" UUID NOT NULL,
     "uploaded_by_user_id" UUID NOT NULL,
-    "file_key" TEXT NOT NULL,
     "file_name" TEXT NOT NULL,
     "status" "ImportJobStatus" NOT NULL DEFAULT 'UPLOADED',
     "total_rows" INTEGER NOT NULL,

@@ -57,7 +57,7 @@ Have these ready before creating application resources:
    pointing to the VPS public IPv4 address. Allow inbound TCP `80` and `443` to
    the Coolify proxy; restrict SSH and the Coolify administration endpoint.
 3. A GitHub App source in Coolify installed for the `ForjaCorp` organization
-   with access to the private `linyo-crm` repository. In Coolify, open Sources,
+   with access to the `linyo-crm` repository. In Coolify, open Sources,
    add a GitHub App, complete the GitHub authorization/install flow for the
    organization, and grant repository access to `linyo-crm`. Use Coolify's
    automated GitHub App installation when available; it creates the provider

@@ -17,16 +17,9 @@ This skill owns frontend implementation and UX behavior. Product rules and end-t
 ## Frontend contract
 
 - Keep user-facing UI in PT-BR and code, APIs and event names in EN-US.
-- Use the existing design tokens and components before adding a new visual pattern.
 - Treat backend authorization and persisted state as authoritative. Frontend checks improve UX but do not grant access or prove that an action succeeded.
 - Show useful summaries to sellers; keep provider payloads, attribution IDs and internal identifiers in admin or diagnostic surfaces.
 - Show the selected workspace and make workspace-dependent actions unavailable until one is selected.
-
-## Interaction and states
-
-Use semantic controls with labels, keyboard operation and visible focus. Status and errors must not rely on color alone. Keep mobile and desktop layouts usable when content density or navigation changes.
-
-Core interactions should have clear loading, empty, error, unauthorized and success states. Show WhatsApp disconnection and message failure explicitly; never display success for a failed send.
 
 For feature-specific UX, follow the canonical flow rather than copying its business rules here:
 

@@ -1386,7 +1386,7 @@ Rules:
 Minimum rules:
 
 ```txt
-repo must stay private
+repository is public: commit nothing sensitive
 never commit secrets
 never expose production credentials to MCPs
 workspace isolation is mandatory

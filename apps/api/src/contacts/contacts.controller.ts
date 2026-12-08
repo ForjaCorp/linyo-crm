@@ -36,6 +36,15 @@ interface RequestWithMembership {
 export class ContactsController {
   constructor(private readonly contactsService: ContactsService) {}
 
+  @Post("tags")
+  @Roles(WorkspaceRole.ADMIN)
+  async createTag(@ActiveWorkspace() workspace: Workspace, @Body() body: { name?: unknown }) {
+    if (typeof body?.name !== "string" || !body.name.trim() || body.name.trim().length > 50) {
+      throw new BadRequestException("Informe um nome de tag de até 50 caracteres");
+    }
+    return this.contactsService.createTag(workspace.id, body.name);
+  }
+
   @Get(":id/tags")
   listContactTags(@Param("id") contactId: string, @ActiveWorkspace() workspace: Workspace) {
     return this.contactsService.listContactTags(workspace.id, contactId);

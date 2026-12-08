@@ -159,6 +159,7 @@ docs/engineering/04-agent-guidelines.md
 docs/engineering/05-versioning-and-releases.md
 docs/engineering/06-work-management.md
 docs/engineering/07-production-deployment-runbook.md
+docs/engineering/criteria-8-10.md
 ```
 
 ### 2.1 Architecture
@@ -314,6 +315,12 @@ Use this when validating:
 * service network boundaries;
 * JWT and CORS behavior;
 * deployment validation constraints.
+
+### 2.10 Issues 8–10 acceptance review
+
+[`docs/engineering/criteria-8-10.md`](engineering/criteria-8-10.md) records
+criterion-by-criterion evidence for GitHub issues #8, #9 and #10, including
+remaining owner validation.
 
 ---
 

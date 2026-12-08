@@ -117,6 +117,16 @@ export class ContactsService {
       );
   }
 
+  async createTag(workspaceId: string, name: string) {
+    const normalizedName = name.trim();
+    const existing = await prisma.tag.findFirst({
+      where: { workspaceId, name: normalizedName, deletedAt: null },
+      select: { id: true },
+    });
+    if (existing) throw new ConflictException("Já existe uma tag com esse nome");
+    return prisma.tag.create({ data: { workspaceId, name: normalizedName } });
+  }
+
   async setContactTags(workspaceId: string, contactId: string, tagIds: string[]) {
     const uniqueIds = [...new Set(tagIds)];
     return prisma.$transaction(async (tx) => {

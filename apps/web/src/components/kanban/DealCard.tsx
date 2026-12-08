@@ -1,5 +1,15 @@
 import { useAuth } from "@/context/auth-context";
-import { CircleDollarSign, Globe, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
+import { leadSourceLabels } from "@/lib/lead-source-labels";
+import { useDraggable } from "@dnd-kit/core";
+import {
+  CircleDollarSign,
+  Globe,
+  GripVertical,
+  Mail,
+  MessageSquare,
+  Phone,
+  Trash2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { DealWithContact } from "./KanbanBoard";
@@ -16,6 +26,8 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
   const router = useRouter();
   const [chatLoading, setChatLoading] = useState(false);
   const [chatFeedback, setChatFeedback] = useState<string | null>(null);
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
+    useDraggable({ id: deal.id });
 
   const handleStartChat = () => {
     const contactId = deal.contact.id;
@@ -68,11 +80,11 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
   const getStatusColor = (status: string) => {
     switch (status) {
       case "WON":
-        return "bg-emerald-950/45 text-emerald-400 border-emerald-500/25";
+        return "bg-success/10 text-success border-success/25";
       case "LOST":
-        return "bg-red-950/45 text-red-400 border-red-500/25";
+        return "bg-danger/10 text-danger border-danger/25";
       default:
-        return "bg-brand-purple-dark/65 text-brand-white-muted border-border-brand/40";
+        return "bg-surface/65 text-ink border-line/40";
     }
   };
 
@@ -91,44 +103,54 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
 
   const translateSource = (value: string | null | undefined, fallback: string) => {
     if (!value) return fallback;
-    const map: Record<string, string> = {
-      META_ADS: "Meta Ads",
-      GOOGLE_ADS: "Google Ads",
-      PAID_SOCIAL: "Social pago",
-      PAID_SEARCH: "Busca paga",
-      WHATSAPP: "WhatsApp",
-      UNKNOWN: "Não informado",
-      OTHER: "Outro",
-    };
-    return map[value] || value;
+    return leadSourceLabels[value] ?? value;
   };
 
   return (
-    <div className="flex flex-col gap-3.5 rounded-xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-4 shadow-md transition hover:border-brand-orange/45 hover:bg-brand-purple/35 font-sans relative overflow-hidden group">
+    <div
+      ref={setNodeRef}
+      style={
+        transform
+          ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 1 }
+          : undefined
+      }
+      className={`flex flex-col gap-3.5 bubble border border-line bg-surface/20  p-4  transition hover:border-action/45 hover:bg-surface/35 font-sans relative overflow-hidden group ${isDragging ? "opacity-40" : ""}`}
+    >
       {/* Glow on hover */}
-      <div className="absolute top-0 right-0 w-16 h-16 bg-brand-orange/5 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
 
       <div className="flex items-start justify-between gap-2">
-        <h4
-          className="font-heading font-bold text-brand-white text-sm truncate leading-tight"
-          title={displayName}
-        >
-          {displayName}
-        </h4>
+        <div className="flex min-w-0 items-center gap-1">
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            {...attributes}
+            {...listeners}
+            aria-label={`Arrastar oportunidade ${displayName}`}
+            className="shrink-0 cursor-grab touch-none rounded p-1 text-ink hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-action active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <h4
+            className="font-heading font-bold text-ink text-sm truncate leading-tight"
+            title={displayName}
+          >
+            {displayName}
+          </h4>
+        </div>
         <span
-          className={`px-2 py-0.5 rounded-lg text-[9px] font-bold tracking-wider uppercase border shrink-0 ${getStatusColor(deal.status)}`}
+          className={`px-2 py-0.5 bubble text-sm font-bold tracking-wider uppercase border shrink-0 ${getStatusColor(deal.status)}`}
         >
           {getStatusText(deal.status)}
         </span>
       </div>
 
-      <div className="text-xs text-brand-white-muted space-y-2">
+      <div className="text-sm text-ink space-y-2">
         <div className="flex items-center justify-between gap-2" title="Telefone">
           <div className="flex items-center gap-2">
-            <Phone className="h-3.5 w-3.5 text-brand-purple-muted" />
-            <span className="font-mono text-brand-white">
+            <Phone className="h-3.5 w-3.5 text-ink-soft" />
+            <span className="font-mono text-ink">
               {deal.contact.phoneE164 || (
-                <span className="text-brand-purple-muted italic">Sem telefone</span>
+                <span className="text-ink-soft italic">Número oculto</span>
               )}
             </span>
           </div>
@@ -136,10 +158,10 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
             type="button"
             onClick={handleStartChat}
             disabled={chatLoading}
-            className="text-emerald-400 hover:text-emerald-300 font-semibold transition flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0 text-[11px]"
+            className="text-success hover:text-success font-semibold transition flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0 text-sm"
           >
             {chatLoading ? (
-              <span className="h-3 w-3 animate-spin rounded-full border border-emerald-400 border-t-transparent" />
+              <span className="h-3 w-3 animate-spin rounded-full border border-success border-t-transparent" />
             ) : (
               <>
                 <MessageSquare className="h-3 w-3" />
@@ -149,33 +171,33 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
           </button>
         </div>
         {chatFeedback && (
-          <div className="text-[10px] text-brand-yellow font-medium bg-brand-purple-dark border border-border-brand/40 rounded-lg px-2.5 py-1.5 shadow-md">
+          <div className="text-sm text-ink font-medium bg-canvas border border-line/40 bubble px-2.5 py-1.5 ">
             {chatFeedback}
           </div>
         )}
         {deal.contact.email && (
           <div className="flex items-center gap-2 truncate" title="E-mail">
-            <Mail className="h-3.5 w-3.5 text-brand-purple-muted shrink-0" />
-            <span className="truncate text-brand-white">{deal.contact.email}</span>
+            <Mail className="h-3.5 w-3.5 text-ink-soft shrink-0" />
+            <span className="truncate text-ink">{deal.contact.email}</span>
           </div>
         )}
         <div className="flex items-center gap-2 truncate" title="Origem / Canal">
-          <Globe className="h-3.5 w-3.5 text-brand-purple-muted shrink-0" />
-          <span className="truncate text-brand-white">
+          <Globe className="h-3.5 w-3.5 text-ink-soft shrink-0" />
+          <span className="truncate text-ink">
             {translateSource(deal.sourcePlatform, "Desconhecida")} /{" "}
             {translateSource(deal.sourceChannel, "Desconhecido")}
           </span>
         </div>
         {deal.value != null && (
-          <div className="flex items-center gap-2 text-brand-yellow font-semibold mt-1">
-            <CircleDollarSign className="h-3.5 w-3.5 text-brand-yellow shrink-0" />
+          <div className="flex items-center gap-2 text-ink font-semibold mt-1">
+            <CircleDollarSign className="h-3.5 w-3.5 text-ink shrink-0" />
             <span>{formatCurrency(deal.value, deal.currency || "BRL")}</span>
           </div>
         )}
       </div>
 
-      <div className="mt-1 border-t border-border-brand/40 pt-3">
-        <label className="text-[10px] uppercase font-bold tracking-wider text-brand-purple-muted mb-1 block">
+      <div className="mt-1 border-t border-line/40 pt-3">
+        <label className="text-sm uppercase font-bold tracking-wider text-ink-soft mb-1 block">
           Mover para etapa:
           <select
             value={deal.pipelineStageId}
@@ -187,7 +209,7 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
                 onMoveStage(deal.id, newStageId, newStage.stageType);
               }
             }}
-            className="w-full mt-1.5 h-8 rounded-lg border border-border-brand bg-brand-purple-dark/80 px-2 text-xs text-brand-white outline-none focus:border-brand-orange transition-colors"
+            className="w-full mt-1.5 h-8 bubble border border-line bg-surface/80 px-2 text-sm text-ink outline-none focus:border-action transition-colors"
           >
             {stages.map((stage) => (
               <option key={stage.id} value={stage.id}>
@@ -200,7 +222,7 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
         <button
           type="button"
           onClick={() => onDiscard(deal.id)}
-          className="mt-2.5 w-full flex items-center justify-center gap-1.5 rounded-lg border border-brand-purple-muted/20 bg-brand-purple/20 px-3 py-1.5 text-[11px] font-semibold text-brand-white-muted transition hover:bg-brand-purple-light/35 hover:text-brand-white hover:border-brand-purple-muted/40 cursor-pointer group"
+          className="mt-2.5 w-full flex items-center justify-center gap-1.5 bubble border border-ink-soft/20 bg-surface/20 px-3 py-1.5 text-sm font-semibold text-ink transition hover:bg-line/35 hover:text-ink hover:border-ink-soft/40 cursor-pointer group"
           title="Descartar oportunidade (não conta como perdida)"
         >
           <Trash2 className="h-3.5 w-3.5 transition-transform group-hover:scale-105" />

@@ -360,6 +360,7 @@ workspace_id
 
 name
 phone_e164
+whatsapp_lid
 email
 avatar_url
 
@@ -387,6 +388,8 @@ deleted_at
 ### Regras
 
 - Telefone é o identificador principal do contato dentro de um workspace.
+- `phone_e164` pode ser nulo quando o WhatsApp fornece somente um LID; nesse caso, `whatsapp_lid` permite localizar o contato dentro do workspace e não é exibido como telefone.
+- Quando número e LID forem conhecidos juntos, associar ambos ao contato existente.
 - O mesmo telefone pode existir em workspaces diferentes.
 - O mesmo telefone não deve existir duas vezes no mesmo workspace.
 - Em inbound WhatsApp do Brasil, o sistema deve considerar variações com e sem o nono dígito antes de criar um novo contato.
@@ -1098,6 +1101,8 @@ failed
 - Mensagem enviada por usuário tem `sender_user_id`.
 - Mensagem recebida tem `sender_type = contact`.
 - Mensagem automática tem `sender_type = automation`.
+- `is_automated` identifica mensagens criadas por regras automáticas; apenas
+  mensagens com envio ainda não falho entram no limite de três em 24 horas.
 - `provider_message_id` guarda o ID da Evolution/provedor.
 - Falhas devem ser salvas, não apagadas.
 - Se WhatsApp estiver desconectado, registrar falha clara.
@@ -1262,6 +1267,13 @@ deleted_at
 - Nota pode estar ligada a contato, oportunidade ou conversa.
 - Nota deve gerar timeline.
 - Nota deve registrar autor.
+
+### `note_attachments`
+
+Armazena anexos pequenos vinculados a uma nota. Todo registro pertence ao
+workspace e tem nome de arquivo, MIME, tamanho e conteúdo binário. O MVP limita
+cada arquivo a 5 MB e aceita PDF, JPEG, PNG, WebP e texto simples. O conteúdo é
+apagado junto com a nota.
 
 ---
 
@@ -1563,6 +1575,7 @@ official_whatsapp_template
 - No MVP, são apenas respostas rápidas internas.
 - Não são templates oficiais da Meta.
 - Podem ter variáveis simples futuramente.
+- Respostas rápidas são isoladas por workspace e criadas por admin ou manager.
 
 ---
 
@@ -1694,10 +1707,11 @@ workspace_id
 
 name
 url
-secret
+signing_secret
 
 events
-is_active
+status
+created_by_id
 
 created_at
 updated_at
@@ -1721,9 +1735,10 @@ Exemplo:
 
 ### Regras
 
-- Admin cadastra URL.
+- Toda configuração pertence a um workspace.
+- O segredo de cada destino é exibido uma única vez e criptografado no banco com `WEBHOOK_SIGNING_SECRET`.
+- O worker valida HTTPS e bloqueia endereços privados/locais após resolver DNS.
 - Admin escolhe eventos.
-- `secret` pode ser usado para assinar payload.
 - Webhook de saída deve ser assíncrono.
 
 ---
@@ -1739,6 +1754,7 @@ id
 workspace_id
 
 outgoing_webhook_id
+source_event_id
 
 event_type
 api_version
@@ -1755,6 +1771,7 @@ next_retry_at
 response_status_code
 response_body
 error_message
+outgoing_webhook_attempts (attempt_number, attempted_at, response_status_code, response_body, error_message)
 
 created_at
 updated_at
@@ -1763,19 +1780,20 @@ updated_at
 ### `status`
 
 ```txt
-pending
-success
-failed
-retrying
-cancelled
+PENDING
+DELIVERED
+FAILED
+RETRYING
 ```
 
 ### Regras
 
 - Toda entrega deve ter log.
 - Falha de webhook não pode travar a ação principal.
-- Retry básico deve existir.
-- Reenvio manual pode ficar para evolução, mas modelo deve permitir.
+- Há até quatro tentativas automáticas, com backoff de 1, 5 e 30 minutos.
+- Cada tentativa é armazenada individualmente em `outgoing_webhook_attempts`.
+- `source_event_id` impede duplicação ao recuperar eventos persistidos.
+- A leitura de entregas sempre usa `workspace_id`.
 
 ### Índices recomendados
 
@@ -2097,3 +2115,22 @@ isolamento do WhatsAppProvider
 ```
 
 Esses pontos são estruturais.
+
+---
+
+## 18. Automações
+
+### `automations`
+
+Cada regra pertence a um workspace e guarda gatilho, configuração do gatilho,
+condição opcional, ações ordenadas, estado ligado/desligado e exclusão lógica.
+A condição pode ser um objeto legado ou uma lista de condições AND; configuração
+e ações são JSON validados pela API.
+
+### `automation_executions`
+
+Cada execução pertence ao workspace e à regra, registra o identificador do
+evento que a iniciou, contato/oportunidade relacionados, status, erro legível,
+cursor da próxima ação e horários. A unicidade `(automation_id, event_id)` torna
+a execução idempotente; o cursor e os jobs atrasados permitem retomar após
+reinício. Consultas sempre filtram por workspace.

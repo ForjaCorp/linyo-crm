@@ -1,5 +1,6 @@
 import { Prisma, type WhatsAppAccount, prisma } from "@linyo/database";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
+import { AutomationsService } from "../automations/automations.service";
 import { ContactsService } from "../contacts/contacts.service";
 import { ConversationsService } from "../conversations/conversations.service";
 import { MessagesService } from "../messages/messages.service";
@@ -13,14 +14,15 @@ export class WebhooksService {
     private readonly contactsService: ContactsService,
     private readonly conversationsService: ConversationsService,
     private readonly messagesService: MessagesService,
+    @Optional() private readonly automations?: AutomationsService,
   ) {}
 
   private resolveContactName(parsed: ParsedInboundMessage): string {
     if (parsed.fromMe) {
-      return parsed.phone;
+      return parsed.phone || "Número oculto";
     }
 
-    return parsed.pushName || parsed.phone;
+    return parsed.pushName || parsed.phone || "Número oculto";
   }
 
   private mapConnectionStatus(state: string, statusReason?: number): WhatsAppAccount["status"] {
@@ -111,14 +113,25 @@ export class WebhooksService {
 
       // 2. Criar/buscar contato fora da transaction para permitir que a conversa
       // seja recuperada mesmo quando houver race de conversation.create.
-      const contact = await this.contactsService.createOrUpdateContact({
-        workspaceId,
-        name: this.resolveContactName(parsed),
-        phone: parsed.phone,
-        lastInteractionChannel: "WHATSAPP",
-        lastInteractionAt: parsed.occurredAt,
-        originalSource: "WHATSAPP",
-      });
+      let contactCreated = false;
+      const contact = await this.contactsService.createOrUpdateContact(
+        {
+          workspaceId,
+          name: this.resolveContactName(parsed),
+          phone: parsed.phone,
+          whatsappLid: parsed.whatsappLid,
+          lastInteractionChannel: "WHATSAPP",
+          lastInteractionAt: parsed.occurredAt,
+          originalSource: "WHATSAPP",
+        },
+        undefined,
+        {
+          emitAutomation: false,
+          onCreated: () => {
+            contactCreated = true;
+          },
+        },
+      );
 
       // 3. Find-or-create Conversation fora da transaction.
       // `created: true` só ocorre quando o create() realmente persistiu.
@@ -131,7 +144,7 @@ export class WebhooksService {
         providerChatId: parsed.remoteJid,
       });
 
-      await prisma.$transaction(async (tx) => {
+      const receivedMessage = await prisma.$transaction(async (tx) => {
         // 4. Criar Message.
         // Em race condition (P2002 em message), a exceção propaga para o catch externo.
         // Não fazemos query dentro da transaction após P2002 para evitar estado abortado no PG.
@@ -158,7 +171,7 @@ export class WebhooksService {
           this.logger.log(
             `Message ${parsed.providerMessageId} was duplicate — skipping CRM effects and unreadCount`,
           );
-          return;
+          return null;
         }
 
         if (parsed.fromMe) {
@@ -167,7 +180,7 @@ export class WebhooksService {
             parsed.occurredAt,
             tx,
           );
-          return;
+          return null;
         }
 
         // 6. Efeitos Comerciais:
@@ -182,7 +195,27 @@ export class WebhooksService {
           parsed.occurredAt,
           tx,
         );
+        return messageResult.message;
       });
+      if (receivedMessage && this.automations) {
+        await this.automations.emit({
+          workspaceId,
+          eventId: receivedMessage.id,
+          eventType: "MESSAGE_RECEIVED",
+          contactId: contact.id,
+          conversationId: conversationResult.conversation.id,
+          text: parsed.content,
+        });
+      }
+      if (contactCreated && !parsed.fromMe && this.automations) {
+        await this.automations.emit({
+          workspaceId,
+          eventId: `contact-${contact.id}`,
+          eventType: "CONTACT_CREATED",
+          contactId: contact.id,
+          conversationId: conversationResult.conversation.id,
+        });
+      }
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const target = JSON.stringify(error.meta?.target || "");

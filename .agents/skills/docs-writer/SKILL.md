@@ -9,7 +9,7 @@ Use this skill to make the smallest clear documentation change while keeping one
 
 ## Read and route
 
-Before writing, read AGENTS.md, docs/INDEX.md, docs/engineering/04-agent-guidelines.md and .agents/rules/04-documentation.md.
+Language and update rules live in .agents/rules/04-documentation.md.
 
 Use docs/INDEX.md to locate the current canonical document. Common routes:
 

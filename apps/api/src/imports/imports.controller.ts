@@ -66,14 +66,22 @@ export class ImportsController {
   @Patch(":id/mapping")
   map(
     @Param("id") id: string,
-    @Body() body: { mapping: ImportMapping; createDeals?: boolean },
+    @Body() body: { mapping: ImportMapping; createDeals?: boolean; bulkTagIds?: unknown },
     @ActiveWorkspace() workspace: { id: string },
   ) {
+    if (
+      body?.bulkTagIds !== undefined &&
+      (!Array.isArray(body.bulkTagIds) ||
+        body.bulkTagIds.some((tagId) => typeof tagId !== "string"))
+    ) {
+      throw new BadRequestException("bulkTagIds deve ser uma lista de identificadores.");
+    }
     return this.importsService.mapColumns(
       workspace.id,
       id,
       body?.mapping,
       body?.createDeals === true,
+      (body?.bulkTagIds as string[] | undefined) ?? [],
     );
   }
 

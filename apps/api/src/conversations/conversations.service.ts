@@ -63,6 +63,37 @@ export class ConversationsService {
     @Inject(forwardRef(() => WhatsappOutboundQueueService))
     private readonly whatsappOutboundQueueService: WhatsappOutboundQueueService,
   ) {}
+
+  async listQuickReplies(workspaceId: string) {
+    return prisma.messageTemplate.findMany({
+      where: { workspaceId, isActive: true, deletedAt: null },
+      orderBy: { name: "asc" },
+    });
+  }
+
+  async createQuickReply(input: {
+    workspaceId: string;
+    userId: string;
+    name: string;
+    content: string;
+  }) {
+    return prisma.messageTemplate.create({
+      data: {
+        workspaceId: input.workspaceId,
+        createdByUserId: input.userId,
+        name: input.name.trim(),
+        content: input.content.trim(),
+      },
+    });
+  }
+
+  async deleteQuickReply(id: string, workspaceId: string) {
+    const result = await prisma.messageTemplate.updateMany({
+      where: { id, workspaceId, deletedAt: null },
+      data: { isActive: false, deletedAt: new Date() },
+    });
+    if (result.count === 0) throw new NotFoundException("Resposta rápida não encontrada");
+  }
   /**
    * Upserts a Conversation by (whatsappAccountId, contactId) using a safe find-or-create pattern.
    *
@@ -124,6 +155,17 @@ export class ConversationsService {
           providerChatId: data.providerChatId,
           status: "OPEN",
           unreadCount: 0,
+        },
+      });
+
+      await prisma.timelineEvent.create({
+        data: {
+          workspaceId: data.workspaceId,
+          contactId: data.contactId,
+          conversationId: conversation.id,
+          actorType: "system",
+          eventType: "conversation.created",
+          title: "Conversa criada",
         },
       });
 
@@ -501,6 +543,7 @@ export class ConversationsService {
   async startConversation(params: {
     workspaceId: string;
     userId: string;
+    role: WorkspaceRole;
     contactId: string;
     whatsappAccountId: string;
     content: string;
@@ -521,6 +564,7 @@ export class ConversationsService {
         id: params.contactId,
         workspaceId: params.workspaceId,
         deletedAt: null,
+        ...(params.role === WorkspaceRole.SELLER ? { ownerId: params.userId } : {}),
       },
     });
 

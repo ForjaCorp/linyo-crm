@@ -278,6 +278,8 @@ Important:
 ```txt
 SUPABASE_SERVICE_ROLE_KEY must never be exposed to frontend.
 R2_SECRET_ACCESS_KEY must never be exposed to frontend.
+WEBHOOK_SIGNING_SECRET is shared only by API and Worker, must be at least 32 bytes,
+and must remain stable while encrypted outgoing webhook secrets are stored.
 EVOLUTION_API_KEY must never be exposed to frontend.
 EVOLUTION_WEBHOOK_URL must point to a server-reachable `/v1/webhooks/evolution` endpoint.
 ```

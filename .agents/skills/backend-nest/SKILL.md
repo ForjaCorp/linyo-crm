@@ -9,7 +9,7 @@ Use this skill for backend implementation decisions. Product rules, data-model d
 
 ## Route to the relevant source
 
-Read AGENTS.md and docs/engineering/01-architecture.md before changing backend structure. Read docs/engineering/04-agent-guidelines.md when the agent workflow is relevant.
+Read docs/engineering/01-architecture.md before changing backend structure.
 
 - Product behavior or MVP scope: load .agents/skills/crm-business-rules/SKILL.md and the matching product document.
 - Persistence or migrations: load .agents/skills/database-prisma/SKILL.md.

@@ -56,6 +56,7 @@ vi.mock("@linyo/database", async (importOriginal) => {
       pipelineStage: {
         findFirst: vi.fn(),
       },
+      messageTemplate: { findMany: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
       $transaction: vi.fn(async (cb) => cb(prisma)),
     },
   };
@@ -100,6 +101,26 @@ describe("ConversationsService", () => {
     vi.resetAllMocks();
     // biome-ignore lint/suspicious/noExplicitAny: required for mock injection
     vi.mocked(prisma.$transaction).mockImplementation(async (cb: any) => cb(prisma));
+  });
+
+  it("lists only active quick replies from the current workspace", async () => {
+    vi.mocked(prisma.messageTemplate.findMany).mockResolvedValueOnce([]);
+    await service.listQuickReplies("workspace-a");
+    expect(prisma.messageTemplate.findMany).toHaveBeenCalledWith({
+      where: { workspaceId: "workspace-a", isActive: true, deletedAt: null },
+      orderBy: { name: "asc" },
+    });
+  });
+
+  it("does not delete a quick reply outside the current workspace", async () => {
+    vi.mocked(prisma.messageTemplate.updateMany).mockResolvedValueOnce({ count: 0 } as never);
+    await expect(service.deleteQuickReply("reply-from-b", "workspace-a")).rejects.toThrow(
+      "Resposta rápida não encontrada",
+    );
+    expect(prisma.messageTemplate.updateMany).toHaveBeenCalledWith({
+      where: { id: "reply-from-b", workspaceId: "workspace-a", deletedAt: null },
+      data: { isActive: false, deletedAt: expect.any(Date) },
+    });
   });
 
   // ---- upsertConversation ----
@@ -741,6 +762,7 @@ describe("ConversationsService", () => {
     const startParams = {
       workspaceId: "ws-1",
       userId: "user-1",
+      role: WorkspaceRole.ADMIN,
       contactId: "cont-1",
       whatsappAccountId: "acc-1",
       content: "Hello",
@@ -811,6 +833,24 @@ describe("ConversationsService", () => {
       vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce(null);
 
       await expect(service.startConversation(startParams)).rejects.toThrow(NotFoundException);
+    });
+
+    it("prevents a seller from starting a conversation with another seller's contact", async () => {
+      vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce(null);
+
+      await expect(
+        service.startConversation({ ...startParams, role: WorkspaceRole.SELLER }),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.contact.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: "cont-1",
+          workspaceId: "ws-1",
+          deletedAt: null,
+          ownerId: "user-1",
+        },
+      });
+      expect(messagesServiceMock.createOutboundTextMessage).not.toHaveBeenCalled();
+      expect(queueMock.enqueueMessage).not.toHaveBeenCalled();
     });
 
     it("should throw BadRequestException if contact has no phone", async () => {

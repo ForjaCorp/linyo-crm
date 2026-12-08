@@ -11,7 +11,8 @@ export interface ParsedInboundMessage {
   event: "messages.upsert";
   instance: string;
   providerMessageId: string;
-  phone: string;
+  phone: string | null;
+  whatsappLid: string | null;
   remoteJid: string;
   fromMe: boolean;
   content: string;
@@ -74,6 +75,7 @@ function parseMessagesUpsertPayload(
   }
 
   const remoteJid = key.remoteJid as string | undefined;
+  const remoteJidAlt = key.remoteJidAlt as string | undefined;
   const providerMessageId = key.id as string | undefined;
   const fromMe = key.fromMe === true;
 
@@ -81,11 +83,14 @@ function parseMessagesUpsertPayload(
     throw new BadRequestException("Missing required message fields (remoteJid or id)");
   }
 
+  const directJids = [remoteJid, remoteJidAlt].filter(
+    (jid): jid is string => typeof jid === "string",
+  );
+
   // Ignore groups, broadcasts, or anything that isn't a direct chat
   if (
-    remoteJid.includes("@g.us") ||
-    remoteJid.includes("status@broadcast") ||
-    !remoteJid.includes("@s.whatsapp.net")
+    directJids.some((jid) => jid.includes("@g.us") || jid.includes("status@broadcast")) ||
+    !directJids.some((jid) => jid.endsWith("@s.whatsapp.net") || jid.endsWith("@lid"))
   ) {
     return null;
   }
@@ -112,13 +117,16 @@ function parseMessagesUpsertPayload(
   const ts = ts1 || ts2;
   const occurredAt = ts ? new Date(ts > 1e11 ? ts : ts * 1000) : new Date();
 
-  const phone = remoteJid.split("@")[0];
+  const phoneJid = directJids.find((jid) => jid.endsWith("@s.whatsapp.net"));
+  const lidJid = directJids.find((jid) => jid.endsWith("@lid"));
+  const phone = phoneJid?.split("@")[0] ?? null;
 
   return {
     event: "messages.upsert",
     instance,
     providerMessageId,
     phone,
+    whatsappLid: lidJid?.split("@")[0] ?? null,
     remoteJid,
     fromMe,
     content,

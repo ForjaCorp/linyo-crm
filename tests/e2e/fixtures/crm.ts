@@ -54,8 +54,27 @@ const defaultApiHandler: ApiHandler = async (route) => {
     return json(route, { items: [] });
   }
 
+  if (url.pathname === "/v1/contacts") {
+    return json(route, { items: [], total: 1 });
+  }
+
+  if (url.pathname === "/v1/pipelines/default/board") {
+    return json(route, { pipeline: { id: "pipeline-e2e", name: "Comercial" }, stages: [] });
+  }
+
   if (url.pathname === "/v1/conversations") {
     return json(route, { items: [] });
+  }
+
+  if (url.pathname === "/v1/search") {
+    return json(route, { contacts: [], deals: [], conversations: [] });
+  }
+
+  if (
+    url.pathname.startsWith("/v1/conversations/quick-replies") ||
+    /\/v1\/contacts\/[^/]+\/tags$/.test(url.pathname)
+  ) {
+    return json(route, []);
   }
 
   if (url.pathname === "/workspaces/members") {
@@ -65,6 +84,9 @@ const defaultApiHandler: ApiHandler = async (route) => {
   if (url.pathname === "/v1/dashboard/reports") {
     return json(route, {
       leads: 0,
+      leadTrendGranularity: "day",
+      leadTrend: [],
+      whatsapp: { received: 0, sent: 0, averageFirstResponseMinutes: null },
       openDeals: 0,
       wonCount: 0,
       lostCount: 0,
@@ -75,6 +97,19 @@ const defaultApiHandler: ApiHandler = async (route) => {
       lossReasons: [],
       sources: [],
     });
+  }
+
+  if (url.pathname === "/v1/automations") return json(route, []);
+  if (/^\/v1\/automations\/[^/]+\/executions$/.test(url.pathname)) return json(route, []);
+  if (/^\/v1\/automations\/[^/]+$/.test(url.pathname)) return json(route, {});
+  if (url.pathname === "/v1/automations/options")
+    return json(route, { tags: [], members: [], stages: [] });
+
+  if (
+    url.pathname === "/v1/integrations/outgoing-webhooks" ||
+    url.pathname === "/v1/integrations/outgoing-webhooks/deliveries"
+  ) {
+    return json(route, []);
   }
 
   return json(route, {});

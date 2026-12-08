@@ -9,12 +9,17 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { CreateWhatsAppAccountDto } from "./dto/create-whatsapp-account.dto";
+import { parseEvolutionPayload } from "./dto/evolution-webhook.dto";
+import { WebhooksService } from "./webhooks.service";
 
 @Injectable()
 export class WhatsappAccountsService {
   private readonly logger = new Logger(WhatsappAccountsService.name);
 
-  constructor(@Inject(WHATSAPP_PROVIDER) private readonly whatsappProvider: WhatsAppProvider) {}
+  constructor(
+    @Inject(WHATSAPP_PROVIDER) private readonly whatsappProvider: WhatsAppProvider,
+    private readonly webhooksService: WebhooksService,
+  ) {}
 
   private isIdempotentDisconnectError(error: unknown): boolean {
     const message = error instanceof Error ? error.message : String(error);
@@ -154,5 +159,50 @@ export class WhatsappAccountsService {
       where: { id: account.id },
       data: { status: "DISCONNECTED" },
     });
+  }
+
+  async resetAccount(workspaceId: string, accountId: string) {
+    const account = await prisma.whatsAppAccount.findFirst({
+      where: { id: accountId, workspaceId },
+    });
+    if (!account) throw new NotFoundException("WhatsApp account not found in this workspace");
+
+    try {
+      const result = await this.whatsappProvider.resetInstance(account.evolutionInstanceId);
+      return prisma.whatsAppAccount.update({
+        where: { id: account.id, workspaceId },
+        data: { status: result.status },
+      });
+    } catch {
+      throw new ServiceUnavailableException(
+        "Não foi possível recriar a conexão do WhatsApp. Tente novamente em alguns instantes.",
+      );
+    }
+  }
+
+  async backfillRecentMessages(workspaceId: string, accountId: string) {
+    const account = await prisma.whatsAppAccount.findFirst({
+      where: { id: accountId, workspaceId },
+    });
+    if (!account) throw new NotFoundException("WhatsApp account not found in this workspace");
+
+    const records = await this.whatsappProvider.getRecentMessages(account.evolutionInstanceId, 100);
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    let processed = 0;
+    for (const data of records) {
+      const parsed = parseEvolutionPayload({
+        event: "messages.upsert",
+        instance: account.evolutionInstanceId,
+        data,
+      });
+      if (!parsed || parsed.event !== "messages.upsert" || parsed.occurredAt.getTime() < cutoff)
+        continue;
+      await this.webhooksService.handleInboundMessage(parsed);
+      processed += 1;
+    }
+    this.logger.log(
+      `WhatsApp backfill account=${account.id} fetched=${records.length} processed=${processed}`,
+    );
+    return { fetched: records.length, processed, windowHours: 24 };
   }
 }

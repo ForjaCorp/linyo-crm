@@ -2,5 +2,8 @@
   "index": "Introdução",
   "dashboard": "Dashboard e relatórios",
   "tarefas": "Tarefas, notas e histórico",
-  "importar-planilhas": "Importar planilhas"
+  "automacoes": "Automações",
+  "importar-planilhas": "Importar planilhas",
+  "whatsapp": "Conexão do WhatsApp",
+  "inbox": "Inbox: respostas, tags e responsáveis"
 }

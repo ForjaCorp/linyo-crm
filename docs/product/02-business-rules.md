@@ -74,9 +74,10 @@ Disparo por tag
 Ferramentas para burlar bloqueios do WhatsApp
 ```
 
-### 2.4 Webhooks como primeira automação
+### 2.4 Automações simples no CRM
 
-No MVP, webhooks serão o principal mecanismo de automação.
+O MVP inclui regras simples montadas por listas e formulários, além dos webhooks.
+Automações são executadas em segundo plano e não encadeiam outras automações.
 
 O produto deve permitir:
 
@@ -86,7 +87,20 @@ Enviar eventos para ferramentas externas
 Integrar com Make, n8n, landing pages, checkouts e sistemas próprios
 ```
 
-Construtor visual de automação fica para pós-MVP.
+O construtor oferece os gatilhos de mensagem recebida, novo contato, mudança de
+etapa e oportunidade aberta sem atividade por um prazo configurado pelo admin.
+Atividade considera atualização da oportunidade e mensagens recentes da
+conversa. Uma mesma oportunidade só dispara uma vez enquanto permanecer no
+mesmo período de inatividade. Regras aceitam várias condições, todas obrigatórias.
+As ações são enviar mensagem, criar tarefa, adicionar etiqueta, mover etapa,
+atribuir responsável e chamar webhooks inscritos; uma espera pode ser definida
+entre ações. Uma resposta do cliente cancela as continuações pendentes daquela
+pessoa no workspace. Só administradores editam regras. Mensagens recebidas
+`fromMe` não acionam automações e cada contato pode receber no máximo três
+mensagens automáticas em 24 horas.
+
+Webhooks continuam sendo o caminho para integrações externas. Canvas, código,
+chatbot e automações avançadas ficam fora do MVP.
 
 ### 2.5 Dados técnicos devem virar views úteis
 
@@ -112,9 +126,8 @@ E não uma ficha cheia de campos técnicos.
 Este documento descreve o comportamento alvo do MVP. A disponibilidade de cada
 fatia no repositório é definida pelo status do épico correspondente em
 `docs/backlog/`. Hoje, auth/workspaces, contatos/deals/funil, WhatsApp/inbox e
-webhooks de entrada estão implementados. Importações, tarefas/notas/tags,
-dashboard, webhooks de saída e WebSocket continuam planejados para ciclos
-posteriores do MVP.
+webhooks de entrada e saída estão implementados. Importações, tarefas/notas/tags,
+dashboard e WebSocket continuam planejados para ciclos posteriores do MVP.
 
 ### 3.1 Entra no MVP
 
@@ -128,6 +141,7 @@ Criação manual de leads
 Importação de leads por planilha
 Entrada de leads via webhook
 Webhooks de saída
+Automações simples por formulário
 Responsáveis por lead/conversa/oportunidade
 Tags
 Notas
@@ -147,7 +161,7 @@ WhatsApp API oficial
 Omnichannel
 Campanhas em massa
 Chatbot avançado
-Construtor visual de automações
+Canvas e automações avançadas
 Marketplace de integrações
 App mobile nativo
 Permissões enterprise granulares
@@ -165,7 +179,7 @@ WhatsApp API oficial
 Meta Conversions API for Business Messaging
 Omnichannel
 Campanhas com opt-in
-Automações visuais
+Automações avançadas e chatbot
 Múltiplos provedores de WhatsApp
 Múltiplos funis avançados
 Permissões avançadas
@@ -235,7 +249,19 @@ pessoa entre com o e-mail convidado. O token é de uso único. Um workspace deve
 manter ao menos um administrador ativo; o último administrador não pode ser
 removido nem rebaixado.
 
-### 5.3 Admin
+### 5.3 Busca global
+
+A busca global encontra contatos por nome, telefone ou e-mail, oportunidades
+por título e conversas pelo nome ou telefone do contato associado. Cada
+categoria retorna no máximo cinco resultados e não pesquisa o conteúdo das
+mensagens.
+
+Os resultados respeitam as mesmas permissões das telas correspondentes:
+administradores e gerentes veem os registros do workspace; vendedores veem
+seus contatos e oportunidades atribuídos e conversas atribuídas a si ou sem
+responsável. Toda categoria é filtrada pelo workspace ativo.
+
+### 5.4 Admin
 
 Pode:
 
@@ -253,7 +279,7 @@ Gerenciar campos personalizados
 Importar planilhas
 ```
 
-### 5.4 Manager
+### 5.5 Manager
 
 Pode:
 
@@ -268,7 +294,7 @@ Atender conversas
 Criar tarefas e notas
 ```
 
-### 5.5 Seller
+### 5.6 Seller
 
 Pode:
 
@@ -284,9 +310,20 @@ Criar notas
 Aplicar tags, se permitido
 ```
 
-### 5.6 Permissões customizadas
+### 5.7 Permissões customizadas
 
 Permissões granulares ficam fora do MVP.
+
+### 5.8 Configuração inicial do workspace
+
+O assistente de configuração inicial é oferecido a administradores quando o
+workspace ainda não tem contatos, oportunidades, conversas ou WhatsApp conectado.
+Ele apresenta o WhatsApp e os convites como etapas opcionais, e usa o funil
+padrão já criado para o workspace. Nenhuma etapa bloqueia o uso do CRM.
+
+Somente administradores acessam o assistente. Workspaces com operação existente
+não são redirecionados para ele. A configuração pode ser reaberta pelo menu; o
+progresso exibido vem das contas WhatsApp, do funil e dos membros atuais.
 
 O MVP usa papéis fixos.
 
@@ -298,7 +335,10 @@ Contato representa a pessoa ou empresa atendida.
 
 ### 6.1 Identificador principal
 
-No MVP, o telefone é o identificador principal do contato.
+No MVP, o telefone é o identificador principal do contato quando conhecido.
+Mensagens recebidas com LID sem número criam contato sem telefone; o LID fica
+em campo técnico próprio e nunca é exibido como telefone. Quando a Evolution
+informar o número junto ao LID, o contato existente é atualizado.
 
 Regra:
 
@@ -1185,6 +1225,7 @@ Regras:
 * respostas rápidas pertencem ao workspace;
 * podem ser criadas por admin ou manager;
 * vendedores podem usar respostas rápidas;
+* somente admin e manager podem criar ou remover respostas rápidas;
 * podem conter variáveis simples futuramente.
 
 Exemplo:
@@ -1421,11 +1462,11 @@ campaign_name = Curso X - Maio
 
 ---
 
-## 22. Webhook de saída — planejado
+## 22. Webhook de saída
 
 Webhook de saída permite que o Linyo avise sistemas externos quando algo acontece.
-Ele ainda não está disponível no MVP funcional atual; esta seção define o
-contrato para os próximos ciclos do EPIC-06.
+Eventos registrados na timeline podem ser enviados aos destinos HTTPS ativos
+configurados no workspace.
 
 ### 22.1 Eventos MVP
 
@@ -1446,13 +1487,14 @@ task.completed
 
 ### 22.2 Regras
 
-* admin cadastra URL;
+* admin cadastra URL HTTPS pública na porta padrão, sem credenciais embutidas;
 * admin escolhe eventos;
 * entregas são assíncronas;
 * falha de webhook não pode travar a ação principal;
-* cada tentativa deve ser logada;
-* deve haver retry básico;
-* secret pode ser usado para assinatura.
+* cada entrega registra tentativas, status e resposta;
+* são feitas até quatro tentativas, com espera de 1, 5 e 30 minutos;
+* o payload é assinado com HMAC-SHA256 no header `X-Linyo-Signature`;
+* endereços privados/locais são bloqueados após resolução DNS e em cada redirect.
 
 ### 22.3 Versionamento
 
@@ -1775,3 +1817,11 @@ WhatsApp desconectado deve ser visível.
 Mensagem falha deve ser registrada.
 Complexidade técnica não deve aparecer para vendedor comum.
 ```
+
+## Confiabilidade da conexão WhatsApp
+
+- A recuperação manual consulta no máximo 100 mensagens, limitadas às últimas 24 horas.
+- Mensagens repetidas são ignoradas pelo identificador do provedor.
+- Mensagens `fromMe` recuperadas entram no histórico como enviadas e não aumentam `unread_count` nem acionam efeitos comerciais.
+- O reset remove a sessão do provedor e recria a instância mantendo a conta e o workspace no Linyo; desconectar continua sendo apenas logout.
+- A reconciliação preserva `CONNECTED` diante de relatos transitórios `CONNECTING` ou `DISCONNECTED`, e não promove `DISCONNECTED` apenas por uma resposta `CONNECTED` isolada.

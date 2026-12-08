@@ -18,6 +18,7 @@ import {
 } from "@linyo/shared";
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { type Job, Worker } from "bullmq";
+import { enqueueAutomationEvent } from "./automation-event-queue";
 
 const redisUrl = () => {
   if (!process.env.REDIS_URL) throw new Error("REDIS_URL não configurada.");
@@ -76,7 +77,13 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
     const importJob = await prisma.importJob.findFirst({ where: { id: importJobId, workspaceId } });
     if (!importJob || importJob.status === ImportJobStatus.COMPLETED) return;
     if (importJob.status !== ImportJobStatus.PROCESSING) return;
-    const mapping = importJob.columnMapping as Record<string, string>;
+    const storedMapping = importJob.columnMapping as Record<string, unknown>;
+    const bulkTagIds = Array.isArray(storedMapping.__bulkTagIds)
+      ? storedMapping.__bulkTagIds.filter((id): id is string => typeof id === "string")
+      : [];
+    const mapping = Object.fromEntries(
+      Object.entries(storedMapping).filter(([field]) => field !== "__bulkTagIds"),
+    ) as Record<string, string>;
     const rows = await prisma.importJobRow.findMany({
       where: { workspaceId, importJobId },
       orderBy: { rowNumber: "asc" },
@@ -121,6 +128,7 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
         row.rowNumber,
         phone,
         mapped,
+        bulkTagIds,
         importJob.createDeals,
         importJob.uploadedByUserId,
       );
@@ -138,6 +146,7 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
     rowNumber: number,
     phone: string,
     mapped: Record<string, string>,
+    bulkTagIds: string[],
     createDeals: boolean,
     userId: string,
   ): Promise<void> {
@@ -157,6 +166,7 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
         });
         const contact =
           candidates.find((candidate) => candidate.phoneE164 === phone) ?? candidates[0];
+        const contactCreated = !contact;
         const name = mapped.name || mapped.email?.split("@")[0] || "Lead importado";
         if (mapped.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mapped.email))
           throw new Error("E-mail inválido.");
@@ -219,6 +229,18 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
             skipDuplicates: true,
           });
         }
+        if (bulkTagIds.length) {
+          const tags = await tx.tag.findMany({
+            where: { workspaceId, id: { in: bulkTagIds }, deletedAt: null },
+            select: { id: true },
+          });
+          if (tags.length !== bulkTagIds.length)
+            throw new Error("Uma tag selecionada não está mais disponível neste workspace.");
+          await tx.contactTag.createMany({
+            data: tags.map(({ id }) => ({ workspaceId, contactId: finalContact.id, tagId: id })),
+            skipDuplicates: true,
+          });
+        }
         if (mapped.notes?.trim()) {
           if (mapped.notes.length > 5000)
             throw new Error("A observação deve ter até 5 mil caracteres.");
@@ -259,9 +281,18 @@ export class ImportsProcessor implements OnModuleInit, OnModuleDestroy {
           where: { workspaceId_id: { workspaceId, id: importJobId } },
           data: { processedRows: { increment: 1 }, successCount: { increment: 1 } },
         });
-        return { contactId: finalContact.id, leadEventId: leadEvent.id };
+        return { contactId: finalContact.id, leadEventId: leadEvent.id, contactCreated };
       });
-      if (result) this.logger.debug(`Imported row ${rowNumber} for workspace ${workspaceId}`);
+      if (result) {
+        if (result.contactCreated)
+          await enqueueAutomationEvent({
+            workspaceId,
+            eventId: `contact-${result.contactId}`,
+            eventType: "CONTACT_CREATED",
+            contactId: result.contactId,
+          });
+        this.logger.debug(`Imported row ${rowNumber} for workspace ${workspaceId}`);
+      }
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError ||

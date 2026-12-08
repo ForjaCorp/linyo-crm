@@ -773,6 +773,10 @@ generate signed URLs
 associate files with messages/imports
 ```
 
+Note attachments currently keep files of up to 5 MB in Postgres because no
+object storage service is configured. This is a temporary shortcut; migrate
+those bytes to R2 when storage is available. Other binary files follow R2.
+
 ---
 
 ## 8.15 `RealtimeModule`
@@ -786,6 +790,15 @@ conversation rooms
 user rooms
 emit domain event updates
 ```
+
+---
+
+## 8.16 `SearchModule`
+
+The API performs bounded Prisma queries for contacts, deals and conversations.
+It receives the active workspace, user and role from the existing auth and
+workspace guards and applies the same seller ownership and conversation
+assignment rules as the corresponding list endpoints.
 
 ---
 
@@ -816,7 +829,8 @@ Rules:
 - Use migrations for every schema change.
 - Prefer relational structure for core CRM data.
 - JSONB can be used for flexible fields and raw payloads.
-- Do not store binary files in Postgres.
+- Keep binary files in R2, except note attachments up to 5 MB while object
+  storage is not configured; migrate those bytes to R2 when it is available.
 
 ---
 
@@ -1155,16 +1169,13 @@ Rules:
 
 ---
 
-## 15.2 Outgoing webhooks — planned
+## 15.2 Outgoing webhooks
 
 Purpose:
 
 ```txt
 Linyo sends domain events to external systems
 ```
-
-This design is planned for later cycles of EPIC-06. It is not available in the
-current functional MVP slice.
 
 Rules:
 
@@ -1174,6 +1185,8 @@ Rules:
 - Payloads must include `api_version`.
 - Use signing secret when configured.
 - Retry basic failures.
+- Persist one delivery per timeline event and destination; `source_event_id` makes worker recovery idempotent.
+- Resolve DNS on every attempt and redirect, reject any non-public answer, and pin the validated IP for the TLS connection.
 
 Suggested header:
 
@@ -1218,7 +1231,7 @@ timeline events
 outgoing webhooks
 realtime events
 dashboard updates
-future automations
+workspace-scoped automation rules and execution history
 ```
 
 Rules:
@@ -1226,6 +1239,8 @@ Rules:
 - Domain events should represent business changes.
 - Do not use provider-specific events directly as domain events.
 - Normalize external events first.
+- Automation actions run in the worker and do not emit automation trigger events.
+- WhatsApp inbound messages marked `fromMe` never enter the automation queue.
 
 ---
 
@@ -1378,7 +1393,7 @@ Rules:
 Minimum rules:
 
 ```txt
-repo must stay private
+repository is public: commit nothing sensitive
 never commit secrets
 never expose production credentials to MCPs
 workspace isolation is mandatory
@@ -1457,9 +1472,15 @@ call Evolution directly from random modules
 skip workspace_id in tenant-owned data
 process imports synchronously in a request
 send outgoing webhooks synchronously as part of main action
-store files in Postgres
+store note attachments up to 5 MB in Postgres as a temporary shortcut
 commit secrets
 connect local MCPs to production
 expose Evolution publicly without protection
 start product features before foundation is usable
 ```
+
+## 14. WhatsApp recovery and status reconciliation
+
+The API exposes workspace-scoped manual recovery and instance reset actions. Recovery asks the provider for at most 100 recent messages, applies a 24-hour cutoff, and reuses the inbound webhook handler to retain message idempotency and CRM side-effect rules. Provider history retrieval and instance deletion remain behind `WhatsAppProvider`.
+
+The worker periodically reconciles Evolution accounts with each query scoped to one workspace. It preserves `CONNECTED` during transient `CONNECTING`/`DISCONNECTED` reports and does not promote a persisted `DISCONNECTED` account from one provider `CONNECTED` report. Provider failures are logged without changing account state.

@@ -21,6 +21,8 @@ describe("WhatsappAccountsController", () => {
       checkStatus: vi.fn(),
       getQRCode: vi.fn(),
       disconnectAccount: vi.fn(),
+      resetAccount: vi.fn(),
+      backfillRecentMessages: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({

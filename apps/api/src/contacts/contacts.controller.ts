@@ -6,6 +6,7 @@ import {
   Get,
   Param,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -34,6 +35,51 @@ interface RequestWithMembership {
 @Roles(WorkspaceRole.ADMIN, WorkspaceRole.MANAGER, WorkspaceRole.SELLER)
 export class ContactsController {
   constructor(private readonly contactsService: ContactsService) {}
+
+  @Post("tags")
+  @Roles(WorkspaceRole.ADMIN)
+  async createTag(@ActiveWorkspace() workspace: Workspace, @Body() body: { name?: unknown }) {
+    if (typeof body?.name !== "string" || !body.name.trim() || body.name.trim().length > 50) {
+      throw new BadRequestException("Informe um nome de tag de até 50 caracteres");
+    }
+    return this.contactsService.createTag(workspace.id, body.name);
+  }
+
+  @Get("tags")
+  listTags(@ActiveWorkspace() workspace: Workspace) {
+    return this.contactsService.listTags(workspace.id);
+  }
+
+  @Get(":id/tags")
+  listContactTags(
+    @Param("id") contactId: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+  ) {
+    return this.contactsService.listContactTags(
+      { workspaceId: workspace.id, userId: user.id, role: req.membership.role },
+      contactId,
+    );
+  }
+
+  @Put(":id/tags")
+  async setContactTags(
+    @Param("id") contactId: string,
+    @ActiveWorkspace() workspace: Workspace,
+    @CurrentUser() user: User,
+    @Req() req: RequestWithMembership,
+    @Body() body: { tagIds?: unknown },
+  ) {
+    if (!Array.isArray(body?.tagIds) || body.tagIds.some((id) => typeof id !== "string")) {
+      throw new BadRequestException("tagIds deve ser uma lista de identificadores");
+    }
+    return this.contactsService.setContactTags(
+      { workspaceId: workspace.id, userId: user.id, role: req.membership.role },
+      contactId,
+      body.tagIds,
+    );
+  }
 
   @Get()
   async listContacts(

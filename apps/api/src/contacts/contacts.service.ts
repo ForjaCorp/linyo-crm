@@ -17,7 +17,9 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
+import { AutomationsService } from "../automations/automations.service";
 import { buildBrazilPhoneVariants } from "../common/utils/brazil-phone-variants";
 import { normalizePhone } from "../common/utils/phone-normalizer";
 
@@ -96,7 +98,84 @@ export interface ContactDetailParams {
 
 @Injectable()
 export class ContactsService {
+  constructor(@Optional() private readonly automations?: AutomationsService) {}
   private readonly logger = new Logger(ContactsService.name);
+
+  listTags(workspaceId: string) {
+    return prisma.tag.findMany({
+      where: { workspaceId, deletedAt: null },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, color: true },
+    });
+  }
+
+  async listContactTags(
+    actor: { workspaceId: string; userId: string; role: WorkspaceRole },
+    contactId: string,
+  ) {
+    const contact = await prisma.contact.findFirst({
+      where: {
+        id: contactId,
+        workspaceId: actor.workspaceId,
+        deletedAt: null,
+        ...(actor.role === WorkspaceRole.SELLER ? { ownerId: actor.userId } : {}),
+      },
+    });
+    if (!contact) throw new NotFoundException("Contato não encontrado");
+    return prisma.tag
+      .findMany({
+        where: { workspaceId: actor.workspaceId, deletedAt: null },
+        include: { contacts: { where: { workspaceId: actor.workspaceId, contactId } } },
+        orderBy: { name: "asc" },
+      })
+      .then((tags) =>
+        tags.map(({ contacts, ...tag }) => ({ ...tag, applied: contacts.length > 0 })),
+      );
+  }
+
+  async createTag(workspaceId: string, name: string) {
+    const normalizedName = name.trim();
+    const existing = await prisma.tag.findFirst({
+      where: { workspaceId, name: normalizedName, deletedAt: null },
+      select: { id: true },
+    });
+    if (existing) throw new ConflictException("Já existe uma tag com esse nome");
+    return prisma.tag.create({ data: { workspaceId, name: normalizedName } });
+  }
+
+  async setContactTags(
+    actor: { workspaceId: string; userId: string; role: WorkspaceRole },
+    contactId: string,
+    tagIds: string[],
+  ) {
+    const uniqueIds = [...new Set(tagIds)];
+    return prisma.$transaction(async (tx) => {
+      const contact = await tx.contact.findFirst({
+        where: {
+          id: contactId,
+          workspaceId: actor.workspaceId,
+          deletedAt: null,
+          ...(actor.role === WorkspaceRole.SELLER ? { ownerId: actor.userId } : {}),
+        },
+      });
+      if (!contact) throw new NotFoundException("Contato não encontrado");
+      const tags = await tx.tag.findMany({
+        where: { id: { in: uniqueIds }, workspaceId: actor.workspaceId, deletedAt: null },
+        select: { id: true },
+      });
+      if (tags.length !== uniqueIds.length)
+        throw new NotFoundException("Uma ou mais tags não foram encontradas neste workspace");
+      await tx.contactTag.deleteMany({ where: { workspaceId: actor.workspaceId, contactId } });
+      if (uniqueIds.length)
+        await tx.contactTag.createMany({
+          data: uniqueIds.map((tagId) => ({ workspaceId: actor.workspaceId, contactId, tagId })),
+        });
+      return tx.tag.findMany({
+        where: { workspaceId: actor.workspaceId, id: { in: uniqueIds } },
+        orderBy: { name: "asc" },
+      });
+    });
+  }
 
   async listContacts(params: ContactListParams): Promise<ContactListResult> {
     const page = this.normalizePage(params.page);
@@ -154,7 +233,8 @@ export class ContactsService {
     data: {
       workspaceId: string;
       name: string;
-      phone: string;
+      phone?: string | null;
+      whatsappLid?: string | null;
       email?: string;
       avatarUrl?: string;
       ownerId?: string;
@@ -166,24 +246,23 @@ export class ContactsService {
       lastInteractionAt?: Date;
     },
     tx?: Prisma.TransactionClient,
+    options: { emitAutomation?: boolean; onCreated?: (contact: Contact) => void } = {},
   ): Promise<Contact> {
     if (!data.workspaceId) {
       throw new BadRequestException("O workspace_id é obrigatório");
     }
 
     const client = tx || prisma;
-    const normalizedPhone = normalizePhone(data.phone);
-
-    const phoneVariants = buildBrazilPhoneVariants(normalizedPhone);
-    const candidates = await client.contact.findMany({
-      where: {
-        workspaceId: data.workspaceId,
-        phoneE164: {
-          in: phoneVariants,
-        },
-        deletedAt: null,
-      },
-    });
+    const normalizedPhone = data.phone ? normalizePhone(data.phone) : null;
+    const candidates = normalizedPhone
+      ? await client.contact.findMany({
+          where: {
+            workspaceId: data.workspaceId,
+            phoneE164: { in: buildBrazilPhoneVariants(normalizedPhone) },
+            deletedAt: null,
+          },
+        })
+      : [];
 
     if (candidates.length > 1) {
       const exactMatch = candidates.find((candidate) => candidate.phoneE164 === normalizedPhone);
@@ -201,11 +280,19 @@ export class ContactsService {
       return await this.updateExistingContact(client, candidates[0], data);
     }
 
-    return await client.contact.create({
+    if (data.whatsappLid) {
+      const existingByLid = await client.contact.findFirst({
+        where: { workspaceId: data.workspaceId, whatsappLid: data.whatsappLid, deletedAt: null },
+      });
+      if (existingByLid) return await this.updateExistingContact(client, existingByLid, data);
+    }
+
+    const contact = await client.contact.create({
       data: {
         workspaceId: data.workspaceId,
         name: data.name,
         phoneE164: normalizedPhone,
+        whatsappLid: data.whatsappLid || null,
         email: data.email || null,
         avatarUrl: data.avatarUrl || null,
         ownerId: data.ownerId || null,
@@ -218,6 +305,25 @@ export class ContactsService {
         lastInteractionAt: data.lastInteractionAt || null,
       },
     });
+    await client.timelineEvent?.create?.({
+      data: {
+        workspaceId: data.workspaceId,
+        contactId: contact.id,
+        actorType: "system",
+        eventType: "contact.created",
+        title: "Contato criado",
+      },
+    });
+    options.onCreated?.(contact);
+    if (!tx && options.emitAutomation !== false && this.automations) {
+      await this.automations.emit({
+        workspaceId: data.workspaceId,
+        eventId: `contact-${contact.id}`,
+        eventType: "CONTACT_CREATED",
+        contactId: contact.id,
+      });
+    }
+    return contact;
   }
 
   private async updateExistingContact(
@@ -226,7 +332,8 @@ export class ContactsService {
     data: {
       workspaceId: string;
       name: string;
-      phone: string;
+      phone?: string | null;
+      whatsappLid?: string | null;
       email?: string;
       avatarUrl?: string;
       ownerId?: string;
@@ -239,6 +346,13 @@ export class ContactsService {
     },
   ): Promise<Contact> {
     const updateData: Prisma.ContactUpdateInput = {};
+
+    if (!existing.phoneE164 && data.phone) {
+      updateData.phoneE164 = normalizePhone(data.phone);
+    }
+    if (!existing.whatsappLid && data.whatsappLid) {
+      updateData.whatsappLid = data.whatsappLid;
+    }
 
     if (!existing.name && data.name) {
       updateData.name = data.name;
@@ -276,10 +390,20 @@ export class ContactsService {
     }
 
     if (Object.keys(updateData).length > 0) {
-      return await client.contact.update({
+      const contact = await client.contact.update({
         where: { id: existing.id },
         data: updateData,
       });
+      await client.timelineEvent?.create?.({
+        data: {
+          workspaceId: data.workspaceId,
+          contactId: existing.id,
+          actorType: "system",
+          eventType: "contact.updated",
+          title: "Contato atualizado",
+        },
+      });
+      return contact;
     }
 
     return existing;

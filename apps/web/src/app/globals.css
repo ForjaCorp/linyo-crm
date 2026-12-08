@@ -1,62 +1,88 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-roboto), Arial, sans-serif;
   --font-heading: var(--font-host-grotesk), sans-serif;
-
-  --color-brand-purple: #250a2b;
-  --color-brand-purple-dark: #120415;
-  --color-brand-purple-light: #360f3e;
-  --color-brand-purple-muted: #9e95a1;
-  --color-brand-orange: #ea6a13;
-  --color-brand-orange-hover: #c4540a;
-  --color-brand-yellow: #ffe3a4;
-  --color-brand-white: #f0f0f0;
-  --color-brand-white-muted: #a39fa4;
-
-  --color-bg-panel: rgba(37, 10, 43, 0.45);
-  --color-border-brand: rgba(125, 115, 127, 0.25);
+  --color-canvas: #f0f0f0;
+  --color-surface: #fbf8f4;
+  --color-ink: #250a2b;
+  --color-ink-soft: #5d5360;
+  --color-line: #ddd6df;
+  --color-action: #ea6a13;
+  --color-action-hover: #c4540a;
+  --color-on-action: #250a2b;
+  --color-highlight: #ffe3a4;
+  --color-chrome: #250a2b;
+  --color-on-chrome: #f0f0f0;
+  --color-success: #17794a;
+  --color-danger: #a52d33;
+  --color-warning: #805400;
 }
 
 :root {
-  --background: #120415;
-  --foreground: #f0f0f0;
+  color-scheme: light;
+  --background: var(--color-canvas);
+  --foreground: var(--color-ink);
+  --bubble-shape: 16px 16px 16px 4px;
 }
-
-html {
-  height: 100%;
-}
-
 html,
 body {
   max-width: 100vw;
+  min-height: 100%;
   overflow-x: hidden;
 }
-
 body {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   color: var(--foreground);
   background: var(--background);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-roboto), Arial, sans-serif;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
-
 a {
   color: inherit;
   text-decoration: none;
 }
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+@utility bubble {
+  border-radius: var(--bubble-shape);
+}
+@utility bubble-in {
+  border-radius: var(--bubble-shape);
+}
+@utility bubble-out {
+  border-radius: 16px 16px 4px 16px;
+}
+@utility btn-primary {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 bubble bg-action px-5 py-2.5 font-semibold text-on-action transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+}
+@utility btn-secondary {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 bubble border border-ink px-5 py-2.5 font-semibold text-ink transition-colors hover:bg-highlight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+}
+@utility card {
+  @apply bubble border border-line bg-surface;
+}
+@utility field {
+  @apply min-h-11 w-full bubble border border-line bg-surface px-3 text-ink placeholder:text-ink-soft focus:border-action focus:outline-none focus:ring-1 focus:ring-action;
+}
+
+@media (max-width: 640px) {
+  button,
+  input,
+  select {
+    min-height: 44px;
   }
 }

@@ -87,8 +87,7 @@ export function MembersManager() {
   };
 
   const removeMember = async (member: Member) => {
-    if (!window.confirm(`Remover ${member.user.name || member.user.email} deste workspace?`))
-      return;
+    if (!window.confirm(`Remover ${member.user.name || member.user.email} desta empresa?`)) return;
     setMessage("");
     const response = await apiFetch(`/workspaces/members/${member.id}`, { method: "DELETE" });
     if (!response.ok) {
@@ -102,10 +101,10 @@ export function MembersManager() {
   if (activeWorkspace?.role !== "ADMIN") return null;
 
   return (
-    <section className="rounded-2xl border border-border-brand bg-brand-purple/10 p-5 md:p-6 space-y-5">
+    <section className="bubble border border-line bg-surface/10 p-5 md:p-6 space-y-5">
       <div>
-        <h2 className="text-sm font-bold uppercase text-brand-purple-muted">Equipe do workspace</h2>
-        <p className="mt-1 text-xs text-brand-purple-muted">
+        <h2 className="text-sm font-bold uppercase text-ink-soft">Equipe da empresa</h2>
+        <p className="mt-1 text-sm text-ink-soft">
           Convide pessoas por link e escolha o papel de acesso. Apenas administradores gerenciam a
           equipe.
         </p>
@@ -122,16 +121,16 @@ export function MembersManager() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="E-mail da pessoa"
-          className="rounded-xl border border-border-brand bg-brand-purple-dark px-3 py-2 text-sm text-brand-white"
+          className="bubble border border-line bg-canvas px-3 py-2 text-sm text-ink"
         />
         <label className="sr-only" htmlFor="invite-role">
-          Papel no workspace
+          Papel na empresa
         </label>
         <select
           id="invite-role"
           value={role}
           onChange={(event) => setRole(event.target.value as Invite["role"])}
-          className="rounded-xl border border-border-brand bg-brand-purple-dark px-3 py-2 text-sm text-brand-white"
+          className="bubble border border-line bg-canvas px-3 py-2 text-sm text-ink"
         >
           <option value="SELLER">Vendedor</option>
           <option value="MANAGER">Gerente</option>
@@ -140,49 +139,49 @@ export function MembersManager() {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-brand-orange px-4 py-2 text-sm font-bold text-brand-purple-dark disabled:opacity-50"
+          className="bubble bg-action px-4 py-2 text-sm font-bold text-chrome disabled:opacity-50"
         >
           {saving ? "Criando…" : "Criar convite"}
         </button>
       </form>
 
       {inviteLink && (
-        <div className="flex flex-col gap-2 rounded-xl border border-brand-orange/30 bg-brand-orange/5 p-3 sm:flex-row">
+        <div className="flex flex-col gap-2 bubble border border-action/30 bg-action/5 p-3 sm:flex-row">
           <input
             aria-label="Link do convite"
             readOnly
             value={inviteLink}
-            className="min-w-0 flex-1 bg-transparent text-xs text-brand-white"
+            className="min-w-0 flex-1 bg-transparent text-sm text-ink"
           />
           <button
             type="button"
             onClick={() =>
               void navigator.clipboard.writeText(inviteLink).then(() => setMessage("Link copiado."))
             }
-            className="rounded-lg border border-border-brand px-3 py-1.5 text-xs font-semibold text-brand-white"
+            className="bubble border border-line px-3 py-1.5 text-sm font-semibold text-ink"
           >
             Copiar link
           </button>
         </div>
       )}
 
-      {message && <output className="text-xs text-brand-white-muted">{message}</output>}
+      {message && <output className="text-sm text-ink">{message}</output>}
 
       <div className="space-y-2">
-        <h3 className="text-xs font-bold text-brand-white">Membros</h3>
+        <h3 className="text-sm font-bold text-ink">Membros</h3>
         {loading ? (
-          <p className="text-xs text-brand-purple-muted">Carregando…</p>
+          <p className="text-sm text-ink-soft">Carregando…</p>
         ) : (
           members.map((member) => (
             <div
               key={member.id}
-              className="flex flex-col gap-2 border-t border-border-brand/30 py-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-2 border-t border-line/30 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-brand-white">
+                <p className="truncate text-sm font-semibold text-ink">
                   {member.user.name || member.user.email}
                 </p>
-                <p className="truncate text-xs text-brand-purple-muted">
+                <p className="truncate text-sm text-ink-soft">
                   {member.user.email}
                   {member.status !== "active" ? " · removido" : ""}
                 </p>
@@ -198,7 +197,7 @@ export function MembersManager() {
                     onChange={(event) =>
                       void updateRole(member.id, event.target.value as Member["role"])
                     }
-                    className="rounded-lg border border-border-brand bg-brand-purple-dark px-2 py-1.5 text-xs text-brand-white"
+                    className="bubble border border-line bg-canvas px-2 py-1.5 text-sm text-ink"
                   >
                     {Object.entries(roleNames).map(([value, label]) => (
                       <option key={value} value={value}>
@@ -209,7 +208,7 @@ export function MembersManager() {
                   <button
                     type="button"
                     onClick={() => void removeMember(member)}
-                    className="rounded-lg border border-border-brand px-2 py-1.5 text-xs text-red-300 hover:bg-red-950/30"
+                    className="bubble border border-line px-2 py-1.5 text-sm text-danger hover:bg-danger/10"
                   >
                     Remover
                   </button>
@@ -221,10 +220,10 @@ export function MembersManager() {
       </div>
 
       {invites.length > 0 && (
-        <div className="space-y-2 border-t border-border-brand/30 pt-4">
-          <h3 className="text-xs font-bold text-brand-white">Convites pendentes</h3>
+        <div className="space-y-2 border-t border-line/30 pt-4">
+          <h3 className="text-sm font-bold text-ink">Convites pendentes</h3>
           {invites.map((item) => (
-            <p key={item.id} className="text-xs text-brand-purple-muted">
+            <p key={item.id} className="text-sm text-ink-soft">
               {item.email} · {roleNames[item.role]} · expira em{" "}
               {new Date(item.expiresAt).toLocaleDateString("pt-BR")}
             </p>

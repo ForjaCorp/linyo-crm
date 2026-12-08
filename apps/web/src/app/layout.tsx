@@ -36,6 +36,7 @@ const roboto = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://app.linyo.forjacorp.com"),
   title: {
     default: "Linyo | CRM simples para equipes que vendem pelo WhatsApp",
     template: "%s",
@@ -51,7 +52,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className={`${hostGrotesk.variable} ${roboto.variable}`}>
-      <body className="font-sans antialiased min-h-screen bg-brand-purple-dark text-brand-white">
+      <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

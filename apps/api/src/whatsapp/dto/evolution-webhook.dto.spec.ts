@@ -79,6 +79,42 @@ describe("parseEvolutionPayload", () => {
     }
   });
 
+  it("accepts LID direct chats without treating the identifier as a phone", () => {
+    const parsed = parseEvolutionPayload({
+      event: "messages.upsert",
+      instance: "inst-1",
+      data: {
+        message: { conversation: "Oi" },
+        key: { remoteJid: "123456789012345@lid", id: "lid-msg-1" },
+        pushName: "Pessoa",
+      },
+    });
+
+    expect(parsed).toMatchObject({
+      event: "messages.upsert",
+      phone: null,
+      whatsappLid: "123456789012345",
+      remoteJid: "123456789012345@lid",
+    });
+  });
+
+  it("extracts a phone and LID when Evolution provides both identifiers", () => {
+    const parsed = parseEvolutionPayload({
+      event: "messages.upsert",
+      instance: "inst-1",
+      data: {
+        message: { conversation: "Oi" },
+        key: {
+          remoteJid: "5511999999999@s.whatsapp.net",
+          remoteJidAlt: "123456789012345@lid",
+          id: "lid-alt-msg-1",
+        },
+      },
+    });
+
+    expect(parsed).toMatchObject({ phone: "5511999999999", whatsappLid: "123456789012345" });
+  });
+
   it("should ignore unsupported events", () => {
     const parsed = parseEvolutionPayload({
       event: "presence.update",

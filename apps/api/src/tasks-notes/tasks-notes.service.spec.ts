@@ -19,6 +19,12 @@ vi.mock("@linyo/database", async (importOriginal) => {
         updateMany: vi.fn(),
       },
       note: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+      noteAttachment: {
+        create: vi.fn(),
+        findFirst: vi.fn(),
+        findMany: vi.fn(),
+        deleteMany: vi.fn(),
+      },
       workspaceMember: { findFirst: vi.fn(), findMany: vi.fn() },
       timelineEvent: { findMany: vi.fn(), count: vi.fn() },
       $transaction: vi.fn(),
@@ -30,7 +36,10 @@ describe("TasksNotesService", () => {
   const service = new TasksNotesService();
   const actor = { workspaceId: "workspace-a", userId: "user-a", role: WorkspaceRole.SELLER };
 
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(prisma.noteAttachment.findMany).mockResolvedValue([] as never);
+  });
 
   it("scopes task lists to the active workspace and seller assignee", async () => {
     vi.mocked(prisma.task.findMany).mockResolvedValueOnce([]);
@@ -159,12 +168,80 @@ describe("TasksNotesService", () => {
     vi.mocked(prisma.note.findFirst).mockResolvedValueOnce({
       createdByUserId: actor.userId,
     } as never);
-    vi.mocked(prisma.note.update).mockResolvedValueOnce({} as never);
+    vi.mocked(prisma.$transaction).mockResolvedValueOnce([] as never);
     await expect(service.deleteNote(actor, "note-a")).resolves.toEqual({ deleted: true });
     expect(prisma.note.update).toHaveBeenCalledWith({
       where: { id: "note-a" },
       data: { deletedAt: expect.any(Date) },
     });
+    expect(prisma.noteAttachment.deleteMany).toHaveBeenCalledWith({
+      where: { workspaceId: actor.workspaceId, noteId: "note-a" },
+    });
+  });
+
+  it("validates note attachment size and MIME type", async () => {
+    await expect(
+      service.addNoteAttachment(actor, "note-a", {
+        originalname: "large.pdf",
+        mimetype: "application/pdf",
+        buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.addNoteAttachment(actor, "note-a", {
+        originalname: "script.html",
+        mimetype: "text/html",
+        buffer: Buffer.from("<script>"),
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.note.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("stores allowed note attachments with sanitized filenames", async () => {
+    vi.mocked(prisma.note.findFirst).mockResolvedValueOnce({
+      id: "note-a",
+      createdByUserId: actor.userId,
+    } as never);
+    vi.mocked(prisma.noteAttachment.create).mockResolvedValueOnce({ id: "attachment-a" } as never);
+    await service.addNoteAttachment(actor, "note-a", {
+      originalname: "../proposta\r\n.pdf",
+      mimetype: "application/pdf",
+      buffer: Buffer.from("pdf"),
+    });
+    expect(prisma.noteAttachment.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        workspaceId: actor.workspaceId,
+        noteId: "note-a",
+        fileName: "proposta.pdf",
+        size: 3,
+        data: Buffer.from("pdf"),
+      }),
+      select: expect.any(Object),
+    });
+  });
+
+  it("denies uploads and downloads across workspaces", async () => {
+    vi.mocked(prisma.note.findFirst).mockResolvedValueOnce(null);
+    await expect(
+      service.addNoteAttachment(actor, "foreign-note", {
+        originalname: "arquivo.txt",
+        mimetype: "text/plain",
+        buffer: Buffer.from("arquivo"),
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    vi.mocked(prisma.noteAttachment.findFirst).mockResolvedValueOnce(null);
+    await expect(
+      service.getNoteAttachment(actor.workspaceId, "foreign-file"),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.noteAttachment.findFirst).toHaveBeenCalledWith({
+      where: { id: "foreign-file", workspaceId: actor.workspaceId },
+      select: { fileName: true, mimeType: true, data: true },
+    });
+    vi.mocked(prisma.noteAttachment.findFirst).mockResolvedValueOnce(null);
+    await expect(service.deleteNoteAttachment(actor, "foreign-file")).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.noteAttachment.deleteMany).not.toHaveBeenCalled();
   });
 
   it("rejects task dates and assignees outside the workspace", async () => {

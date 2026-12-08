@@ -12,7 +12,7 @@ export type DealWithContact = Deal & {
   contact: {
     id: string;
     name: string;
-    phoneE164: string;
+    phoneE164: string | null;
     email: string | null;
   };
 };

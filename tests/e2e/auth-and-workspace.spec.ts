@@ -5,7 +5,7 @@ test("redirects protected routes to login without a session", async ({ page }) =
   await page.goto("http://localhost:3000/dashboard/contacts");
 
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole("heading", { name: "Linyo CRM" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "linyo" })).toBeVisible();
 });
 
 test("shows the public landing page to visitors and redirects authenticated users", async ({
@@ -15,7 +15,7 @@ test("shows the public landing page to visitors and redirects authenticated user
 
   await expect(
     page.getByRole("heading", {
-      name: /seu time vende pelo whatsapp\. organize tudo em um só lugar/i,
+      name: /seu atendimento acontece no whatsapp\. seu time precisa de contexto/i,
     }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
@@ -55,6 +55,178 @@ test("signs in with the local Supabase fake and opens the workspace", async ({ p
   await page.getByRole("button", { name: workspace.name }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: /Boas-vindas, Maria Souza!/ })).toBeVisible();
+});
+
+test("admin can use the onboarding and skip optional setup steps", async ({ page }) => {
+  await mockAuthenticatedSession(page);
+  const workspaceHeaders: string[] = [];
+  page.on("request", (request) => {
+    const { origin, pathname } = new URL(request.url());
+    // /auth/me and /workspaces run before a workspace is chosen.
+    if (origin === "http://localhost:4000" && !["/auth/me", "/workspaces"].includes(pathname)) {
+      workspaceHeaders.push(
+        request.headers()["x-workspace-id"] || `${request.method()} ${pathname}`,
+      );
+    }
+  });
+  await mockCrmApi(page, {
+    "/v1/contacts": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ items: [], total: 0 }),
+      }),
+    "/v1/pipelines/default/board": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ pipeline: { id: "pipeline-e2e", name: "Comercial" }, stages: [] }),
+      }),
+  });
+  await page.goto("http://localhost:3000/dashboard");
+  await expect(page.getByRole("heading", { name: /vamos deixar o linyo pronto/i })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Conecte o WhatsApp da empresa" })).toBeVisible();
+  await page.getByRole("button", { name: "Pular por agora" }).click();
+  await expect(page.getByRole("heading", { name: "Seu funil já está montado" })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Convide quem vai atender seus clientes" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Pular por agora" }).click();
+  await expect(page.getByRole("heading", { name: "Tudo pronto para começar" })).toBeVisible();
+  await page.getByRole("button", { name: "Ir para o painel" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(workspaceHeaders.length).toBeGreaterThan(0);
+  expect(workspaceHeaders.filter((workspaceId) => workspaceId !== workspace.id)).toEqual([]);
+});
+
+test("new admin creates a workspace, invites the team, and adds the first lead", async ({
+  page,
+}) => {
+  const newWorkspace = {
+    ...workspace,
+    id: "workspace-first-run",
+    name: "Oficina Exemplo",
+    slug: "oficina-exemplo",
+  };
+  let inviteCreated = false;
+  await mockAuthenticatedSession(page, {
+    "/workspaces": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(route.request().method() === "POST" ? newWorkspace : []),
+      }),
+    "/workspaces/members": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ members: [], invites: inviteCreated ? [{ id: "invite-e2e" }] : [] }),
+      }),
+    "/workspaces/members/invites": async (route) => {
+      expect(route.request().postDataJSON()).toMatchObject({
+        email: "equipe@oficina-exemplo.test",
+        role: "SELLER",
+      });
+      inviteCreated = true;
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ token: "invite-token-e2e" }),
+      });
+    },
+    "/v1/contacts": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ items: [], total: 0 }),
+      }),
+    "/v1/pipelines/default/board": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          pipeline: { id: "pipeline-e2e", name: "Comercial" },
+          stages: [],
+        }),
+      }),
+    "/v1/whatsapp/accounts": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(
+          route.request().method() === "POST"
+            ? { id: "whatsapp-account-e2e", status: "CONNECTING" }
+            : { items: [] },
+        ),
+      }),
+    "/v1/whatsapp/accounts/whatsapp-account-e2e/qr-code": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          qrCode:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jq1sAAAAASUVORK5CYII=",
+        }),
+      }),
+    "/v1/leads/manual": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          contact: { id: "contact-first-run", name: "João Silva", phoneE164: "+5582999999999" },
+          leadEvent: {
+            id: "lead-event-first-run",
+            sourcePlatform: "WHATSAPP",
+            sourceChannel: "WHATSAPP",
+          },
+          deal: { id: "deal-first-run", status: "OPEN" },
+          touchpoint: { id: "touchpoint-first-run", touchpointType: "MANUAL" },
+          action: "created",
+        }),
+      }),
+  });
+
+  await page.goto("http://localhost:3000/select-workspace");
+  await page.getByRole("textbox", { name: "Nome da Empresa / Equipe" }).fill("Oficina Exemplo");
+  await page.getByRole("button", { name: "Criar e Acessar" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/onboarding$/);
+
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Conecte o WhatsApp da empresa" })).toBeVisible();
+  await page.getByRole("button", { name: "Conectar Agora" }).click();
+  await expect(page.getByRole("img", { name: "QR Code WhatsApp" })).toBeVisible();
+  await page.getByRole("button", { name: "Pular por agora" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("textbox", { name: "E-mail da pessoa" }).fill("equipe@oficina-exemplo.test");
+  await page.getByRole("button", { name: "Criar convite" }).click();
+  await expect(page.getByText(/Convite criado/)).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Ir para o painel" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(inviteCreated).toBe(true);
+
+  await page.getByRole("button", { name: "Novo Lead" }).click();
+  await page.getByRole("textbox", { name: "Nome *" }).fill("João Silva");
+  await page.getByRole("textbox", { name: "Telefone *" }).fill("82999999999");
+  await page.getByRole("combobox", { name: "Origem comercial *" }).selectOption("WHATSAPP");
+  await page.getByRole("combobox", { name: "Canal comercial *" }).selectOption("WHATSAPP");
+  await page.getByRole("button", { name: "Criar lead" }).click();
+  await expect(page.getByText("Lead criado com sucesso!")).toBeVisible();
+});
+
+test("admin of a workspace with contacts stays on the dashboard", async ({ page }) => {
+  await mockAuthenticatedSession(page);
+  await page.goto("http://localhost:3000/dashboard");
+  await expect(page.getByText("Contatos cadastrados no seu CRM.")).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("non-admin cannot access workspace onboarding", async ({ page }) => {
+  await mockAuthenticatedSession(page);
+  await mockCrmApi(page, {
+    "/workspaces": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify([{ ...workspace, role: "SELLER" }]),
+      }),
+  });
+  await page.goto("http://localhost:3000/dashboard/onboarding");
+  await expect(
+    page.getByRole("heading", { name: "Configuração disponível para administradores" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Criar convite" })).toHaveCount(0);
 });
 
 test("shows invalid login credentials in Portuguese", async ({ page }) => {

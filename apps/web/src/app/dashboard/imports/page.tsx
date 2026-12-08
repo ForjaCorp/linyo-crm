@@ -16,6 +16,7 @@ type ImportItem = {
   duplicateCount: number;
   createdAt: string;
 };
+type TagOption = { id: string; name: string };
 type MappingField =
   | "phone"
   | "name"
@@ -48,6 +49,8 @@ export default function ImportsPage() {
   const [upload, setUpload] = useState<UploadResult | null>(null);
   const [mapping, setMapping] = useState<Partial<Record<MappingField, string>>>({});
   const [createDeals, setCreateDeals] = useState(false);
+  const [availableTags, setAvailableTags] = useState<TagOption[]>([]);
+  const [bulkTagIds, setBulkTagIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<{
     totalRows: number;
     validRows: number;
@@ -68,6 +71,11 @@ export default function ImportsPage() {
   useEffect(() => {
     void loadImports();
   }, [loadImports]);
+  useEffect(() => {
+    void apiFetch("/v1/contacts/tags").then(async (response) => {
+      if (response.ok) setAvailableTags((await response.json()) as TagOption[]);
+    });
+  }, [apiFetch]);
   useEffect(() => {
     if (!imports.some((item) => item.status === "PROCESSING")) return;
     const timer = setInterval(() => {
@@ -100,6 +108,7 @@ export default function ImportsPage() {
       }
       setMapping(guessed);
       setPreview(null);
+      setBulkTagIds([]);
       await loadImports();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao enviar planilha.");
@@ -115,7 +124,7 @@ export default function ImportsPage() {
     try {
       const response = await apiFetch(`/v1/imports/${upload.id}/mapping`, {
         method: "PATCH",
-        body: JSON.stringify({ mapping, createDeals }),
+        body: JSON.stringify({ mapping, createDeals, bulkTagIds }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Não foi possível validar as colunas.");
@@ -149,14 +158,14 @@ export default function ImportsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-7">
       <header>
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-orange">Contatos</p>
+        <p className="text-sm font-bold uppercase tracking-widest text-ink">Contatos</p>
         <h1 className="mt-1 font-heading text-3xl font-bold">Importar planilha</h1>
-        <p className="mt-2 text-sm text-brand-white-muted">
+        <p className="mt-2 text-sm text-ink">
           Envie CSV ou XLSX de até 10 MiB e 50 mil linhas. A planilha serve para organizar leads;
           não envia mensagens.
         </p>
       </header>
-      <section className="rounded-2xl border border-border-brand bg-brand-purple/20 p-6">
+      <section className="bubble border border-line bg-surface/20 p-6">
         <form onSubmit={submitFile} className="flex flex-wrap items-end gap-3">
           <label className="min-w-64 flex-1 text-sm font-semibold">
             Arquivo CSV ou XLSX
@@ -165,22 +174,22 @@ export default function ImportsPage() {
               type="file"
               accept=".csv,.xlsx"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              className="mt-2 block w-full text-sm text-brand-white-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-orange file:px-4 file:py-2 file:font-bold file:text-white"
+              className="mt-2 block w-full text-sm text-ink file:mr-3 file:bubble file:border-0 file:bg-action file:px-4 file:py-2 file:font-bold file:text-ink"
             />
           </label>
           <button
             type="submit"
             disabled={!file || busy}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-orange px-4 py-2.5 text-sm font-bold disabled:opacity-50"
+            className="inline-flex items-center gap-2 bubble bg-action px-4 py-2.5 text-sm font-bold disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
             Enviar arquivo
           </button>
         </form>
         {upload && (
-          <div className="mt-6 border-t border-border-brand pt-5">
+          <div className="mt-6 border-t border-line pt-5">
             <p className="flex items-center gap-2 text-sm">
-              <FileSpreadsheet className="h-4 w-4 text-brand-orange" />
+              <FileSpreadsheet className="h-4 w-4 text-ink" />
               {upload.fileName} · {upload.totalRows} linhas
             </p>
             <h2 className="mt-4 font-heading text-lg font-bold">Mapeie as colunas</h2>
@@ -191,13 +200,14 @@ export default function ImportsPage() {
                   {required ? " *" : " (opcional)"}
                   <select
                     value={mapping[key] ?? ""}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setMapping((current) => ({
                         ...current,
                         [key]: event.target.value || undefined,
-                      }))
-                    }
-                    className="mt-1 block w-full rounded-lg border border-border-brand bg-brand-purple-dark px-3 py-2"
+                      }));
+                      setPreview(null);
+                    }}
+                    className="mt-1 block w-full bubble border border-line bg-canvas px-3 py-2"
                   >
                     <option value="">Não importar</option>
                     {upload.headers.map((header) => (
@@ -213,16 +223,45 @@ export default function ImportsPage() {
               <input
                 type="checkbox"
                 checked={createDeals}
-                onChange={(event) => setCreateDeals(event.target.checked)}
+                onChange={(event) => {
+                  setCreateDeals(event.target.checked);
+                  setPreview(null);
+                }}
               />
               Criar oportunidades para os contatos importados
             </label>
+            {availableTags.length > 0 && (
+              <fieldset className="mt-4">
+                <legend className="text-sm font-semibold">
+                  Aplicar estas tags a toda a importação
+                </legend>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                  {availableTags.map((tag) => (
+                    <label key={tag.id} className="flex min-h-11 items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={bulkTagIds.includes(tag.id)}
+                        onChange={(event) => {
+                          setBulkTagIds((current) =>
+                            event.target.checked
+                              ? [...current, tag.id]
+                              : current.filter((id) => id !== tag.id),
+                          );
+                          setPreview(null);
+                        }}
+                      />
+                      {tag.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <div className="mt-4 flex flex-wrap gap-3">
               <button
                 type="button"
                 disabled={!mapping.phone || busy}
                 onClick={() => void saveMapping()}
-                className="rounded-xl border border-border-brand px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                className="bubble border border-line px-4 py-2 text-sm font-semibold disabled:opacity-50"
               >
                 Validar e ver prévia
               </button>
@@ -231,14 +270,14 @@ export default function ImportsPage() {
                   type="button"
                   disabled={busy || preview.validRows < 1}
                   onClick={() => void confirmImport()}
-                  className="rounded-xl bg-brand-orange px-4 py-2 text-sm font-bold disabled:opacity-50"
+                  className="bubble bg-action px-4 py-2 text-sm font-bold disabled:opacity-50"
                 >
                   Confirmar importação
                 </button>
               )}
             </div>
             {preview && (
-              <p className="mt-3 text-sm text-brand-white-muted">
+              <p className="mt-3 text-sm text-ink">
                 {preview.validRows} válidas · {preview.newCount} novos contatos ·{" "}
                 {preview.existingCount} existentes · {preview.duplicateCount} duplicadas ·{" "}
                 {preview.errorCount} com erro
@@ -250,24 +289,24 @@ export default function ImportsPage() {
       {error && (
         <p
           role="alert"
-          className="rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200"
+          className="bubble border border-danger/40 bg-danger/10 p-3 text-sm text-danger"
         >
           {error}
         </p>
       )}
-      <section className="overflow-hidden rounded-2xl border border-border-brand bg-brand-purple/20">
-        <h2 className="border-b border-border-brand p-5 font-heading text-lg font-bold">
+      <section className="overflow-hidden bubble border border-line bg-surface/20">
+        <h2 className="border-b border-line p-5 font-heading text-lg font-bold">
           Histórico de importações
         </h2>
         {imports.length === 0 ? (
-          <p className="p-5 text-sm text-brand-white-muted">Nenhuma importação ainda.</p>
+          <p className="p-5 text-sm text-ink">Nenhuma importação ainda.</p>
         ) : (
-          <ul className="divide-y divide-border-brand">
+          <ul className="divide-y divide-line">
             {imports.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
                   <p className="font-semibold">{item.fileName}</p>
-                  <p className="mt-1 text-xs text-brand-white-muted">
+                  <p className="mt-1 text-sm text-ink">
                     {statusLabel[item.status] ?? item.status} · {item.processedRows}/
                     {item.totalRows} linhas · {item.successCount} sucessos · {item.errorCount} erros
                     · {item.duplicateCount} duplicadas
@@ -288,7 +327,7 @@ export default function ImportsPage() {
                         URL.revokeObjectURL(link.href);
                       });
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-border-brand px-3 py-2 text-xs font-semibold"
+                    className="inline-flex items-center gap-1 bubble border border-line px-3 py-2 text-sm font-semibold"
                   >
                     <Download className="h-4 w-4" />
                     Baixar erros

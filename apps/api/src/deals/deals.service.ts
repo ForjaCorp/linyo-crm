@@ -16,7 +16,9 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
+import { AutomationsService } from "../automations/automations.service";
 
 export interface CreateOrTouchOpenDealData {
   workspaceId: string;
@@ -97,6 +99,7 @@ export interface DiscardDealData {
 
 @Injectable()
 export class DealsService {
+  constructor(@Optional() private readonly automations?: AutomationsService) {}
   async listDeals(params: DealListParams): Promise<DealListResult> {
     const page = this.normalizePage(params.page);
     const pageSize = this.normalizePageSize(params.pageSize);
@@ -149,7 +152,8 @@ export class DealsService {
     if (!dealId) throw new BadRequestException("O deal_id é obrigatório");
     if (!pipelineStageId) throw new BadRequestException("O pipeline_stage_id é obrigatório");
 
-    return prisma.$transaction(async (tx) => {
+    let automationEventId: string | undefined;
+    const updatedDeal = await prisma.$transaction(async (tx) => {
       const deal = await tx.deal.findFirst({
         where: {
           id: dealId,
@@ -253,7 +257,7 @@ export class DealsService {
         "deal.lost": "Negócio perdido",
       };
 
-      await tx.timelineEvent.create({
+      const timelineEvent = await tx.timelineEvent.create({
         data: {
           workspaceId,
           contactId: deal.contactId,
@@ -275,9 +279,21 @@ export class DealsService {
           },
         },
       });
+      automationEventId = timelineEvent.id;
 
       return updatedDeal;
     });
+    if (this.automations && automationEventId) {
+      await this.automations.emit({
+        workspaceId,
+        eventId: `deal-stage-${automationEventId}`,
+        eventType: "DEAL_STAGE_CHANGED",
+        contactId: updatedDeal.contactId,
+        dealId: updatedDeal.id,
+        stageId: updatedDeal.pipelineStageId,
+      });
+    }
+    return updatedDeal;
   }
 
   async discardDeal(params: DiscardDealData): Promise<Deal> {

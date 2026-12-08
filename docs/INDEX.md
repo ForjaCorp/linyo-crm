@@ -135,6 +135,14 @@ Use this when documenting:
 * beta vs production rollout decisions;
 * scope guardrails tied to delivery timing.
 
+### 1.7 Visual identity
+
+[`docs/product/07-identidade-visual.md`](product/07-identidade-visual.md) records the web palette, typography, shape and UI token rules.
+
+### 1.8 Landing research
+
+[`docs/product/landing-research.md`](product/landing-research.md) records the landing audience research, positioning, source URLs and objection map.
+
 ---
 
 ## 2. Engineering documentation
@@ -155,6 +163,9 @@ docs/engineering/04-agent-guidelines.md
 docs/engineering/05-versioning-and-releases.md
 docs/engineering/06-work-management.md
 docs/engineering/07-production-deployment-runbook.md
+docs/engineering/criteria-8-10.md
+
+docs/engineering/criteria-ui.md
 ```
 
 ### 2.1 Architecture
@@ -311,6 +322,29 @@ Use this when validating:
 * JWT and CORS behavior;
 * deployment validation constraints.
 
+### 2.10 Issues 8–10 acceptance review
+
+[`docs/engineering/criteria-8-10.md`](engineering/criteria-8-10.md) records
+criterion-by-criterion evidence for GitHub issues #8, #9 and #10, including
+remaining owner validation.
+
+### 2.11 API and worker tenant isolation
+
+[`docs/engineering/tenant-isolation.md`](engineering/tenant-isolation.md)
+records the endpoint and processor authorization review, tenant scoping rules,
+and proving tests.
+
+### 2.12 UI acceptance criteria
+
+[`docs/engineering/criteria-ui.md`](engineering/criteria-ui.md) records browser
+verification and E2E evidence for the UI criteria in issues #11, #12, #15 and
+#16.
+
+### 2.13 Issue 17 Automation Criteria
+
+[`docs/engineering/criteria-17.md`](engineering/criteria-17.md) records each
+automation requirement, implementation evidence and outstanding work.
+
 ---
 
 ## 3. Backlog
@@ -338,6 +372,7 @@ docs/backlog/EPIC-09-dashboard-reports.md
 docs/backlog/EPIC-10-mvp-deployment.md
 docs/backlog/EPIC-11-whatsapp-reliability.md
 docs/backlog/EPIC-12-global-search.md
+docs/backlog/EPIC-13-automations.md
 ```
 
 Planned epics:
@@ -356,6 +391,7 @@ EPIC-09 — Dashboard e Relatórios Básicos
 EPIC-10 — Deploy do MVP
 EPIC-11 — Confiabilidade WhatsApp
 EPIC-12 — Busca Global e Navegação
+EPIC-13 — Automações Simples
 ```
 
 Before implementing a task, always read the relevant epic.
@@ -411,10 +447,12 @@ Auth and workspaces
 Contacts, leads, deals and pipeline
 WhatsApp QR and shared inbox
 Incoming webhooks
+Simple workspace automations
+Simple workspace automations
 ```
 
-Planned MVP slices include imports, tasks/notes/tags, dashboard, outgoing
-webhooks and realtime WebSocket delivery. Consult the relevant epic before
+Planned MVP slices include imports, tasks/notes/tags, dashboard and realtime
+WebSocket delivery. Outgoing webhooks are implemented in EPIC-06. Consult the relevant epic before
 planning or implementing any of them.
 
 ---

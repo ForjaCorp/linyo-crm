@@ -9,6 +9,7 @@ import {
 } from "@linyo/database";
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { type Job, Worker } from "bullmq";
+import { enqueueAutomationEvent } from "./automation-event-queue";
 import { setWorkerReady } from "./worker-readiness";
 
 export const INCOMING_WEBHOOK_EVENTS_QUEUE_NAME = "incoming-webhook-events";
@@ -179,7 +180,7 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
       include: { incomingWebhook: true },
     });
 
-    if (!initialEvent) {
+    if (!initialEvent || initialEvent.incomingWebhook?.workspaceId !== workspaceId) {
       this.logger.warn(`Event ${eventId} not found for workspace ${workspaceId}`);
       return "EVENT_NOT_FOUND";
     }
@@ -319,6 +320,7 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
 
       const rawPayloadJson = event.payloadJson as Prisma.InputJsonValue;
 
+      let createdContactId: string | null = null;
       const result = await prisma.$transaction(async (tx) => {
         // Safe Contact Upsert
         const candidates = await tx.contact.findMany({
@@ -356,6 +358,15 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
               where: { id: contactId },
               data: updateData,
             });
+            await tx.timelineEvent?.create?.({
+              data: {
+                workspaceId,
+                contactId,
+                actorType: "system",
+                eventType: "contact.updated",
+                title: "Contato atualizado",
+              },
+            });
           }
         } else {
           const newContact = await tx.contact.create({
@@ -369,6 +380,16 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
             },
           });
           contactId = newContact.id;
+          createdContactId = newContact.id;
+          await tx.timelineEvent?.create?.({
+            data: {
+              workspaceId,
+              contactId,
+              actorType: "system",
+              eventType: "contact.created",
+              title: "Contato criado",
+            },
+          });
         }
 
         // Create LeadEvent
@@ -382,6 +403,16 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
             sourceChannel,
             occurredAt,
             rawPayload: rawPayloadJson,
+          },
+        });
+        await tx.timelineEvent?.create?.({
+          data: {
+            workspaceId,
+            contactId,
+            actorType: "system",
+            eventType: "lead_event.created",
+            title: "Nova entrada de lead",
+            metadata: { leadEventId: leadEvent.id, ingestionMethod: IngestionMethod.WEBHOOK },
           },
         });
 
@@ -416,6 +447,15 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
 
         return updatedEvent;
       });
+
+      if (createdContactId) {
+        await enqueueAutomationEvent({
+          workspaceId,
+          eventId: `contact-${createdContactId}`,
+          eventType: "CONTACT_CREATED",
+          contactId: createdContactId,
+        });
+      }
 
       return `PROCESSED_EVENT_${result.id}`;
     } catch (error) {

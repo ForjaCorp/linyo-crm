@@ -157,7 +157,7 @@ export default function WebhookDetailPage() {
     return (
       <RoleGuard allowedRoles={["ADMIN", "MANAGER"]}>
         <div className="flex h-64 items-center justify-center">
-          <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-action border-t-transparent rounded-full animate-spin" />
         </div>
       </RoleGuard>
     );
@@ -167,12 +167,12 @@ export default function WebhookDetailPage() {
     return (
       <RoleGuard allowedRoles={["ADMIN", "MANAGER"]}>
         <div className="space-y-6">
-          <div className="rounded-lg border border-red-800 bg-red-900/30 p-4 text-sm text-red-200">
+          <div className="bubble border border-danger bg-danger/10 p-4 text-sm text-danger">
             {error || "Webhook não encontrado."}
           </div>
           <Link
             href="/dashboard/integrations/incoming-webhooks"
-            className="inline-flex rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
+            className="inline-flex bubble bg-ink-soft px-4 py-2 text-sm font-semibold text-ink transition hover:bg-ink-soft"
           >
             Voltar para Webhooks
           </Link>
@@ -194,35 +194,35 @@ export default function WebhookDetailPage() {
         {/* Breadcrumb / Action header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-sm text-slate-400">
-              <Link href="/dashboard/integrations" className="hover:text-indigo-400 transition">
+            <div className="flex items-center gap-2 text-sm text-ink-soft">
+              <Link href="/dashboard/integrations" className="hover:text-ink transition">
                 Integrações
               </Link>
               <span>/</span>
               <Link
                 href="/dashboard/integrations/incoming-webhooks"
-                className="hover:text-indigo-400 transition"
+                className="hover:text-ink transition"
               >
                 Webhooks de Entrada
               </Link>
               <span>/</span>
-              <span className="text-slate-200">{webhook.name}</span>
+              <span className="text-ink-soft">{webhook.name}</span>
             </div>
-            <h2 className="text-3xl font-bold tracking-tight text-white">{webhook.name}</h2>
-            <p className="text-sm text-slate-400">
+            <h2 className="text-3xl font-bold tracking-tight text-ink">{webhook.name}</h2>
+            <p className="text-sm text-ink-soft">
               Detalhamento de mapeamento de dados e histórico de recebimento.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
               href={`/dashboard/integrations/incoming-webhooks/${webhook.id}/edit`}
-              className="inline-flex items-center justify-center rounded-lg bg-slate-800 border border-slate-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shadow-sm"
+              className="inline-flex items-center justify-center bubble bg-ink-soft border border-ink-soft px-4 py-2 text-sm font-semibold text-ink transition hover:bg-ink-soft "
             >
               Editar Configurações
             </Link>
             <Link
               href="/dashboard/integrations/incoming-webhooks"
-              className="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-2 text-sm font-semibold text-slate-300 transition hover:bg-slate-850"
+              className="inline-flex items-center justify-center bubble border border-ink-soft bg-ink-soft/40 px-4 py-2 text-sm font-semibold text-ink-soft transition hover:bg-ink-soft"
             >
               Voltar
             </Link>
@@ -232,14 +232,14 @@ export default function WebhookDetailPage() {
         {/* Webhook Connection & Mapping Details Grid */}
         <div className="grid gap-6 md:grid-cols-3">
           {/* Endpoint Details */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 space-y-4 md:col-span-2">
-            <h3 className="text-base font-bold text-white border-b border-slate-800 pb-2 flex items-center justify-between">
+          <div className="bubble border border-ink-soft bg-ink-soft/40 p-6 space-y-4 md:col-span-2">
+            <h3 className="text-base font-bold text-ink border-b border-ink-soft pb-2 flex items-center justify-between">
               <span>Endpoints de Conexão</span>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-medium ${
                   webhook.status === "ACTIVE"
-                    ? "bg-emerald-500/10 text-emerald-400"
-                    : "bg-slate-500/10 text-slate-400"
+                    ? "bg-success/10 text-success"
+                    : "bg-ink-soft/10 text-ink-soft"
                 }`}
               >
                 {webhook.status === "ACTIVE" ? "Ativo" : "Inativo"}
@@ -248,77 +248,74 @@ export default function WebhookDetailPage() {
 
             <div className="space-y-4 text-sm">
               <div className="space-y-1">
-                <span className="block text-xs font-semibold text-slate-400">
-                  Endpoint Relativo
-                </span>
-                <div className="rounded-md border border-slate-800 bg-slate-950 px-3 py-2.5 font-mono text-xs text-slate-300 break-all select-all">
+                <span className="block text-sm font-semibold text-ink-soft">Endpoint Relativo</span>
+                <div className="bubble border border-ink-soft bg-ink-soft px-3 py-2.5 font-mono text-sm text-ink-soft break-all select-all">
                   {relativePath}
                 </div>
               </div>
 
               {absoluteUrl && (
                 <div className="space-y-1">
-                  <span className="block text-xs font-semibold text-slate-400">URL Completa</span>
-                  <div className="rounded-md border border-slate-800 bg-slate-950 px-3 py-2.5 font-mono text-xs text-indigo-300 break-all select-all">
+                  <span className="block text-sm font-semibold text-ink-soft">URL Completa</span>
+                  <div className="bubble border border-ink-soft bg-ink-soft px-3 py-2.5 font-mono text-sm text-ink break-all select-all">
                     {absoluteUrl}
                   </div>
                 </div>
               )}
 
-              <div className="rounded-md bg-slate-900/80 border border-slate-800 p-4 text-xs text-slate-400">
-                <span className="font-semibold block text-slate-300 mb-1">Nota de Conexão</span>
-                Substitua{" "}
-                <code className="font-mono text-indigo-300">****{webhook.tokenLast4}</code> pelo
+              <div className="bubble bg-ink-soft/80 border border-ink-soft p-4 text-sm text-ink-soft">
+                <span className="font-semibold block text-ink-soft mb-1">Nota de Conexão</span>
+                Substitua <code className="font-mono text-ink">****{webhook.tokenLast4}</code> pelo
                 token recebido no momento da criação para autenticar chamadas externas.
               </div>
             </div>
           </div>
 
           {/* Mapping rules details */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 space-y-4">
-            <h3 className="text-base font-bold text-white border-b border-slate-800 pb-2">
+          <div className="bubble border border-ink-soft bg-ink-soft/40 p-6 space-y-4">
+            <h3 className="text-base font-bold text-ink border-b border-ink-soft pb-2">
               Regras de Mapeamento
             </h3>
 
-            <div className="space-y-4 text-xs">
+            <div className="space-y-4 text-sm">
               {/* Contact Fields */}
               <div className="space-y-2">
-                <span className="font-bold text-slate-400 block uppercase tracking-wider">
+                <span className="font-bold text-ink-soft block uppercase tracking-wider">
                   Contato (Paths)
                 </span>
                 <div className="space-y-1.5 font-mono">
-                  <div className="flex justify-between border-b border-slate-800/60 pb-1">
-                    <span className="text-slate-500">Telefone:</span>
-                    <span className="text-white font-semibold">{contactMapping.phone}</span>
+                  <div className="flex justify-between border-b border-ink-soft/60 pb-1">
+                    <span className="text-ink-soft">Telefone:</span>
+                    <span className="text-ink font-semibold">{contactMapping.phone}</span>
                   </div>
-                  <div className="flex justify-between border-b border-slate-800/60 pb-1">
-                    <span className="text-slate-500">Nome:</span>
-                    <span className="text-slate-300">{contactMapping.name || "-"}</span>
+                  <div className="flex justify-between border-b border-ink-soft/60 pb-1">
+                    <span className="text-ink-soft">Nome:</span>
+                    <span className="text-ink-soft">{contactMapping.name || "-"}</span>
                   </div>
                   <div className="flex justify-between pb-1">
-                    <span className="text-slate-500">E-mail:</span>
-                    <span className="text-slate-300">{contactMapping.email || "-"}</span>
+                    <span className="text-ink-soft">E-mail:</span>
+                    <span className="text-ink-soft">{contactMapping.email || "-"}</span>
                   </div>
                 </div>
               </div>
 
               {/* LeadEvent fields */}
               <div className="space-y-2 pt-2">
-                <span className="font-bold text-slate-400 block uppercase tracking-wider">
+                <span className="font-bold text-ink-soft block uppercase tracking-wider">
                   Evento de Lead (Valores fixos)
                 </span>
                 <div className="space-y-1.5 font-mono">
-                  <div className="flex justify-between border-b border-slate-800/60 pb-1">
-                    <span className="text-slate-500">Tipo:</span>
-                    <span className="text-slate-300">{leadEventMapping.eventType || "-"}</span>
+                  <div className="flex justify-between border-b border-ink-soft/60 pb-1">
+                    <span className="text-ink-soft">Tipo:</span>
+                    <span className="text-ink-soft">{leadEventMapping.eventType || "-"}</span>
                   </div>
-                  <div className="flex justify-between border-b border-slate-800/60 pb-1">
-                    <span className="text-slate-500">Origem/Plataforma:</span>
-                    <span className="text-slate-300">{leadEventMapping.sourcePlatform || "-"}</span>
+                  <div className="flex justify-between border-b border-ink-soft/60 pb-1">
+                    <span className="text-ink-soft">Origem/Plataforma:</span>
+                    <span className="text-ink-soft">{leadEventMapping.sourcePlatform || "-"}</span>
                   </div>
                   <div className="flex justify-between pb-1">
-                    <span className="text-slate-500">Canal:</span>
-                    <span className="text-slate-300">{leadEventMapping.sourceChannel || "-"}</span>
+                    <span className="text-ink-soft">Canal:</span>
+                    <span className="text-ink-soft">{leadEventMapping.sourceChannel || "-"}</span>
                   </div>
                 </div>
               </div>
@@ -327,18 +324,18 @@ export default function WebhookDetailPage() {
         </div>
 
         {/* Event Logs Card */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="bubble border border-ink-soft bg-ink-soft/40 p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-ink-soft pb-3">
             <div>
-              <h3 className="text-lg font-bold text-white">Log de Eventos</h3>
-              <p className="text-xs text-slate-400">
+              <h3 className="text-lg font-bold text-ink">Log de Eventos</h3>
+              <p className="text-sm text-ink-soft">
                 Listagem de payloads recebidos por este webhook.
               </p>
             </div>
             <button
               onClick={() => fetchEvents(currentPage)}
               type="button"
-              className="text-xs text-indigo-400 hover:underline"
+              className="text-sm text-ink hover:underline"
             >
               Recarregar Logs
             </button>
@@ -346,18 +343,18 @@ export default function WebhookDetailPage() {
 
           {isLoadingEvents ? (
             <div className="flex h-36 items-center justify-center">
-              <div className="w-6 h-6 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+              <div className="w-6 h-6 border-4 border-action border-t-transparent rounded-full animate-spin" />
             </div>
           ) : events.length === 0 ? (
-            <div className="py-8 text-center text-slate-500 text-sm">
+            <div className="py-8 text-center text-ink-soft text-sm">
               Nenhum evento recebido ainda para este webhook.
             </div>
           ) : (
             <div className="space-y-4">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
+                <table className="w-full text-left border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-slate-850 bg-slate-950/40 font-semibold uppercase tracking-wider text-slate-400">
+                    <tr className="border-b border-ink-soft bg-ink-soft/40 font-semibold uppercase tracking-wider text-ink-soft">
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3">Recebido em</th>
                       <th className="px-4 py-3">ID Externo</th>
@@ -366,7 +363,7 @@ export default function WebhookDetailPage() {
                       <th className="px-4 py-3">Erro</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800 text-slate-350">
+                  <tbody className="divide-y divide-ink-soft text-ink-soft">
                     {events.map((event) => (
                       <tr
                         key={event.id}
@@ -377,26 +374,26 @@ export default function WebhookDetailPage() {
                           }
                         }}
                         tabIndex={0}
-                        className="hover:bg-slate-800/40 cursor-pointer transition"
+                        className="hover:bg-ink-soft/40 cursor-pointer transition"
                       >
                         <td className="px-4 py-3">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-semibold tracking-wide uppercase ${
                               event.status === "PROCESSED"
-                                ? "bg-emerald-500/10 text-emerald-400"
+                                ? "bg-success/10 text-success"
                                 : event.status === "FAILED"
-                                  ? "bg-red-500/10 text-red-400"
+                                  ? "bg-danger/10 text-danger"
                                   : event.status === "QUEUED" || event.status === "PROCESSING"
-                                    ? "bg-blue-500/10 text-blue-400"
+                                    ? "bg-action/10 text-ink"
                                     : event.status === "IGNORED" || event.status === "DUPLICATE"
-                                      ? "bg-slate-500/10 text-slate-400"
-                                      : "bg-indigo-500/10 text-indigo-400"
+                                      ? "bg-ink-soft/10 text-ink-soft"
+                                      : "bg-action/10 text-ink"
                             }`}
                           >
                             {event.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-slate-400">
+                        <td className="px-4 py-3 font-mono text-sm text-ink-soft">
                           {new Date(event.receivedAt).toLocaleDateString("pt-BR", {
                             day: "2-digit",
                             month: "2-digit",
@@ -406,16 +403,16 @@ export default function WebhookDetailPage() {
                             second: "2-digit",
                           })}
                         </td>
-                        <td className="px-4 py-3 font-mono text-slate-400 max-w-[120px] truncate">
+                        <td className="px-4 py-3 font-mono text-ink-soft max-w-[120px] truncate">
                           {event.externalEventId || "-"}
                         </td>
-                        <td className="px-4 py-3 font-mono text-slate-400 max-w-[180px] truncate">
+                        <td className="px-4 py-3 font-mono text-ink-soft max-w-[180px] truncate">
                           {event.dedupeKey}
                         </td>
-                        <td className="px-4 py-3 font-mono text-center text-slate-400">
+                        <td className="px-4 py-3 font-mono text-center text-ink-soft">
                           {event.attemptCount}
                         </td>
-                        <td className="px-4 py-3 text-red-400 max-w-[200px] truncate">
+                        <td className="px-4 py-3 text-danger max-w-[200px] truncate">
                           {event.errorMessage || "-"}
                         </td>
                       </tr>
@@ -425,10 +422,10 @@ export default function WebhookDetailPage() {
               </div>
 
               {/* Pagination controls */}
-              <div className="flex items-center justify-between border-t border-slate-800 pt-4 text-sm">
-                <span className="text-slate-400 text-xs">
-                  Página <span className="font-semibold text-slate-200">{currentPage}</span> de{" "}
-                  <span className="font-semibold text-slate-200">{totalPages}</span> (Total:{" "}
+              <div className="flex items-center justify-between border-t border-ink-soft pt-4 text-sm">
+                <span className="text-ink-soft text-sm">
+                  Página <span className="font-semibold text-ink-soft">{currentPage}</span> de{" "}
+                  <span className="font-semibold text-ink-soft">{totalPages}</span> (Total:{" "}
                   {totalEvents})
                 </span>
                 <div className="flex gap-2">
@@ -436,7 +433,7 @@ export default function WebhookDetailPage() {
                     disabled={currentPage <= 1 || isLoadingEvents}
                     onClick={() => setCurrentPage((p) => p - 1)}
                     type="button"
-                    className="rounded border border-slate-800 bg-slate-900/60 hover:bg-slate-800 px-3 py-1.5 text-xs text-slate-300 transition disabled:opacity-50"
+                    className="rounded border border-ink-soft bg-ink-soft/60 hover:bg-ink-soft px-3 py-1.5 text-sm text-ink-soft transition disabled:opacity-50"
                   >
                     Anterior
                   </button>
@@ -444,7 +441,7 @@ export default function WebhookDetailPage() {
                     disabled={currentPage >= totalPages || isLoadingEvents}
                     onClick={() => setCurrentPage((p) => p + 1)}
                     type="button"
-                    className="rounded border border-slate-800 bg-slate-900/60 hover:bg-slate-800 px-3 py-1.5 text-xs text-slate-300 transition disabled:opacity-50"
+                    className="rounded border border-ink-soft bg-ink-soft/60 hover:bg-ink-soft px-3 py-1.5 text-sm text-ink-soft transition disabled:opacity-50"
                   >
                     Próxima
                   </button>
@@ -461,21 +458,21 @@ export default function WebhookDetailPage() {
             <button
               onClick={() => setSelectedEventId(null)}
               type="button"
-              className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity w-full h-full cursor-default"
+              className="fixed inset-0 bg-ink-soft/70  transition-opacity w-full h-full cursor-default"
               aria-label="Fechar modal"
             />
 
             {/* Panel container */}
-            <div className="w-screen max-w-xl transform bg-slate-900 border-l border-slate-800 shadow-2xl transition-all duration-300 ease-in-out flex flex-col h-full relative z-10">
-              <header className="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+            <div className="w-screen max-w-xl transform bg-ink-soft border-l border-ink-soft  transition-all duration-300 ease-in-out flex flex-col h-full relative z-10">
+              <header className="px-6 py-5 border-b border-ink-soft flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-bold text-white">Detalhes do Evento</h3>
-                  <p className="text-xs text-slate-400 font-mono">ID: {selectedEventId}</p>
+                  <h3 className="text-lg font-bold text-ink">Detalhes do Evento</h3>
+                  <p className="text-sm text-ink-soft font-mono">ID: {selectedEventId}</p>
                 </div>
                 <button
                   onClick={() => setSelectedEventId(null)}
                   type="button"
-                  className="rounded-md text-slate-400 hover:text-white hover:bg-slate-800 px-2 py-1 text-sm font-bold transition"
+                  className="bubble text-ink-soft hover:text-ink hover:bg-ink-soft px-2 py-1 text-sm font-bold transition"
                 >
                   ✕ Fechar
                 </button>
@@ -484,12 +481,12 @@ export default function WebhookDetailPage() {
               <main className="flex-1 overflow-y-auto p-6 space-y-6 text-sm">
                 {isLoadingDetail && (
                   <div className="flex h-48 items-center justify-center">
-                    <div className="w-6 h-6 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-6 h-6 border-4 border-action border-t-transparent rounded-full animate-spin" />
                   </div>
                 )}
 
                 {detailError && (
-                  <div className="rounded-md border border-red-800 bg-red-900/30 p-4 text-xs text-red-200">
+                  <div className="bubble border border-danger bg-danger/10 p-4 text-sm text-danger">
                     {detailError}
                   </div>
                 )}
@@ -497,41 +494,41 @@ export default function WebhookDetailPage() {
                 {eventDetail && (
                   <div className="space-y-6">
                     {/* Metadata Card */}
-                    <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-4 space-y-3 font-mono text-xs">
-                      <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                        <span className="text-slate-500">Status:</span>
-                        <span className="text-indigo-400 font-semibold">{eventDetail.status}</span>
+                    <div className="bubble border border-ink-soft bg-ink-soft/40 p-4 space-y-3 font-mono text-sm">
+                      <div className="flex justify-between border-b border-ink-soft/80 pb-1.5">
+                        <span className="text-ink-soft">Status:</span>
+                        <span className="text-ink font-semibold">{eventDetail.status}</span>
                       </div>
-                      <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                        <span className="text-slate-500">Dedupe Key:</span>
-                        <span className="text-slate-350 break-all text-[11px]">
+                      <div className="flex justify-between border-b border-ink-soft/80 pb-1.5">
+                        <span className="text-ink-soft">Dedupe Key:</span>
+                        <span className="text-ink-soft break-all text-sm">
                           {eventDetail.dedupeKey}
                         </span>
                       </div>
-                      <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                        <span className="text-slate-500">ID Externo:</span>
-                        <span className="text-slate-350">{eventDetail.externalEventId || "-"}</span>
+                      <div className="flex justify-between border-b border-ink-soft/80 pb-1.5">
+                        <span className="text-ink-soft">ID Externo:</span>
+                        <span className="text-ink-soft">{eventDetail.externalEventId || "-"}</span>
                       </div>
-                      <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                        <span className="text-slate-500">Recebido em:</span>
-                        <span className="text-slate-350">
+                      <div className="flex justify-between border-b border-ink-soft/80 pb-1.5">
+                        <span className="text-ink-soft">Recebido em:</span>
+                        <span className="text-ink-soft">
                           {new Date(eventDetail.receivedAt).toLocaleString("pt-BR")}
                         </span>
                       </div>
                       <div className="flex justify-between pb-1.5">
-                        <span className="text-slate-500">Processado em:</span>
-                        <span className="text-slate-350">
+                        <span className="text-ink-soft">Processado em:</span>
+                        <span className="text-ink-soft">
                           {eventDetail.processedAt
                             ? new Date(eventDetail.processedAt).toLocaleString("pt-BR")
                             : "-"}
                         </span>
                       </div>
                       {eventDetail.contactId && (
-                        <div className="flex justify-between border-t border-slate-850 pt-1.5">
-                          <span className="text-slate-500">Contato Criado/Atualizado:</span>
+                        <div className="flex justify-between border-t border-ink-soft pt-1.5">
+                          <span className="text-ink-soft">Contato Criado/Atualizado:</span>
                           <Link
                             href={`/dashboard/contacts/${eventDetail.contactId}`}
-                            className="text-indigo-400 underline font-semibold"
+                            className="text-ink underline font-semibold"
                           >
                             Ver Contato
                           </Link>
@@ -541,14 +538,12 @@ export default function WebhookDetailPage() {
 
                     {/* Error information if failed */}
                     {eventDetail.status === "FAILED" && (
-                      <div className="rounded-lg border border-red-900/50 bg-red-950/20 p-4 text-xs text-red-300 space-y-1">
-                        <span className="font-bold block uppercase tracking-wider text-[10px] text-red-400">
+                      <div className="bubble border border-danger/50 bg-danger/10 p-4 text-sm text-danger space-y-1">
+                        <span className="font-bold block uppercase tracking-wider text-sm text-danger">
                           Erro de Execução
                         </span>
                         {eventDetail.errorCode && (
-                          <p className="font-mono text-slate-400">
-                            Código: {eventDetail.errorCode}
-                          </p>
+                          <p className="font-mono text-ink-soft">Código: {eventDetail.errorCode}</p>
                         )}
                         <p>{eventDetail.errorMessage || "Erro não detalhado pelo processador."}</p>
                       </div>
@@ -556,11 +551,11 @@ export default function WebhookDetailPage() {
 
                     {/* Payload JSON */}
                     <div className="space-y-1.5">
-                      <span className="block text-xs font-bold text-slate-400 uppercase tracking-wider">
+                      <span className="block text-sm font-bold text-ink-soft uppercase tracking-wider">
                         Payload Recebido (JSON Mascarado)
                       </span>
-                      <div className="rounded-lg border border-slate-800 bg-slate-950 overflow-hidden">
-                        <pre className="p-4 font-mono text-[11px] text-slate-300 overflow-x-auto max-h-64 scrollbar-thin">
+                      <div className="bubble border border-ink-soft bg-ink-soft overflow-hidden">
+                        <pre className="p-4 font-mono text-sm text-ink-soft overflow-x-auto max-h-64 scrollbar-thin">
                           <code>{JSON.stringify(eventDetail.payloadJson, null, 2)}</code>
                         </pre>
                       </div>
@@ -569,11 +564,11 @@ export default function WebhookDetailPage() {
                     {/* Headers JSON */}
                     {eventDetail.headersJson && (
                       <div className="space-y-1.5">
-                        <span className="block text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        <span className="block text-sm font-bold text-ink-soft uppercase tracking-wider">
                           Headers HTTP (JSON Mascarado)
                         </span>
-                        <div className="rounded-lg border border-slate-800 bg-slate-950 overflow-hidden">
-                          <pre className="p-4 font-mono text-[11px] text-slate-400 overflow-x-auto max-h-48 scrollbar-thin">
+                        <div className="bubble border border-ink-soft bg-ink-soft overflow-hidden">
+                          <pre className="p-4 font-mono text-sm text-ink-soft overflow-x-auto max-h-48 scrollbar-thin">
                             <code>{JSON.stringify(eventDetail.headersJson, null, 2)}</code>
                           </pre>
                         </div>

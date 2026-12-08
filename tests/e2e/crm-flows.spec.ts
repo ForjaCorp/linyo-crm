@@ -501,7 +501,7 @@ test("lets a seller claim an unassigned conversation and qualify it", async ({ p
 
   await page.getByRole("button", { name: "Assumir", exact: true }).click();
   await expect(page.getByText("Você está atendendo esta conversa")).toBeVisible();
-  await page.getByRole("button", { name: "Qualificar" }).click();
+  await page.getByRole("button", { name: "Virar venda" }).click();
   await expect(page.getByText("Oportunidade criada no funil")).toBeVisible();
 });
 
@@ -587,5 +587,41 @@ test("manages local settings and updates the default tab loaded in the inbox", a
   });
   await page.goto("http://localhost:3000/dashboard/inbox");
   const mineTabButton = page.getByRole("button", { name: "Minhas", exact: true });
-  await expect(mineTabButton).toHaveClass(/text-brand-orange/);
+  await expect(mineTabButton).toHaveClass(/bg-canvas.*text-ink/);
+});
+
+test("Enter in the quick reply fields does not send the chat message", async ({ page }) => {
+  const posted: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") posted.push(new URL(request.url()).pathname);
+  });
+  await mockAuthenticatedSession(page, {
+    "/v1/conversations": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [
+            {
+              id: "conversation-e2e",
+              status: "OPEN",
+              unreadCount: 0,
+              lastMessageAt: null,
+              assigneeId: null,
+              assignee: null,
+              contact: { id: "contact-e2e", name: "João Silva", phoneE164: "+5582999999999" },
+            },
+          ],
+        }),
+      }),
+    "/v1/conversations/conversation-e2e/messages": async (route) =>
+      route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [] }) }),
+  });
+  await page.goto("http://localhost:3000/dashboard/inbox?conversationId=conversation-e2e");
+  await page.getByPlaceholder("Digite uma mensagem...").fill("rascunho");
+  await page.getByText("Criar resposta rápida").first().click();
+  await page.getByLabel("Nome da resposta rápida").fill("Oi");
+  await page.getByLabel("Texto da resposta rápida").fill("Olá!");
+  await page.getByLabel("Texto da resposta rápida").press("Enter");
+  await expect.poll(() => posted).toContain("/v1/conversations/quick-replies");
+  expect(posted).not.toContain("/v1/conversations/conversation-e2e/messages");
 });

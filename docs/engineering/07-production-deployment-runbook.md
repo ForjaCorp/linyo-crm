@@ -57,7 +57,7 @@ Have these ready before creating application resources:
    pointing to the VPS public IPv4 address. Allow inbound TCP `80` and `443` to
    the Coolify proxy; restrict SSH and the Coolify administration endpoint.
 3. A GitHub App source in Coolify installed for the `ForjaCorp` organization
-   with access to the private `linyo-crm` repository. In Coolify, open Sources,
+   with access to the `linyo-crm` repository. In Coolify, open Sources,
    add a GitHub App, complete the GitHub authorization/install flow for the
    organization, and grant repository access to `linyo-crm`. Use Coolify's
    automated GitHub App installation when available; it creates the provider
@@ -235,6 +235,7 @@ embedded value. The root Dockerfile declares the corresponding `ARG`s.
 | `EVOLUTION_API_KEY` | Same key as Evolution `AUTHENTICATION_API_KEY` |
 | `EVOLUTION_WEBHOOK_URL` | `https://api.<domain>/v1/webhooks/evolution` |
 | `EVOLUTION_WEBHOOK_SECRET` | Separate secret sent in the webhook `apikey` header |
+| `WEBHOOK_SIGNING_SECRET` | Strong shared encryption key (at least 32 bytes), identical in API and Worker; keep stable for stored webhook secrets |
 
 `SUPABASE_JWKS_URL` is the production token-validation setting. If it is
 present, the API uses its public keys and accepts RS256/ES256; it does not fall
@@ -251,12 +252,13 @@ actual callback URL is supplied through `EVOLUTION_WEBHOOK_URL`.
 | `REDIS_URL` | Same internal Redis URL as API |
 | `EVOLUTION_API_URL` | Same internal Evolution alias as API |
 | `EVOLUTION_API_KEY` | Same key as Evolution `AUTHENTICATION_API_KEY` |
+| `WEBHOOK_SIGNING_SECRET` | Same stable encryption key configured in the API |
 
 The Worker has no HTTP port. API/Worker do not need the browser Supabase
-publishable key. `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `WEBHOOK_SIGNING_SECRET`,
-and the R2 variables currently have no `process.env` consumer in the app
-packages; do not treat them as required for this topology. If code begins using
-them, update the runtime contract and this table with that feature.
+publishable key. `WEBHOOK_SIGNING_SECRET` encrypts signing secrets at rest and
+must remain identical and stable in both services. Rotating it requires
+re-encrypting stored webhook secrets first. `SUPABASE_URL`,
+`SUPABASE_ANON_KEY` and the R2 variables are not required by this topology.
 
 ### 7.1 Container health checks
 

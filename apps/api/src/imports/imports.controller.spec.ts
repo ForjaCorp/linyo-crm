@@ -28,8 +28,22 @@ describe("ImportsController", () => {
     controller.confirm("job-1", { id: "ws-1" });
     expect(service.list).toHaveBeenCalledWith("ws-1");
     expect(service.get).toHaveBeenCalledWith("ws-1", "job-1");
-    expect(service.mapColumns).toHaveBeenCalledWith("ws-1", "job-1", { phone: "telefone" }, true);
+    expect(service.mapColumns).toHaveBeenCalledWith(
+      "ws-1",
+      "job-1",
+      { phone: "telefone" },
+      true,
+      [],
+    );
     expect(service.confirm).toHaveBeenCalledWith("ws-1", "job-1");
+  });
+
+  it("rejects malformed bulk tag identifiers", () => {
+    vi.clearAllMocks();
+    expect(() =>
+      controller.map("job-1", { mapping: { phone: "telefone" }, bulkTagIds: [4] }, { id: "ws-1" }),
+    ).toThrow("bulkTagIds deve ser uma lista");
+    expect(service.mapColumns).not.toHaveBeenCalled();
   });
 
   it("sends a downloadable CSV with attachment headers", async () => {

@@ -20,16 +20,15 @@ Este épico permite que vendedores e gestores acompanhem oportunidades ativas de
 ### Entra no Épico:
 *   **Pipeline Default:** Integração com os pipelines e stages criados no EPIC-02.
 *   **Visualização Kanban:** Tela interativa listando os cards das oportunidades separadas por etapa (coluna).
-*   **Movimentação Interativa:** Capacidade do vendedor alterar a etapa do deal diretamente do painel Kanban.
+*   **Movimentação Interativa:** Capacidade do vendedor alterar a etapa pelo seletor ou arrastar o card entre colunas com mouse, toque e teclado.
 *   **Fluxo de Venda Ganha:** Finalização da jornada de venda ao mover para a etapa `won`.
 *   **Fluxo de Venda Perdida e Motivo:** Modal obrigatório solicitando um `LostReason` ao mover a oportunidade para a etapa de tipo `lost`.
 *   **Atualização de Estado:** Integração do frontend com a API para realizar `PATCH` do deal e *refetch* automático da interface, mantendo a consistência visual.
 
 ### Não entra no Épico (Fora do Escopo):
-*   *Drag-and-drop sofisticado* (Neste MVP o movimento ocorre de forma mais estável através de um seletor no próprio card).
 *   *Múltiplos funis customizados* na interface (O sistema sempre renderiza o pipeline default do workspace ativo).
 *   *Filtros avançados* por origem, tag, responsável (Fica para expansões futuras do painel).
-*   *Automações visuais* acionadas pela mudança de etapa.
+*   Automações simples acionadas pela mudança de etapa (EPIC-13).
 
 ---
 
@@ -46,6 +45,7 @@ A execução do EPIC-03 foi centrada na camada de Frontend (Next.js), uma vez qu
 | **3.3** | Componente Base KanbanBoard | `done` | Construção das colunas dinâmicas extraídas de `stages` da API, exibindo os respectivos cards. |
 | **3.4** | Componente Interativo DealCard | `done` | Renderização semântica da oportunidade, contendo select para alteração direta do status. |
 | **3.5** | Lógica de Ganho/Perda e LostDealModal | `done` | Interceptação visual caso a etapa selecionada seja `lost`, disparando a modal para justificar perda antes de concluir o `PATCH`. |
+| **3.6** | Arrastar cards entre etapas | `done` | Drag-and-drop acessível por mouse, toque e teclado, com atualização otimista, recuperação em caso de recusa e manutenção do seletor e do motivo obrigatório de perda. |
 
 ---
 
@@ -61,7 +61,7 @@ A execução do EPIC-03 foi centrada na camada de Frontend (Next.js), uma vez qu
 
 #### Tarefa 3.3 e 3.4 — Kanban Board e DealCard
 *   **Objetivo**: Listar as etapas com estabilidade e responsividade, garantindo que o vendedor veja os deals no pipeline correto.
-*   **Decisão de Estabilidade (Sem Drag and Drop)**: Decidimos adiar o uso de bibliotecas de DnD pesadas para o momento pós-MVP. Em vez disso, o `DealCard.tsx` encapsula um `<select>` de etapas, disparando as movimentações com extrema segurança e menor incidência de bugs de estado local.
+*   **Movimentação por seletor e drag-and-drop**: O `DealCard.tsx` mantém o `<select>` de etapas e oferece uma alça de arraste acessível. `@dnd-kit/core` habilita o movimento entre colunas por mouse, toque e teclado; a API continua sendo a autoridade para persistir a etapa.
 *   **Melhorias Visuais no Card**: 
     - Lógica customizada de títulos inteligente (Prioriza o nome do Contato caso o título do Deal seja genérico "Nova oportunidade").
     - Selos descritivos em português (Ex: META_ADS vira "Meta Ads", WON vira "Ganho").
@@ -77,7 +77,7 @@ A execução do EPIC-03 foi centrada na camada de Frontend (Next.js), uma vez qu
 
 ## 5. Riscos e Cuidados Evitados
 
-*   **Dessincronização Front/Back**: Como o drag and drop otimista foi evitado e foi implementado o `refetch` total a cada mudança de estado (`PATCH`), não existe a chance de um Deal parecer movido localmente mas não ter salvo no banco de dados.
+*   **Dessincronização Front/Back**: A interface antecipa a mudança e restaura o estado anterior quando o `PATCH` falha, em seguida recarrega o board para sincronizar com a API.
 *   **Perda Sem Justificativa**: A UI encapsula a restrição exigindo o preenchimento do modal obrigatório, reduzindo 400 Bad Request que seriam retornados de `DealsService`.
 
 ---

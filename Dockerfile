@@ -106,4 +106,5 @@ COPY --from=worker-build /app/apps/worker/dist ./apps/worker/dist
 RUN pnpm --filter @linyo/database prisma:generate
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:4100/healthz').then((response) => process.exit(response.status === 200 ? 0 : 1)).catch(() => process.exit(1))"
-CMD ["pnpm", "--filter", "@linyo/worker", "start:prod"]
+# The worker may be deployed before the api, so it applies pending migrations too.
+CMD ["sh", "-c", "pnpm --filter @linyo/database prisma:migrate:deploy && exec pnpm --filter @linyo/worker start:prod"]

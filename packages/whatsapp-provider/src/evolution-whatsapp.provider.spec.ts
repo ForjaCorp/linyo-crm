@@ -244,6 +244,41 @@ describe("EvolutionWhatsAppProvider", () => {
     });
   });
 
+  describe("reliability operations", () => {
+    it("deletes and recreates the existing Evolution instance when resetting", async () => {
+      vi.mocked(global.fetch)
+        .mockResolvedValueOnce({ ok: true, status: 204, text: async () => "" } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ instance: { instanceName: "test-instance", status: "connecting" } }),
+        } as Response)
+        .mockResolvedValueOnce({ ok: true, status: 204, text: async () => "" } as Response);
+      await expect(provider.resetInstance("test-instance")).resolves.toMatchObject({
+        instanceId: "test-instance",
+        status: "CONNECTING",
+      });
+      expect(global.fetch).toHaveBeenNthCalledWith(
+        1,
+        "http://localhost:8080/instance/delete/test-instance",
+        expect.objectContaining({ method: "DELETE" }),
+      );
+    });
+
+    it("extracts recent message records from Evolution response", async () => {
+      vi.mocked(global.fetch).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ messages: { records: [{ key: { id: "m1" } }] } }),
+      } as Response);
+      await expect(provider.getRecentMessages("test-instance", 100)).resolves.toEqual([
+        { key: { id: "m1" } },
+      ]);
+      expect(global.fetch).toHaveBeenCalledWith(
+        "http://localhost:8080/chat/findMessages/test-instance",
+        expect.objectContaining({ method: "POST" }),
+      );
+    });
+  });
+
   describe("sendTextMessage", () => {
     it("should send text and return messageId and rawPayload", async () => {
       vi.mocked(global.fetch).mockResolvedValueOnce({
@@ -261,6 +296,25 @@ describe("EvolutionWhatsAppProvider", () => {
       expect(result.rawPayload).toEqual({
         key: { id: "msg-123" },
         status: "PENDING",
+      });
+    });
+
+    it("passes an LID JID through to Evolution unchanged", async () => {
+      vi.mocked(global.fetch).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ key: { id: "msg-lid" } }),
+      } as Response);
+
+      await provider.sendTextMessage({
+        instanceId: "test-instance",
+        to: "123456789012345@lid",
+        text: "Oi",
+      });
+
+      const [, request] = vi.mocked(global.fetch).mock.calls.at(-1) ?? [];
+      expect(JSON.parse(String(request?.body))).toEqual({
+        number: "123456789012345@lid",
+        text: "Oi",
       });
     });
   });

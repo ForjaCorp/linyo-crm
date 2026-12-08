@@ -1,5 +1,6 @@
 import { EvolutionWhatsAppProvider, WHATSAPP_PROVIDER } from "@linyo/whatsapp-provider";
 import { Module } from "@nestjs/common";
+import { AutomationsModule } from "../automations/automations.module";
 import { ContactsModule } from "../contacts/contacts.module";
 import { ConversationsModule } from "../conversations/conversations.module";
 import { DealsModule } from "../deals/deals.module";
@@ -14,6 +15,7 @@ import { WhatsappAccountsService } from "./whatsapp-accounts.service";
 
 @Module({
   imports: [
+    AutomationsModule,
     ContactsModule,
     ConversationsModule,
     MessagesModule,

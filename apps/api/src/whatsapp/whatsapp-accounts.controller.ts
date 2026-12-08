@@ -41,4 +41,14 @@ export class WhatsappAccountsController {
   async disconnectAccount(@ActiveWorkspace() workspace: Workspace, @Param("id") id: string) {
     return this.service.disconnectAccount(workspace.id, id);
   }
+
+  @Post(":id/reset")
+  async resetAccount(@ActiveWorkspace() workspace: Workspace, @Param("id") id: string) {
+    return this.service.resetAccount(workspace.id, id);
+  }
+
+  @Post(":id/backfill")
+  async backfillRecentMessages(@ActiveWorkspace() workspace: Workspace, @Param("id") id: string) {
+    return this.service.backfillRecentMessages(workspace.id, id);
+  }
 }

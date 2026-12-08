@@ -8,6 +8,7 @@ import {
 } from "@/components/kanban/KanbanBoard";
 import { LostDealModal } from "@/components/kanban/LostDealModal";
 import { useAuth } from "@/context/auth-context";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface BoardResult {
@@ -25,6 +26,8 @@ interface LostReason {
 
 export default function PipelinePage() {
   const { apiFetch, activeWorkspace } = useAuth();
+  const searchParams = useSearchParams();
+  const focusedDealId = searchParams.get("dealId");
 
   const [board, setBoard] = useState<BoardResult | null>(null);
   const [lostReasons, setLostReasons] = useState<LostReason[]>([]);
@@ -99,6 +102,13 @@ export default function PipelinePage() {
     loadLostReasons();
   }, [loadBoard, loadLostReasons]);
 
+  useEffect(() => {
+    if (!board || !focusedDealId) return;
+    const card = document.getElementById(`deal-card-${focusedDealId}`);
+    card?.scrollIntoView({ block: "center", behavior: "smooth" });
+    card?.focus({ preventScroll: true });
+  }, [board, focusedDealId]);
+
   const moveStage = async (
     dealId: string,
     pipelineStageId: string,
@@ -106,6 +116,7 @@ export default function PipelinePage() {
     lostReasonNote?: string,
   ) => {
     setActionError(null);
+    const previousBoard = boardRef.current;
 
     // Optimistically move the deal in local board state
     setBoard((prev) => {
@@ -158,7 +169,7 @@ export default function PipelinePage() {
       await loadBoard({ silent: true });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Erro ao mover oportunidade");
-      // Revert optimistic update on failure by pulling fresh state
+      setBoard(previousBoard);
       await loadBoard({ silent: true });
     }
   };
@@ -228,28 +239,28 @@ export default function PipelinePage() {
   return (
     <div className="flex h-[calc(100vh-140px)] flex-col space-y-4">
       <div className="flex-none">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-ink">
           {activeWorkspace?.name}
         </p>
-        <h2 className="text-3xl font-bold tracking-tight text-white">Funil de Vendas</h2>
-        <p className="text-sm text-slate-400">
+        <h2 className="text-3xl font-bold tracking-tight text-ink">Funil de Vendas</h2>
+        <p className="text-sm text-ink-soft">
           Gerencie as oportunidades e feche negócios no {board?.pipeline?.name || "funil"}.
         </p>
       </div>
 
       {boardError && !board && (
-        <div className="rounded-md border border-red-800 bg-red-900/40 p-4 text-sm text-red-200 shadow-sm flex-none">
+        <div className="bubble border border-danger bg-danger/10 p-4 text-sm text-danger  flex-none">
           {boardError}
         </div>
       )}
 
       {actionError && (
-        <div className="rounded-md border border-red-800 bg-red-900/40 p-4 text-sm text-red-200 shadow-sm flex-none flex items-center justify-between">
-          <span>{actionError}</span>
+        <div className="bubble border border-danger bg-danger/10 p-4 text-sm text-danger  flex-none flex items-center justify-between">
+          <span role="alert">{actionError}</span>
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="text-xs underline text-red-300 hover:text-red-200"
+            className="text-sm underline text-danger hover:text-danger"
           >
             Fechar
           </button>
@@ -257,17 +268,17 @@ export default function PipelinePage() {
       )}
 
       {successMessage && (
-        <div className="rounded-md border border-emerald-800 bg-emerald-900/30 p-4 text-sm text-emerald-200 shadow-sm flex-none">
+        <div className="bubble border border-success bg-success/10 p-4 text-sm text-success  flex-none">
           {successMessage}
         </div>
       )}
 
       <div className="flex-1 overflow-hidden">
         {isLoading ? (
-          <div className="flex h-full items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50">
+          <div className="flex h-full items-center justify-center bubble border border-ink-soft bg-ink-soft/50">
             <div className="flex flex-col items-center">
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent mb-4" />
-              <p className="text-sm text-slate-400">Carregando funil...</p>
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-action border-t-transparent mb-4" />
+              <p className="text-sm text-ink-soft">Carregando funil...</p>
             </div>
           </div>
         ) : board?.stages ? (
@@ -277,7 +288,7 @@ export default function PipelinePage() {
             onDiscard={handleOpenDiscard}
           />
         ) : (
-          <div className="flex h-full items-center justify-center rounded-xl border border-slate-800 bg-slate-900/50 text-slate-400">
+          <div className="flex h-full items-center justify-center bubble border border-ink-soft bg-ink-soft/50 text-ink-soft">
             Nenhum funil encontrado.
           </div>
         )}

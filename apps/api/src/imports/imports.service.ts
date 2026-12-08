@@ -78,6 +78,7 @@ export class ImportsService implements OnModuleDestroy {
     importJobId: string,
     mapping: ImportMapping,
     createDeals: boolean,
+    bulkTagIds: string[] = [],
   ) {
     const job = await this.findJob(workspaceId, importJobId);
     if (job.status !== ImportJobStatus.UPLOADED)
@@ -93,6 +94,17 @@ export class ImportsService implements OnModuleDestroy {
         !header.trim()
       )
         throw new BadRequestException("Mapeamento inválido.");
+    }
+    const uniqueBulkTagIds = [...new Set(bulkTagIds)];
+    if (uniqueBulkTagIds.length > 20 || uniqueBulkTagIds.some((id) => typeof id !== "string"))
+      throw new BadRequestException("Selecione no máximo 20 tags.");
+    if (uniqueBulkTagIds.length) {
+      const tags = await prisma.tag.findMany({
+        where: { id: { in: uniqueBulkTagIds }, workspaceId, deletedAt: null },
+        select: { id: true },
+      });
+      if (tags.length !== uniqueBulkTagIds.length)
+        throw new BadRequestException("Uma ou mais tags não foram encontradas neste workspace.");
     }
     const rows = await prisma.importJobRow.findMany({
       where: { workspaceId, importJobId },
@@ -136,14 +148,21 @@ export class ImportsService implements OnModuleDestroy {
         },
         select: { phoneE164: true },
       });
-      for (const contact of contacts) existingVariants.add(contact.phoneE164);
+      for (const contact of contacts) {
+        if (contact.phoneE164) existingVariants.add(contact.phoneE164);
+      }
     }
     const existingCount = validPhones.filter((phone) =>
       buildBrazilPhoneVariants(phone).some((variant) => existingVariants.has(variant)),
     ).length;
     await prisma.importJob.update({
       where: { id: importJobId, workspaceId },
-      data: { columnMapping: mapping, createDeals, duplicateCount: duplicates, errorCount: errors },
+      data: {
+        columnMapping: { ...mapping, __bulkTagIds: uniqueBulkTagIds },
+        createDeals,
+        duplicateCount: duplicates,
+        errorCount: errors,
+      },
     });
     const validRows = rows.length - duplicates - errors;
     return {

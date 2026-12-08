@@ -28,14 +28,19 @@ describe("WhatsappOutboundProcessorService", () => {
     direction: "OUTBOUND",
     content: "Olá!",
     providerMessageId: null,
+    contactId: "contact-1",
     conversation: {
       id: "conv-1",
+      workspaceId: "ws-1",
+      whatsappAccountId: "acc-1",
+      contactId: "contact-1",
       providerChatId: "5511999999999@s.whatsapp.net",
-      contact: { phoneE164: "+5511999999999" },
+      contact: { workspaceId: "ws-1", phoneE164: "+5511999999999" },
     } as unknown as Conversation & { contact: { phoneE164: string } },
-    contact: { phoneE164: "+5511999999999" },
+    contact: { workspaceId: "ws-1", phoneE164: "+5511999999999" },
     whatsappAccount: {
       id: "acc-1",
+      workspaceId: "ws-1",
       evolutionInstanceId: "inst-1",
       status: "CONNECTED",
     } as WhatsAppAccount,
@@ -65,6 +70,27 @@ describe("WhatsappOutboundProcessorService", () => {
 
     expect(providerMock.sendTextMessage).not.toHaveBeenCalled();
     expect(prisma.message.update).not.toHaveBeenCalled();
+  });
+
+  it("does not send when the persisted WhatsApp account belongs to another workspace", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
+      ...baseMessage,
+      whatsappAccount: { ...baseMessage.whatsappAccount, workspaceId: "ws-2" },
+    } as Message);
+    vi.mocked(prisma.message.update).mockResolvedValueOnce({ status: "FAILED" } as Message);
+
+    await expect(service.processJob({ messageId: "msg-1", workspaceId: "ws-1" })).resolves.toBe(
+      "FAILED_MISSING_CONTEXT",
+    );
+
+    expect(providerMock.sendTextMessage).not.toHaveBeenCalled();
+    expect(prisma.message.update).toHaveBeenCalledWith({
+      where: { id: "msg-1" },
+      data: {
+        status: "FAILED",
+        failureReason: "Workspace mismatch in WhatsApp outbound context",
+      },
+    });
   });
 
   it("should ignore a message that is not PENDING", async () => {
@@ -119,6 +145,24 @@ describe("WhatsappOutboundProcessorService", () => {
         }),
       }),
     );
+  });
+
+  it("sends to the persisted LID JID unchanged", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
+      ...baseMessage,
+      conversation: { ...baseMessage.conversation, providerChatId: "123456789012345@lid" },
+    } as Message);
+    providerMock.sendTextMessage.mockResolvedValueOnce({ rawPayload: {} });
+    vi.mocked(prisma.message.update).mockResolvedValueOnce({ status: "SENT" } as Message);
+
+    await expect(service.processJob({ messageId: "msg-1", workspaceId: "ws-1" })).resolves.toBe(
+      "SENT",
+    );
+    expect(providerMock.sendTextMessage).toHaveBeenCalledWith({
+      instanceId: "inst-1",
+      to: "123456789012345@lid",
+      text: "Olá!",
+    });
   });
 
   it("should mark the message as FAILED on the last attempt when the provider throws", async () => {

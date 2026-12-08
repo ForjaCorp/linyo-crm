@@ -6,6 +6,7 @@ import type {
   WhatsAppProvider,
   WhatsAppProviderStatus,
   WhatsAppQRCode,
+  WhatsAppRecentMessage,
 } from "./whatsapp-provider.interface";
 
 interface EvolutionInstanceResponse {
@@ -51,6 +52,12 @@ interface EvolutionMessageResponse {
   };
   id?: string;
   [key: string]: unknown;
+}
+
+interface EvolutionFindMessagesResponse {
+  messages?: { records?: WhatsAppRecentMessage[] } | WhatsAppRecentMessage[];
+  records?: WhatsAppRecentMessage[];
+  data?: WhatsAppRecentMessage[];
 }
 
 export class EvolutionWhatsAppProvider implements WhatsAppProvider {
@@ -272,6 +279,28 @@ export class EvolutionWhatsAppProvider implements WhatsAppProvider {
 
       throw new Error(`Evolution API error: ${response.status} - ${errorData}`);
     }
+  }
+
+  async resetInstance(instanceName: string): Promise<WhatsAppInstanceConnection> {
+    const response = await this.requestEvolution(
+      `/instance/delete/${encodeURIComponent(instanceName)}`,
+      { method: "DELETE" },
+    );
+    if (!response.ok && response.status !== 404) {
+      const errorData = await response.text();
+      throw new Error(`Evolution API error: ${response.status} - ${errorData}`);
+    }
+    return this.createOrConnectInstance(instanceName);
+  }
+
+  async getRecentMessages(instanceId: string, limit: number): Promise<WhatsAppRecentMessage[]> {
+    const response = await this.fetchEvolution<EvolutionFindMessagesResponse>(
+      `/chat/findMessages/${encodeURIComponent(instanceId)}`,
+      { method: "POST", body: JSON.stringify({ where: {}, page: 1, offset: limit }) },
+    );
+    if (Array.isArray(response.messages)) return response.messages;
+    if (Array.isArray(response.messages?.records)) return response.messages.records;
+    return response.records ?? response.data ?? [];
   }
 
   async sendTextMessage(params: SendTextMessageParams): Promise<WhatsAppMessageResult> {

@@ -174,44 +174,40 @@ export default function NewLeadPage() {
   return (
     <div className="space-y-6 font-sans">
       <div className="space-y-1">
-        <h2 className="font-heading text-3xl font-bold tracking-tight text-brand-white">
-          Novo Lead
-        </h2>
-        <p className="text-sm text-brand-white-muted">Adicione um novo lead manualmente.</p>
+        <h2 className="font-heading text-3xl font-bold tracking-tight text-ink">Novo Lead</h2>
+        <p className="text-sm text-ink">Adicione um novo lead manualmente.</p>
       </div>
 
-      <div className="rounded-2xl border border-border-brand bg-brand-purple/20 backdrop-blur-md p-6 shadow-xl relative overflow-hidden">
-        <div className="absolute -top-10 -left-10 w-24 h-24 bg-brand-orange/5 rounded-full blur-2xl pointer-events-none" />
-
-        <div className="mb-6 rounded-xl border border-border-brand/40 bg-brand-purple-dark/50 px-4 py-3 text-sm text-brand-white-muted font-medium">
+      <div className="bubble border border-line bg-surface/20  p-6  relative overflow-hidden">
+        <div className="mb-6 bubble border border-line/40 bg-surface/50 px-4 py-3 text-sm text-ink font-medium">
           Empresa:{" "}
-          <span className="font-heading font-bold text-brand-white ml-1">
+          <span className="font-heading font-bold text-ink ml-1">
             {activeWorkspace?.name || "Carregando..."}
           </span>
         </div>
 
         <form className="space-y-6" onSubmit={handleSubmit}>
           {error ? (
-            <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4.5 text-sm text-red-400">
+            <div className="bubble border border-danger/20 bg-danger/5 p-4.5 text-sm text-danger">
               {error}
             </div>
           ) : null}
 
           {result ? (
-            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-5 text-sm text-emerald-400">
+            <div className="bubble border border-success/20 bg-success/5 p-5 text-sm text-success">
               <p className="font-bold text-base font-heading">Lead criado com sucesso!</p>
-              <p className="mt-1 text-xs text-brand-white-muted">
+              <p className="mt-1 text-sm text-ink">
                 Os registros internos foram gerados automaticamente.
               </p>
               <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
                 <Link
-                  className="text-brand-orange hover:text-brand-orange-hover hover:underline transition"
+                  className="text-ink hover:text-ink-hover hover:underline transition"
                   href="/dashboard/contacts"
                 >
                   Ir para contatos
                 </Link>
                 <Link
-                  className="text-brand-orange hover:text-brand-orange-hover hover:underline transition"
+                  className="text-ink hover:text-ink-hover hover:underline transition"
                   href={`/dashboard/contacts/${result.contact.id}`}
                 >
                   Abrir contato criado
@@ -222,175 +218,169 @@ export default function NewLeadPage() {
 
           <div className="grid gap-5 md:grid-cols-2">
             <label className="space-y-2 text-sm block">
-              <span className="block font-semibold text-brand-white-muted">Nome *</span>
+              <span className="block font-semibold text-ink">Nome *</span>
               <input
                 required
                 value={form.name}
                 onChange={(event) => handleChange("name", event.target.value)}
-                className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange placeholder-brand-purple-muted transition-colors"
+                className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action placeholder-ink-soft transition-colors"
                 placeholder="Ex: João Silva"
               />
             </label>
 
             <label className="space-y-2 text-sm block">
-              <span className="block font-semibold text-brand-white-muted">Telefone *</span>
+              <span className="block font-semibold text-ink">Telefone *</span>
               <input
                 required
                 value={form.phone}
                 onChange={(event) => handleChange("phone", event.target.value)}
-                className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange placeholder-brand-purple-muted transition-colors"
+                className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action placeholder-ink-soft transition-colors"
                 placeholder="Ex: 82999999999"
               />
             </label>
 
             <label className="space-y-2 text-sm block">
-              <span className="block font-semibold text-brand-white-muted">Origem comercial *</span>
+              <span className="block font-semibold text-ink">Origem comercial *</span>
               <select
                 required
                 value={form.sourcePlatform}
                 onChange={(event) => handleChange("sourcePlatform", event.target.value)}
-                className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
               >
-                <option value="" disabled className="bg-brand-purple-dark">
+                <option value="" disabled className="bg-canvas">
                   Selecione uma origem
                 </option>
                 {SOURCE_PLATFORM_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value} className="bg-brand-purple-dark">
+                  <option key={option.value} value={option.value} className="bg-canvas">
                     {option.label}
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-brand-white-muted">
-                Se escolher <strong className="text-brand-white">Outro</strong>, detalhe a origem
-                nos campos avançados.
+              <p className="text-sm text-ink">
+                Se escolher <strong className="text-ink">Outro</strong>, detalhe a origem nos campos
+                avançados.
               </p>
             </label>
 
             <label className="space-y-2 text-sm block">
-              <span className="block font-semibold text-brand-white-muted">Canal comercial *</span>
+              <span className="block font-semibold text-ink">Canal comercial *</span>
               <select
                 required
                 value={form.sourceChannel}
                 onChange={(event) => handleChange("sourceChannel", event.target.value)}
-                className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
               >
-                <option value="" disabled className="bg-brand-purple-dark">
+                <option value="" disabled className="bg-canvas">
                   Selecione um canal
                 </option>
                 {SOURCE_CHANNEL_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value} className="bg-brand-purple-dark">
+                  <option key={option.value} value={option.value} className="bg-canvas">
                     {option.label}
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-brand-white-muted">
-                Se escolher <strong className="text-brand-white">Outro</strong>, detalhe o canal nos
-                campos avançados.
+              <p className="text-sm text-ink">
+                Se escolher <strong className="text-ink">Outro</strong>, detalhe o canal nos campos
+                avançados.
               </p>
             </label>
 
             <label className="space-y-2 text-sm block md:col-span-2">
-              <span className="block font-semibold text-brand-white-muted">Email</span>
+              <span className="block font-semibold text-ink">Email</span>
               <input
                 type="email"
                 value={form.email}
                 onChange={(event) => handleChange("email", event.target.value)}
-                className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange placeholder-brand-purple-muted transition-colors"
+                className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action placeholder-ink-soft transition-colors"
                 placeholder="Ex: joao@email.com"
               />
             </label>
           </div>
 
-          <details className="rounded-xl border border-border-brand/40 bg-brand-purple-dark/20 overflow-hidden">
-            <summary className="cursor-pointer px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-brand-purple-muted hover:text-brand-white transition-colors outline-none select-none">
+          <details className="bubble border border-line/40 bg-surface/20 overflow-hidden">
+            <summary className="cursor-pointer px-4 py-3.5 text-sm font-bold uppercase tracking-wider text-ink-soft hover:text-ink transition-colors outline-none select-none">
               Campos avançados de marketing
             </summary>
-            <div className="grid gap-5 border-t border-border-brand/35 px-4 py-5 md:grid-cols-2 bg-brand-purple-dark/30">
+            <div className="grid gap-5 border-t border-line/35 px-4 py-5 md:grid-cols-2 bg-surface/30">
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">
-                  Origem (texto livre)
-                </span>
+                <span className="block font-semibold text-ink">Origem (texto livre)</span>
                 <input
                   value={form.sourcePlatformRaw}
                   onChange={(event) => handleChange("sourcePlatformRaw", event.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                  className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
                 />
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">
-                  Canal (texto livre)
-                </span>
+                <span className="block font-semibold text-ink">Canal (texto livre)</span>
                 <input
                   value={form.sourceChannelRaw}
                   onChange={(event) => handleChange("sourceChannelRaw", event.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                  className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
                 />
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">UTM Source</span>
+                <span className="block font-semibold text-ink">UTM Source</span>
                 <input
                   value={form.utmSource}
                   onChange={(event) => handleChange("utmSource", event.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                  className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
                 />
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">UTM Medium</span>
+                <span className="block font-semibold text-ink">UTM Medium</span>
                 <input
                   value={form.utmMedium}
                   onChange={(event) => handleChange("utmMedium", event.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                  className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
                 />
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">UTM Campaign</span>
+                <span className="block font-semibold text-ink">UTM Campaign</span>
                 <input
                   value={form.utmCampaign}
                   onChange={(event) => handleChange("utmCampaign", event.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                  className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
                 />
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">Nome da Campanha</span>
+                <span className="block font-semibold text-ink">Nome da Campanha</span>
                 <input
                   value={form.campaignName}
                   onChange={(event) => handleChange("campaignName", event.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                  className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
                 />
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">
-                  Conjunto de Anúncios
-                </span>
+                <span className="block font-semibold text-ink">Conjunto de Anúncios</span>
                 <input
                   value={form.adSetName}
                   onChange={(event) => handleChange("adSetName", event.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                  className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
                 />
               </label>
 
               <label className="space-y-2 text-sm block">
-                <span className="block font-semibold text-brand-white-muted">Nome do Anúncio</span>
+                <span className="block font-semibold text-ink">Nome do Anúncio</span>
                 <input
                   value={form.adName}
                   onChange={(event) => handleChange("adName", event.target.value)}
-                  className="h-10 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 text-brand-white outline-none focus:border-brand-orange transition-colors"
+                  className="h-10 w-full bubble border border-line bg-surface/80 px-3 text-ink outline-none focus:border-action transition-colors"
                 />
               </label>
 
               <label className="space-y-2 text-sm block md:col-span-2">
-                <span className="block font-semibold text-brand-white-muted">Observação</span>
+                <span className="block font-semibold text-ink">Observação</span>
                 <textarea
                   rows={4}
                   value={form.observation}
                   onChange={(event) => handleChange("observation", event.target.value)}
-                  className="min-h-28 w-full rounded-xl border border-border-brand bg-brand-purple-dark/80 px-3 py-3 text-brand-white outline-none focus:border-brand-orange placeholder-brand-purple-muted transition-colors resize-y"
+                  className="min-h-28 w-full bubble border border-line bg-surface/80 px-3 py-3 text-ink outline-none focus:border-action placeholder-ink-soft transition-colors resize-y"
                   placeholder="Contexto adicional do lead"
                 />
               </label>
@@ -401,13 +391,13 @@ export default function NewLeadPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 px-5 py-2.5 text-xs font-bold text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 transition cursor-pointer font-heading tracking-wide"
+              className="flex items-center justify-center bubble    px-5 py-2.5 text-sm font-bold text-ink  hover: hover: disabled:opacity-50 transition cursor-pointer font-heading tracking-wide"
             >
               {isSubmitting ? "Criando lead..." : "Criar lead"}
             </button>
 
             <Link
-              className="text-xs font-semibold text-brand-white-muted hover:text-brand-white transition"
+              className="text-sm font-semibold text-ink hover:text-ink transition"
               href="/dashboard/contacts"
             >
               Ver contatos

@@ -1,6 +1,6 @@
 # EPIC-06 — Integrações e Webhooks
 
-Status: `in_progress`
+Status: `done`
 Prioridade: `high`  
 Fase: `MVP`  
 Depende de: `EPIC-01 — Auth, Workspaces e Permissões`, `EPIC-02 — Contatos, Leads e Oportunidades` e `EPIC-03 — Funil Comercial`
@@ -35,13 +35,13 @@ Este épico precisa ser suficientemente genérico para atender diferentes integr
 ### Não entra no EPIC-06
 
 - OAuth/SDK direto com plataformas externas;
-- automação visual avançada;
+- construtor de automações com canvas e lógica avançada (ver EPIC-13);
 - transformações customizadas em JavaScript na UI;
 - integração profunda e nativa com ERPs específicos;
 - replay avançado para terceiros sem controle;
 - backfill/reconciliação específica da Evolution;
 - reset/recreate de instância WhatsApp;
-- builder visual de automações.
+- builder com canvas e ramificações livres.
 
 ---
 
@@ -68,7 +68,7 @@ Este épico precisa ser suficientemente genérico para atender diferentes integr
 Observação de implementação:
 
 - o primeiro ciclo implementável deste épico será **somente Incoming Webhooks MVP**;
-- outgoing webhooks continuam no escopo do EPIC-06 como etapa posterior do próprio épico;
+- outgoing webhooks foram entregues no Ciclo 2 deste épico;
 - EPIC-11 permanece responsável pela confiabilidade específica do WhatsApp.
 
 ---
@@ -185,7 +185,7 @@ O primeiro ciclo implementável deste épico cobre apenas a entrada de webhooks 
 - deliveries;
 - retry outgoing;
 - UI completa;
-- builder visual;
+- builder com canvas;
 - Meta Lead Ads dedicado;
 - WhatsApp reliability;
 - `event_outbox`.
@@ -355,18 +355,22 @@ Status codes:
 - deliveries;
 - retry outgoing;
 - UI completa;
-- builder visual;
+- builder com canvas;
 - Meta Lead Ads dedicado;
 - WhatsApp reliability;
 - `event_outbox`.
 
 ---
 
-## 7. Próximos ciclos do EPIC-06
+## 7. Ciclo 2 — Outgoing Webhooks MVP
 
 O EPIC-06 continua cobrindo outgoing webhooks, assinatura HMAC, deliveries, retries, logs de entrega e UI completa, mas tudo isso entra em ciclos posteriores depois da validação do Incoming Webhooks MVP.
 
-Status dos próximos ciclos: `planned`.
+Status do ciclo 2: `done`.
+
+Entregue: configuração por workspace, HMAC-SHA256, persistência de entregas,
+fila com quatro tentativas e backoff, recuperação de pendências, bloqueio SSRF
+com validação de DNS e redirects, e consulta do histórico na UI.
 
 Observação:
 

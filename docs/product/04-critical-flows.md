@@ -51,9 +51,9 @@ Fluxos críticos do MVP alvo:
 
 Disponibilidade atual:
 
-- implementados: criação manual de lead, lead via webhook, WhatsApp/inbox,
-  mudança de etapa, reentrada, venda ganha/perdida e desconexão WhatsApp;
-- planejados: importação por planilha e webhooks de saída;
+- implementados: criação manual de lead, importação por planilha, lead via
+  webhook, WhatsApp/inbox, mudança de etapa, reentrada, venda ganha/perdida,
+  webhooks de saída e desconexão WhatsApp;
 - atualização em tempo real usa polling no MVP atual. WebSocket é evolução
   planejada, não uma dependência dos fluxos entregues.
 
@@ -402,6 +402,10 @@ telefone
 18. Ao finalizar, status = completed ou failed.
 19. Interface mostra resultado.
 ```
+
+Na confirmação, o administrador também pode selecionar tags existentes do
+workspace para aplicar a todos os contatos válidos, além das tags mapeadas de
+uma coluna.
 
 O upload aceita arquivos CSV/XLSX de até 10 MiB e 50 mil linhas. A interface de importação é exclusiva para administradores. O arquivo original não é armazenado: só as linhas interpretadas ficam no Postgres. O relatório baixável de linhas com erro ou duplicadas neutraliza valores iniciados por caracteres de fórmula.
 
@@ -813,6 +817,10 @@ timeline
 
 ## 6.2 Evento recebido da Evolution
 
+Se a Evolution enviar somente um JID `@lid`, o CRM cria o contato sem telefone,
+usa “Número oculto” na interface e mantém o LID como destino da conversa. Se
+uma mensagem posterior trouxer o número e o LID, atualiza o mesmo contato.
+
 Exemplo conceitual:
 
 ```json
@@ -1113,6 +1121,10 @@ Se conversa está sem responsável e vendedor responde:
 atribuir conversa ao vendedor automaticamente
 ```
 
+## 7.5 Respostas rápidas e tags no Inbox
+
+Respostas rápidas são listadas no workspace ativo e podem ser inseridas no campo de mensagem. Admins e managers podem criá-las ou removê-las pela API. Tags exibidas na ficha do contato são lidas e atualizadas apenas quando contato e tags pertencem ao workspace ativo. Admins podem criar uma tag no Inbox; a tag nova fica disponível para aplicação ao contato selecionado. A API rejeita nomes vazios, maiores que 50 caracteres e duplicados no workspace. Quando um vendedor envia a primeira resposta em uma conversa sem responsável, o Inbox atribui a conversa a esse vendedor.
+
 ---
 
 ## 7.4 Validações antes de enviar
@@ -1295,7 +1307,7 @@ Permitir mover oportunidade entre etapas do pipeline com histórico, permissões
 ## 8.2 Processo interno
 
 ```txt
-1. Usuário move card no Kanban ou altera etapa.
+1. Usuário arrasta o card entre colunas com mouse, toque ou teclado, ou altera a etapa pelo seletor do card.
 2. Backend valida auth.
 3. Backend valida workspace.
 4. Backend valida permissão.
@@ -1309,6 +1321,8 @@ Permitir mover oportunidade entre etapas do pipeline com histórico, permissões
 12. Quando webhooks de saída forem entregues, agendar `deal.stage_changed`.
 13. Atualizar o frontend por polling. WebSocket é uma evolução planejada.
 ```
+
+Durante a movimentação pelo Kanban, a interface antecipa a mudança de coluna. Se a API recusar a alteração, o card volta à etapa anterior e a interface exibe o erro. A movimentação por teclado anuncia as etapas em português. Ao escolher uma etapa de perda por qualquer um dos controles, o sistema exige o motivo antes de enviar a alteração.
 
 ---
 
@@ -1360,6 +1374,7 @@ Metadata:
 ## 8.5 Critérios de aceite
 
 - Apenas usuários com permissão movem oportunidades.
+- O card pode ser movido entre colunas com mouse, toque ou teclado; o seletor de etapa permanece disponível.
 - Etapa precisa pertencer ao mesmo workspace/pipeline.
 - Movimento gera timeline.
 - Movimento dispara evento/webhook quando configurado.
@@ -1614,10 +1629,10 @@ Observação: Cliente achou caro para o momento.
 
 ---
 
-# 11. Fluxo 9 — Webhook de saída dispara (planejado)
+# 11. Fluxo 9 — Webhook de saída dispara
 
-> Este fluxo ainda não está implementado. Ele registra o contrato do próximo
-> ciclo do EPIC-06 e não deve ser apresentado como capacidade disponível.
+O worker consulta eventos persistidos na timeline e cria entregas idempotentes
+por destino e evento de origem.
 
 ## 11.1 Objetivo
 
@@ -1663,13 +1678,13 @@ task.completed
 1. Evento de domínio acontece.
 2. Sistema verifica outgoing_webhooks ativos para o evento.
 3. Para cada webhook, cria outgoing_webhook_delivery.
-4. Enfileira delivery em webhook-delivery-queue.
-5. Worker faz POST para URL configurada.
-6. Salva status code e response body.
-7. Se sucesso, status = success.
-8. Se falha, status = retrying ou failed.
-9. Agenda retry se aplicável.
-10. Exibe logs na área de configuração.
+4. Persiste a entrega e enfileira em `outgoing-webhook-deliveries`.
+5. Worker valida HTTPS e todos os endereços DNS; conecta usando IP público validado.
+6. Em redirects, repete a validação antes de cada nova conexão.
+7. Envia POST com HMAC-SHA256 em `X-Linyo-Signature`.
+8. Salva status HTTP, resposta e tentativas.
+9. Repete até quatro vezes após 1, 5 e 30 minutos.
+10. Exibe o histórico por workspace na área de integrações.
 ```
 
 ---
@@ -1765,10 +1780,14 @@ Exemplo `lead_event.created`:
 
 Usar secret para assinatura do payload quando configurado.
 
+Somente HTTPS na porta padrão é aceito. O worker bloqueia endereços privados,
+locais, reservados e DNS com qualquer resposta não pública; valida novamente
+cada destino de redirect e fixa o IP validado na conexão TLS.
+
 Header sugerido:
 
 ```txt
-X-Linyo-Signature
+X-Linyo-Signature: sha256=<hex HMAC-SHA256 do corpo JSON enviado>
 ```
 
 ---
@@ -1924,6 +1943,15 @@ No futuro, pode existir fila com retry automático.
 5. A API consome o token uma única vez e ativa a associação no workspace indicado pelo convite.
 6. Administradores podem listar membros, alterar papéis e remover membros. A API bloqueia operações sobre membros de outro workspace e protege o último administrador ativo.
 
+## Configuração inicial do workspace
+
+1. Ao abrir um workspace sem contatos, oportunidades, conversas e WhatsApp conectado, o administrador recebe o assistente sem bloqueio de navegação.
+2. O assistente apresenta boas-vindas e oferece a conexão de WhatsApp existente, que pode ser pulada.
+3. O funil padrão do workspace já está pronto; o administrador pode abri-lo na tela atual ou seguir adiante.
+4. O administrador pode criar convites na tela existente de membros ou pular essa etapa.
+5. Ao concluir ou adiar, o administrador volta ao painel e pode abrir o assistente pelo menu.
+6. Vendedores e gerentes não têm acesso ao assistente. O progresso reflete as contas, o funil e os membros existentes no workspace ativo.
+
 # 13. Eventos de domínio envolvidos
 
 Eventos principais que atravessam os fluxos:
@@ -2028,4 +2056,32 @@ Falha ao iniciar uma conexão WhatsApp deve mostrar uma mensagem útil em PT-BR,
 5. Ao concluir ou alterar uma tarefa, o backend grava a mudança e um evento de timeline na mesma transação.
 6. Atraso é indicado visualmente quando o vencimento passou e a tarefa ainda está pendente; não há notificação externa.
 
-Toda leitura e alteração valida `workspace_id`. Um contato, oportunidade, conversa ou responsável de outro workspace é rejeitado. Anexos em notas aguardam a implantação do storage de arquivos prevista no EPIC-00.
+Toda leitura e alteração valida `workspace_id`. Um contato, oportunidade, conversa ou responsável de outro workspace é rejeitado. O autor da nota ou um administrador pode enviar arquivos PDF, JPEG, PNG, WebP ou texto simples de até 5 MB cada. Os bytes ficam no Postgres até a implantação do storage de arquivos; downloads são autenticados e enviados como anexo, e a exclusão segue a autoria da nota ou permissão de administrador.
+
+## Recuperação e troca de sessão WhatsApp
+
+1. Um administrador ou gerente pode solicitar a recuperação manual de mensagens recentes. O sistema consulta até 100 registros, descarta os anteriores a 24 horas e os processa pelo mesmo fluxo idempotente dos webhooks.
+2. Mensagens duplicadas não alteram conversa, histórico ou contador de não lidas. Mensagens `fromMe` são registradas como enviadas e não criam efeitos comerciais nem incrementam não lidas.
+3. Para trocar o número, o usuário usa a ação de recriar conexão. O provedor apaga e recria a sessão; o registro da conta e seu workspace permanecem.
+4. A rotina do worker compara o estado persistido ao estado do provedor e só corrige divergências estáveis. Falhas de consulta e estados transitórios não rebaixam uma conexão já funcional.
+## 13. Automação simples
+
+1. Administrador escolhe um modelo ou cria uma regra por formulário.
+2. Define gatilho, várias condições obrigatórias e ações em ordem, com espera opcional entre ações.
+3. A regra começa desligada; ao ligar, eventos novos entram na fila do workspace.
+4. O worker valida o workspace dos registros, executa ações e grava o resultado.
+5. Uma resposta do cliente cancela continuações pendentes; a tela mostra execuções recentes e erros em linguagem simples.
+
+O gatilho de oportunidade parada verifica periodicamente oportunidades abertas
+sem atualização nem mensagem recente na conversa pelo número de dias escolhido
+pelo administrador. A mesma oportunidade não dispara de novo até sua atividade
+mudar e iniciar outro período de inatividade.
+
+O gatilho **Novo contato** também é emitido quando um contato novo chega pelo
+WhatsApp, depois que sua conversa existe. Ações de mensagem não têm conversa
+disponível para contatos criados por importação ou cadastro manual e falham com
+essa explicação no histórico.
+
+Eventos criados por uma ação automática não acionam novamente o motor. Mensagens
+`fromMe` são ignoradas; o limite é três mensagens automáticas por contato em 24
+horas.

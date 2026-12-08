@@ -1,5 +1,6 @@
 "use client";
 
+import { LinyoBrand } from "@/components/LinyoBrand";
 import { useAuth } from "@/context/auth-context";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -42,26 +43,27 @@ export default function AcceptInvitePage() {
   }, [apiFetch, isLoading, processing, refreshWorkspaces, router, token, user]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-brand-purple-dark p-4 text-brand-white">
-      <section className="w-full max-w-md space-y-4 rounded-2xl border border-border-brand bg-brand-purple/20 p-8 text-center">
+    <main className="flex min-h-screen items-center justify-center bg-canvas p-4 text-ink">
+      <section className="w-full max-w-md space-y-4 bubble border border-line bg-surface/20 p-8 text-center">
+        <LinyoBrand />
         <h1 className="font-heading text-2xl font-bold">Convite para o Linyo</h1>
         {error ? (
           <>
-            <p role="alert" className="text-sm text-red-300">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
-            <p className="text-sm text-brand-purple-muted">
+            <p className="text-sm text-ink-soft">
               Confira se você entrou com o e-mail que recebeu este convite.
             </p>
             <Link
               href="/select-workspace"
-              className="inline-block text-sm font-semibold text-brand-orange underline"
+              className="inline-block text-sm font-semibold text-ink underline"
             >
-              Voltar aos workspaces
+              Voltar às empresas
             </Link>
           </>
         ) : (
-          <p className="text-sm text-brand-purple-muted">
+          <p className="text-sm text-ink-soft">
             {user ? "Validando e aceitando seu convite…" : "Redirecionando para entrar…"}
           </p>
         )}

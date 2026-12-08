@@ -113,10 +113,38 @@ Antes de iniciar este épico, detalhar tarefas como:
 
 Implementados endpoint e painel responsivo para novos eventos de lead, pipeline
 aberto por etapa, ganhos e perdas por período, valores ganhos e perdidos,
-conversão, motivos de perda e origem dos leads. Os filtros disponíveis são
-últimos 7 dias, últimos 30 dias e mês atual. Os dados são sempre limitados ao
-workspace ativo e os gráficos usam CSS, sem dependência adicional.
+conversão, motivos de perda, origem dos leads, novos leads por dia ou semana,
+mensagens enviadas e recebidas e média da primeira resposta no WhatsApp. Os
+filtros incluem hoje, ontem, últimos 7 dias, últimos 30 dias, mês atual e período
+personalizado. Os limites de data e os agrupamentos usam o fuso local informado
+pelo navegador; os dados são limitados ao workspace ativo e os gráficos usam
+CSS, sem dependência adicional.
 
-O escopo de métricas relacionado a tarefas permanece fora desta entrega. As
-métricas de atendimento e os filtros customizados ou de ontem ainda não estão
-implementados; o épico permanece `in_progress` até a conclusão do escopo restante.
+Métricas relacionadas a tarefas permanecem fora desta entrega. O critério de
+carregamento inferior a 1,5 segundo foi medido e passou no cenário local descrito
+na seção 11. O épico continua `in_progress` enquanto aguarda validação manual da
+interface.
+
+## 11. Medição do carregamento do dashboard
+
+Em 8 de dezembro de 2026, o build de produção do web foi servido localmente na
+porta 3100. Três sessões novas de Chromium, em viewport de 390 × 844, abriram
+`/dashboard` com a sessão autenticada e as respostas de API simuladas pelo
+fixture `tests/e2e/fixtures/crm.ts` (`mockAuthenticatedSession` e `mockCrmApi`).
+O cronômetro começou imediatamente antes da navegação e parou quando os KPIs do
+dashboard e o conteúdo de relatórios ficaram visíveis.
+
+| Execução | Tempo |
+| --- | ---: |
+| 1 | 184 ms |
+| 2 | 161 ms |
+| 3 | 180 ms |
+| Mediana | 180 ms |
+
+O resultado atende ao critério de menos de 1,5 segundo **neste cenário local**.
+Ele mede a navegação e renderização do build, incluindo a sessão, a interface e
+a espera pelas respostas mockadas até o conteúdo indicado ficar visível. Não
+mede chamadas a uma API real, latência de rede até serviços, banco de dados,
+volume real de registros, infraestrutura hospedada nem variação entre
+dispositivos. Nenhum banco ou serviço de API real foi usado; as respostas do CRM
+foram interceptadas pelo Playwright.

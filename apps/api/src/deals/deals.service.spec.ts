@@ -924,7 +924,7 @@ describe("DealsService", () => {
           findFirst: vi.fn().mockResolvedValue(mockStage),
         },
         timelineEvent: {
-          create: vi.fn(),
+          create: vi.fn().mockResolvedValue({ id: "timeline-event-1" }),
         },
       } as unknown as Prisma.TransactionClient;
 
@@ -994,7 +994,7 @@ describe("DealsService", () => {
           findFirst: vi.fn().mockResolvedValue(mockStage),
         },
         timelineEvent: {
-          create: vi.fn(),
+          create: vi.fn().mockResolvedValue({ id: "timeline-event-1" }),
         },
       } as unknown as Prisma.TransactionClient;
 
@@ -1109,7 +1109,7 @@ describe("DealsService", () => {
           findFirst: vi.fn().mockResolvedValue(mockLostReason),
         },
         timelineEvent: {
-          create: vi.fn(),
+          create: vi.fn().mockResolvedValue({ id: "timeline-event-1" }),
         },
       } as unknown as Prisma.TransactionClient;
 
@@ -1239,7 +1239,7 @@ describe("DealsService", () => {
           findFirst: vi.fn().mockResolvedValue(mockStage),
         },
         timelineEvent: {
-          create: vi.fn(),
+          create: vi.fn().mockResolvedValue({ id: "timeline-event-1" }),
         },
       } as unknown as Prisma.TransactionClient;
 
@@ -1297,7 +1297,7 @@ describe("DealsService", () => {
           findFirst: vi.fn().mockResolvedValue(mockStage),
         },
         timelineEvent: {
-          create: vi.fn(),
+          create: vi.fn().mockResolvedValue({ id: "timeline-event-1" }),
         },
       } as unknown as Prisma.TransactionClient;
 

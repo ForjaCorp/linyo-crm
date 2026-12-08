@@ -1,4 +1,5 @@
 import {
+  type Contact,
   type Conversation,
   type Message,
   type PipelineStage,
@@ -8,6 +9,7 @@ import {
 } from "@linyo/database";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AutomationsService } from "../automations/automations.service";
 import { ContactsService } from "../contacts/contacts.service";
 import { ConversationsService } from "../conversations/conversations.service";
 import { MessagesService } from "../messages/messages.service";
@@ -51,12 +53,14 @@ describe("WebhooksService", () => {
     createInboundMessage: ReturnType<typeof vi.fn>;
   };
   let whatsappAccountUpdateMock: ReturnType<typeof vi.fn>;
+  let automationsMock: { emit: ReturnType<typeof vi.fn> };
 
   const validParsed: ParsedInboundMessage = {
     event: "messages.upsert",
     instance: "inst-1",
     providerMessageId: "msg-1",
     phone: "5511999999999",
+    whatsappLid: null,
     remoteJid: "5511999999999@s.whatsapp.net",
     content: "Hello",
     messageType: "TEXT",
@@ -95,6 +99,7 @@ describe("WebhooksService", () => {
       createInboundMessage: vi.fn(),
     };
     whatsappAccountUpdateMock = vi.mocked(prisma.whatsAppAccount.update);
+    automationsMock = { emit: vi.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -102,6 +107,7 @@ describe("WebhooksService", () => {
         { provide: ContactsService, useValue: contactsServiceMock },
         { provide: ConversationsService, useValue: conversationsServiceMock },
         { provide: MessagesService, useValue: messagesServiceMock },
+        { provide: AutomationsService, useValue: automationsMock },
       ],
     }).compile();
 
@@ -140,11 +146,66 @@ describe("WebhooksService", () => {
       expect.objectContaining({
         name: "User Name",
       }),
+      undefined,
+      expect.objectContaining({ emitAutomation: false, onCreated: expect.any(Function) }),
     );
     expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
       "conv-1",
       validParsed.occurredAt,
       prisma,
+    );
+    expect(automationsMock.emit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "ws-1",
+        eventType: "MESSAGE_RECEIVED",
+        contactId: "cont-1",
+        conversationId: "conv-1",
+        text: "Hello",
+      }),
+    );
+  });
+
+  it("creates an unnumbered contact and an LID-addressed conversation within the account workspace", async () => {
+    const parsedLid: ParsedInboundMessage = {
+      ...validParsed,
+      phone: null,
+      whatsappLid: "123456789012345",
+      remoteJid: "123456789012345@lid",
+      providerMessageId: "msg-lid-1",
+    };
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-a",
+      workspaceId: "workspace-a",
+      status: "CONNECTED",
+    } as unknown as WhatsAppAccount);
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
+    contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({ id: "contact-lid" });
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conversation-lid" } as Conversation,
+      created: true,
+    });
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "message-lid" } as Message,
+      created: true,
+    });
+
+    await service.handleInboundMessage(parsedLid);
+
+    expect(contactsServiceMock.createOrUpdateContact).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "workspace-a",
+        phone: null,
+        whatsappLid: "123456789012345",
+        name: "User Name",
+      }),
+      undefined,
+      expect.objectContaining({ emitAutomation: false, onCreated: expect.any(Function) }),
+    );
+    expect(conversationsServiceMock.upsertConversation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "workspace-a",
+        providerChatId: "123456789012345@lid",
+      }),
     );
   });
 
@@ -171,6 +232,7 @@ describe("WebhooksService", () => {
     conversationsServiceMock.updateLastMessageAt.mockResolvedValueOnce(undefined);
 
     await service.handleInboundMessage(fromMeParsed);
+    expect(automationsMock.emit).not.toHaveBeenCalled();
 
     expect(messagesServiceMock.createInboundMessage).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -189,6 +251,8 @@ describe("WebhooksService", () => {
       expect.objectContaining({
         name: fromMeParsed.phone,
       }),
+      undefined,
+      expect.objectContaining({ emitAutomation: false, onCreated: expect.any(Function) }),
     );
     expect(conversationsServiceMock.updateUnreadCount).not.toHaveBeenCalled();
   });
@@ -382,11 +446,49 @@ describe("WebhooksService", () => {
       expect.objectContaining({
         name: parsedWithoutPushName.phone,
       }),
+      undefined,
+      expect.objectContaining({ emitAutomation: false, onCreated: expect.any(Function) }),
     );
     expect(conversationsServiceMock.updateUnreadCount).toHaveBeenCalledWith(
       "conv-1",
       parsedWithoutPushName.occurredAt,
       prisma,
+    );
+  });
+
+  it("emits CONTACT_CREATED once for a new inbound WhatsApp contact after its conversation exists", async () => {
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-1",
+      workspaceId: "ws-1",
+      evolutionInstanceId: "inst-1",
+      status: "CONNECTED",
+    } as WhatsAppAccount);
+    contactsServiceMock.createOrUpdateContact.mockImplementationOnce(
+      async (_data, _tx, options) => {
+        options?.onCreated?.({ id: "cont-1" } as Contact);
+        return { id: "cont-1" } as Contact;
+      },
+    );
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conv-1" },
+      created: true,
+    });
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "msg-1" } as Message,
+      created: true,
+    });
+    await service.handleInboundMessage(validParsed);
+    expect(automationsMock.emit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: "contact-cont-1",
+        eventType: "CONTACT_CREATED",
+        contactId: "cont-1",
+        conversationId: "conv-1",
+      }),
+    );
+    expect(conversationsServiceMock.upsertConversation.mock.invocationCallOrder[0]).toBeLessThan(
+      automationsMock.emit.mock.invocationCallOrder[0],
     );
   });
 

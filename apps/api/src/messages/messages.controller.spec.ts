@@ -19,6 +19,7 @@ describe("MessagesController", () => {
   };
   let conversationsServiceMock: {
     getConversationById: ReturnType<typeof vi.fn>;
+    assignConversation: ReturnType<typeof vi.fn>;
   };
   let queueServiceMock: {
     enqueueMessage: ReturnType<typeof vi.fn>;
@@ -32,6 +33,7 @@ describe("MessagesController", () => {
     workspaceId: "ws-1",
     whatsappAccountId: "acc-1",
     contactId: "cont-1",
+    assigneeId: null,
   } as Conversation;
 
   beforeEach(async () => {
@@ -42,6 +44,7 @@ describe("MessagesController", () => {
     };
     conversationsServiceMock = {
       getConversationById: vi.fn(),
+      assignConversation: vi.fn(),
     };
     queueServiceMock = {
       enqueueMessage: vi.fn(),
@@ -97,6 +100,13 @@ describe("MessagesController", () => {
         senderUserId: "user-1",
         content: "Olá, cliente!",
       }),
+    );
+    expect(conversationsServiceMock.assignConversation).toHaveBeenCalledWith(
+      "conv-1",
+      "ws-1",
+      "user-1",
+      WorkspaceRole.SELLER,
+      "user-1",
     );
     expect(queueServiceMock.enqueueMessage).toHaveBeenCalledWith({
       messageId: "msg-1",

@@ -70,6 +70,9 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: |
+          # The worker queries its tables on boot, so the empty CI database needs the schema.
+          cat packages/database/prisma/migrations/*/migration.sql |
+            docker exec -i ${{ job.services.postgres.id }} psql -q -U postgres -v ON_ERROR_STOP=1
           case "$TARGET" in api) port=4000 ;; worker) port=4100 ;; web) port=3000 ;; esac
           docker run -d --name app --network host \
             -e DATABASE_URL=postgresql://postgres:ci@127.0.0.1:5432/postgres \

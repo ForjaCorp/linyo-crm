@@ -74,7 +74,7 @@ jobs:
         run: pnpm --filter @linyo/database prisma:migrate:deploy
 
       - name: Build Database Package for Integration Tests
-        run: pnpm --filter @linyo/database build
+        run: pnpm --filter @linyo/shared --filter @linyo/database build
 
       - name: Run Database Integration Suite
         env:

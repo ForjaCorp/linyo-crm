@@ -53,3 +53,19 @@ As fontes descrevem conversas de venda e atendimento em WhatsApp, uso de redes s
 - O WhatsApp conecta por QR Code; não chamar de API oficial.
 - Não prometer evitar bloqueios, automatizar todas as vendas, nunca perder leads ou aumentar conversão.
 - A disponibilidade de suporte, dados de cobrança e condições comerciais precisa ser confirmada com o responsável antes de publicar promessas.
+
+## Lighthouse mobile antes e depois
+
+Medição feita em 8 de dezembro de 2026 com Lighthouse 13.7.0 e Chrome 151, em modo mobile (viewport emulado de 412 × 823, CPU 4× e throttling de rede do Lighthouse). Cada endereço foi medido três vezes, em execuções separadas; os resultados abaixo são as medianas. LCP e TBT estão em milissegundos.
+
+| Métrica | Antes: produção pública, 3 execuções | Mediana antes | Depois: build local de produção, 3 execuções | Mediana depois |
+| --- | --- | --- | --- | --- |
+| Performance | 100, 100, 100 | 100 | 100, 100, 100 | 100 |
+| Acessibilidade | 100, 100, 100 | 100 | 100, 100, 100 | 100 |
+| Boas práticas | 100, 100, 100 | 100 | 100, 100, 100 | 100 |
+| SEO | 100, 100, 100 | 100 | 100, 100, 100 | 100 |
+| LCP | 1.232, 1.183, 1.270 ms | 1.232 ms | 1.517, 1.508, 1.510 ms | 1.510 ms |
+| CLS | 0, 0, 0 | 0 | 0, 0, 0 | 0 |
+| TBT | 46, 38, 39,5 ms | 39,5 ms | 14, 20, 12,5 ms | 14 ms |
+
+Antes: `https://app.linyo.forjacorp.com/`. Depois: `http://localhost:3100/`, servido pelo build de produção desta branch. O Lighthouse aplicou a mesma configuração mobile e throttling nos dois casos, mas a rota pública atravessa a rede e a infraestrutura de produção; a rota local não. Portanto, a diferença de LCP/TBT não isola somente o código da página. Os quatro scores ficaram em 100 nas seis execuções, sem um problema claro revelado por esta medição que justificasse uma correção de código.

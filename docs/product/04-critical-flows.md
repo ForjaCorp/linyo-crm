@@ -814,6 +814,10 @@ timeline
 
 ## 6.2 Evento recebido da Evolution
 
+Se a Evolution enviar somente um JID `@lid`, o CRM cria o contato sem telefone,
+usa “Número oculto” na interface e mantém o LID como destino da conversa. Se
+uma mensagem posterior trouxer o número e o LID, atualiza o mesmo contato.
+
 Exemplo conceitual:
 
 ```json

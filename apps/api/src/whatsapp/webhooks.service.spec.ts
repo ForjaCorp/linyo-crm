@@ -57,6 +57,7 @@ describe("WebhooksService", () => {
     instance: "inst-1",
     providerMessageId: "msg-1",
     phone: "5511999999999",
+    whatsappLid: null,
     remoteJid: "5511999999999@s.whatsapp.net",
     content: "Hello",
     messageType: "TEXT",
@@ -145,6 +146,48 @@ describe("WebhooksService", () => {
       "conv-1",
       validParsed.occurredAt,
       prisma,
+    );
+  });
+
+  it("creates an unnumbered contact and an LID-addressed conversation within the account workspace", async () => {
+    const parsedLid: ParsedInboundMessage = {
+      ...validParsed,
+      phone: null,
+      whatsappLid: "123456789012345",
+      remoteJid: "123456789012345@lid",
+      providerMessageId: "msg-lid-1",
+    };
+    vi.mocked(prisma.whatsAppAccount.findFirst).mockResolvedValueOnce({
+      id: "acc-a",
+      workspaceId: "workspace-a",
+      status: "CONNECTED",
+    } as unknown as WhatsAppAccount);
+    messagesServiceMock.findByProviderId.mockResolvedValueOnce(null);
+    contactsServiceMock.createOrUpdateContact.mockResolvedValueOnce({ id: "contact-lid" });
+    conversationsServiceMock.upsertConversation.mockResolvedValueOnce({
+      conversation: { id: "conversation-lid" } as Conversation,
+      created: true,
+    });
+    messagesServiceMock.createInboundMessage.mockResolvedValueOnce({
+      message: { id: "message-lid" } as Message,
+      created: true,
+    });
+
+    await service.handleInboundMessage(parsedLid);
+
+    expect(contactsServiceMock.createOrUpdateContact).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "workspace-a",
+        phone: null,
+        whatsappLid: "123456789012345",
+        name: "User Name",
+      }),
+    );
+    expect(conversationsServiceMock.upsertConversation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "workspace-a",
+        providerChatId: "123456789012345@lid",
+      }),
     );
   });
 

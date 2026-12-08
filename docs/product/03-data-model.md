@@ -360,6 +360,7 @@ workspace_id
 
 name
 phone_e164
+whatsapp_lid
 email
 avatar_url
 
@@ -387,6 +388,8 @@ deleted_at
 ### Regras
 
 - Telefone é o identificador principal do contato dentro de um workspace.
+- `phone_e164` pode ser nulo quando o WhatsApp fornece somente um LID; nesse caso, `whatsapp_lid` permite localizar o contato dentro do workspace e não é exibido como telefone.
+- Quando número e LID forem conhecidos juntos, associar ambos ao contato existente.
 - O mesmo telefone pode existir em workspaces diferentes.
 - O mesmo telefone não deve existir duas vezes no mesmo workspace.
 - Em inbound WhatsApp do Brasil, o sistema deve considerar variações com e sem o nono dígito antes de criar um novo contato.

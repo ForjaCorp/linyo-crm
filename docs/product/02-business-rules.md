@@ -320,7 +320,10 @@ Contato representa a pessoa ou empresa atendida.
 
 ### 6.1 Identificador principal
 
-No MVP, o telefone é o identificador principal do contato.
+No MVP, o telefone é o identificador principal do contato quando conhecido.
+Mensagens recebidas com LID sem número criam contato sem telefone; o LID fica
+em campo técnico próprio e nunca é exibido como telefone. Quando a Evolution
+informar o número junto ao LID, o contato existente é atualizado.
 
 Regra:
 

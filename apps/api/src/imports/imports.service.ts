@@ -136,7 +136,9 @@ export class ImportsService implements OnModuleDestroy {
         },
         select: { phoneE164: true },
       });
-      for (const contact of contacts) existingVariants.add(contact.phoneE164);
+      for (const contact of contacts) {
+        if (contact.phoneE164) existingVariants.add(contact.phoneE164);
+      }
     }
     const existingCount = validPhones.filter((phone) =>
       buildBrazilPhoneVariants(phone).some((variant) => existingVariants.has(variant)),

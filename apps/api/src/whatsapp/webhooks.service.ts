@@ -17,10 +17,10 @@ export class WebhooksService {
 
   private resolveContactName(parsed: ParsedInboundMessage): string {
     if (parsed.fromMe) {
-      return parsed.phone;
+      return parsed.phone || "Número oculto";
     }
 
-    return parsed.pushName || parsed.phone;
+    return parsed.pushName || parsed.phone || "Número oculto";
   }
 
   private mapConnectionStatus(state: string, statusReason?: number): WhatsAppAccount["status"] {
@@ -115,6 +115,7 @@ export class WebhooksService {
         workspaceId,
         name: this.resolveContactName(parsed),
         phone: parsed.phone,
+        whatsappLid: parsed.whatsappLid,
         lastInteractionChannel: "WHATSAPP",
         lastInteractionAt: parsed.occurredAt,
         originalSource: "WHATSAPP",

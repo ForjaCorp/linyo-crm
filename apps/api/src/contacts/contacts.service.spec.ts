@@ -122,6 +122,7 @@ describe("ContactsService", () => {
         workspaceId,
         name: "João Silva",
         phoneE164: normalizedPhone,
+        whatsappLid: null,
         email: "joao@example.com",
         avatarUrl: null,
         ownerId: null,
@@ -136,6 +137,67 @@ describe("ContactsService", () => {
     });
 
     expect(result.id).toBe("contact-uuid");
+  });
+
+  it("updates the workspace contact identified by a LID when its phone becomes known", async () => {
+    vi.mocked(prisma.contact.findMany).mockResolvedValueOnce([]);
+    vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce({
+      id: "contact-lid",
+      workspaceId: "ws-a",
+      name: "Pessoa",
+      phoneE164: null,
+      whatsappLid: "123456789012345",
+      email: null,
+      avatarUrl: null,
+      ownerId: null,
+      createdById: null,
+      firstLeadEventId: null,
+      originalSource: null,
+    } as unknown as Contact);
+    vi.mocked(prisma.contact.update).mockResolvedValueOnce({ id: "contact-lid" } as Contact);
+
+    await service.createOrUpdateContact({
+      workspaceId: "ws-a",
+      name: "Pessoa",
+      phone: "+5511999999999",
+      whatsappLid: "123456789012345",
+    });
+
+    expect(prisma.contact.findFirst).toHaveBeenCalledWith({
+      where: {
+        workspaceId: "ws-a",
+        whatsappLid: "123456789012345",
+        deletedAt: null,
+      },
+    });
+    expect(prisma.contact.update).toHaveBeenCalledWith({
+      where: { id: "contact-lid" },
+      data: expect.objectContaining({ phoneE164: "+5511999999999" }),
+    });
+    expect(prisma.contact.create).not.toHaveBeenCalled();
+  });
+
+  it("creates a workspace-scoped contact without storing a LID as its phone", async () => {
+    vi.mocked(prisma.contact.findFirst).mockResolvedValueOnce(null);
+    vi.mocked(prisma.contact.create).mockResolvedValueOnce({ id: "contact-new-lid" } as Contact);
+
+    await service.createOrUpdateContact({
+      workspaceId: "ws-b",
+      name: "Número oculto",
+      phone: null,
+      whatsappLid: "987654321098765",
+    });
+
+    expect(prisma.contact.findFirst).toHaveBeenCalledWith({
+      where: { workspaceId: "ws-b", whatsappLid: "987654321098765", deletedAt: null },
+    });
+    expect(prisma.contact.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        workspaceId: "ws-b",
+        phoneE164: null,
+        whatsappLid: "987654321098765",
+      }),
+    });
   });
 
   it("rejects contact tags from another workspace", async () => {

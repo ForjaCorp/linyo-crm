@@ -26,7 +26,7 @@ import { WhatsAppConnection } from "./whatsapp-connection";
 interface Contact {
   id: string;
   name: string;
-  phoneE164: string;
+  phoneE164: string | null;
   email: string | null;
   avatarUrl: string | null;
 }
@@ -1150,7 +1150,7 @@ function InboxContent() {
                     </div>
                     <div className="flex items-center justify-between gap-1 mt-0.5">
                       <p className="truncate text-sm text-ink font-mono">
-                        {conv.contact.phoneE164}
+                        {conv.contact.phoneE164 || "Número oculto"}
                       </p>
                       {hasUnread && (
                         <span className="rounded-full bg-action/20 border border-action/30 px-1.5 py-0.5 text-sm font-bold text-ink font-mono">
@@ -1692,7 +1692,7 @@ function InboxContent() {
               </h3>
               <p className="text-sm text-ink font-mono mt-0.5">
                 {activeConversation
-                  ? activeConversation.contact.phoneE164
+                  ? activeConversation.contact.phoneE164 || "Número oculto"
                   : startModeContact?.phoneE164 || ""}
               </p>
             </div>

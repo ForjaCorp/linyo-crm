@@ -157,7 +157,9 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
           <div className="flex items-center gap-2">
             <Phone className="h-3.5 w-3.5 text-ink-soft" />
             <span className="font-mono text-ink">
-              {deal.contact.phoneE164 || <span className="text-ink-soft italic">Sem telefone</span>}
+              {deal.contact.phoneE164 || (
+                <span className="text-ink-soft italic">Número oculto</span>
+              )}
             </span>
           </div>
           <button

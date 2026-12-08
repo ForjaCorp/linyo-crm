@@ -6,9 +6,14 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type SearchResults = {
-  contacts: { id: string; name: string; phoneE164: string; email: string | null }[];
+  contacts: { id: string; name: string; phoneE164: string | null; email: string | null }[];
   deals: { id: string; title: string; contactId: string }[];
-  conversations: { id: string; contactId: string; contactName: string; phoneE164: string }[];
+  conversations: {
+    id: string;
+    contactId: string;
+    contactName: string;
+    phoneE164: string | null;
+  }[];
 };
 
 type Result = {
@@ -40,7 +45,7 @@ export function GlobalSearch() {
         type: "contact" as const,
         id: item.id,
         label: item.name,
-        detail: item.phoneE164,
+        detail: item.phoneE164 || "Número oculto",
       })),
       ...results.deals.map((item) => ({
         type: "deal" as const,
@@ -52,7 +57,7 @@ export function GlobalSearch() {
         type: "conversation" as const,
         id: item.id,
         label: item.contactName,
-        detail: item.phoneE164,
+        detail: item.phoneE164 || "Número oculto",
       })),
     ],
     [results],

@@ -195,7 +195,8 @@ export class ContactsService {
     data: {
       workspaceId: string;
       name: string;
-      phone: string;
+      phone?: string | null;
+      whatsappLid?: string | null;
       email?: string;
       avatarUrl?: string;
       ownerId?: string;
@@ -213,18 +214,16 @@ export class ContactsService {
     }
 
     const client = tx || prisma;
-    const normalizedPhone = normalizePhone(data.phone);
-
-    const phoneVariants = buildBrazilPhoneVariants(normalizedPhone);
-    const candidates = await client.contact.findMany({
-      where: {
-        workspaceId: data.workspaceId,
-        phoneE164: {
-          in: phoneVariants,
-        },
-        deletedAt: null,
-      },
-    });
+    const normalizedPhone = data.phone ? normalizePhone(data.phone) : null;
+    const candidates = normalizedPhone
+      ? await client.contact.findMany({
+          where: {
+            workspaceId: data.workspaceId,
+            phoneE164: { in: buildBrazilPhoneVariants(normalizedPhone) },
+            deletedAt: null,
+          },
+        })
+      : [];
 
     if (candidates.length > 1) {
       const exactMatch = candidates.find((candidate) => candidate.phoneE164 === normalizedPhone);
@@ -242,11 +241,19 @@ export class ContactsService {
       return await this.updateExistingContact(client, candidates[0], data);
     }
 
+    if (data.whatsappLid) {
+      const existingByLid = await client.contact.findFirst({
+        where: { workspaceId: data.workspaceId, whatsappLid: data.whatsappLid, deletedAt: null },
+      });
+      if (existingByLid) return await this.updateExistingContact(client, existingByLid, data);
+    }
+
     const contact = await client.contact.create({
       data: {
         workspaceId: data.workspaceId,
         name: data.name,
         phoneE164: normalizedPhone,
+        whatsappLid: data.whatsappLid || null,
         email: data.email || null,
         avatarUrl: data.avatarUrl || null,
         ownerId: data.ownerId || null,
@@ -277,7 +284,8 @@ export class ContactsService {
     data: {
       workspaceId: string;
       name: string;
-      phone: string;
+      phone?: string | null;
+      whatsappLid?: string | null;
       email?: string;
       avatarUrl?: string;
       ownerId?: string;
@@ -290,6 +298,13 @@ export class ContactsService {
     },
   ): Promise<Contact> {
     const updateData: Prisma.ContactUpdateInput = {};
+
+    if (!existing.phoneE164 && data.phone) {
+      updateData.phoneE164 = normalizePhone(data.phone);
+    }
+    if (!existing.whatsappLid && data.whatsappLid) {
+      updateData.whatsappLid = data.whatsappLid;
+    }
 
     if (!existing.name && data.name) {
       updateData.name = data.name;

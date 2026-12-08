@@ -11,7 +11,7 @@ interface ContactDetail {
   id: string;
   workspaceId: string;
   name: string;
-  phoneE164: string;
+  phoneE164: string | null;
   email: string | null;
   originalSource: string | null;
   lastSource: string | null;
@@ -123,7 +123,7 @@ export default function ContactDetailPage() {
             />
             <DetailField
               label="Telefone"
-              value={contact.phoneE164}
+              value={contact.phoneE164 || "Número oculto"}
               icon={<Phone className="h-4 w-4 text-ink" />}
               mono
             />

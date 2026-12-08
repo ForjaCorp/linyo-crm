@@ -298,5 +298,24 @@ describe("EvolutionWhatsAppProvider", () => {
         status: "PENDING",
       });
     });
+
+    it("passes an LID JID through to Evolution unchanged", async () => {
+      vi.mocked(global.fetch).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ key: { id: "msg-lid" } }),
+      } as Response);
+
+      await provider.sendTextMessage({
+        instanceId: "test-instance",
+        to: "123456789012345@lid",
+        text: "Oi",
+      });
+
+      const [, request] = vi.mocked(global.fetch).mock.calls.at(-1) ?? [];
+      expect(JSON.parse(String(request?.body))).toEqual({
+        number: "123456789012345@lid",
+        text: "Oi",
+      });
+    });
   });
 });

@@ -121,6 +121,24 @@ describe("WhatsappOutboundProcessorService", () => {
     );
   });
 
+  it("sends to the persisted LID JID unchanged", async () => {
+    vi.mocked(prisma.message.findFirst).mockResolvedValueOnce({
+      ...baseMessage,
+      conversation: { ...baseMessage.conversation, providerChatId: "123456789012345@lid" },
+    } as Message);
+    providerMock.sendTextMessage.mockResolvedValueOnce({ rawPayload: {} });
+    vi.mocked(prisma.message.update).mockResolvedValueOnce({ status: "SENT" } as Message);
+
+    await expect(service.processJob({ messageId: "msg-1", workspaceId: "ws-1" })).resolves.toBe(
+      "SENT",
+    );
+    expect(providerMock.sendTextMessage).toHaveBeenCalledWith({
+      instanceId: "inst-1",
+      to: "123456789012345@lid",
+      text: "Olá!",
+    });
+  });
+
   it("should mark the message as FAILED on the last attempt when the provider throws", async () => {
     vi.mocked(prisma.message.findFirst).mockResolvedValueOnce(baseMessage);
     providerMock.sendTextMessage.mockRejectedValueOnce(new Error("Provider down"));

@@ -29,7 +29,7 @@ export interface DealWithContact {
   contact: {
     id: string;
     name: string;
-    phoneE164: string;
+    phoneE164: string | null;
     email: string | null;
   };
 }

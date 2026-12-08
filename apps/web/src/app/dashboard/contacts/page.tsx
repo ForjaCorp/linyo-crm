@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 interface ContactListItem {
   id: string;
   name: string;
-  phoneE164: string;
+  phoneE164: string | null;
   email: string | null;
   originalSource: string | null;
   lastSource: string | null;
@@ -54,7 +54,7 @@ export default function ContactsPage() {
   const [chatLoadingId, setChatLoadingId] = useState<string | null>(null);
   const [chatFeedback, setChatFeedback] = useState<{ id: string; text: string } | null>(null);
 
-  const handleStartChat = async (contactId: string, phone: string) => {
+  const handleStartChat = async (contactId: string, phone: string | null) => {
     if (!phone) {
       setChatFeedback({ id: contactId, text: "Contato sem telefone cadastrado!" });
       setTimeout(() => setChatFeedback(null), 3000);
@@ -229,7 +229,7 @@ export default function ContactsPage() {
                       {contact.name}
                     </td>
                     <td className="whitespace-nowrap px-3 py-4 font-mono text-sm text-ink sm:px-5">
-                      {contact.phoneE164}
+                      {contact.phoneE164 || "Número oculto"}
                     </td>
                     <td className="hidden px-5 py-4 text-ink text-sm md:table-cell">
                       {contact.email || "-"}
@@ -255,7 +255,7 @@ export default function ContactsPage() {
                         <button
                           type="button"
                           onClick={() => handleStartChat(contact.id, contact.phoneE164)}
-                          disabled={chatLoadingId !== null}
+                          disabled={chatLoadingId !== null || !contact.phoneE164}
                           aria-label={`Conversar com ${contact.name}`}
                           className="text-success hover:text-success font-semibold transition flex items-center gap-1 bg-transparent border-0 cursor-pointer p-0 text-sm"
                         >

@@ -16,7 +16,7 @@ vi.mock("@linyo/database", async (load) => {
         updateMany: vi.fn(),
         count: vi.fn(),
       },
-      automationExecution: { findMany: vi.fn() },
+      automationExecution: { findMany: vi.fn(), updateMany: vi.fn() },
       tag: { findMany: vi.fn() },
       workspaceMember: { findMany: vi.fn() },
       pipelineStage: { findMany: vi.fn() },
@@ -59,6 +59,24 @@ describe("AutomationsService", () => {
     expect(prisma.automationExecution.findMany).not.toHaveBeenCalled();
   });
 
+  it("cancels waiting executions before queueing an inbound customer reply", async () => {
+    vi.mocked(prisma.automationExecution.updateMany).mockResolvedValueOnce({ count: 1 } as never);
+    queue.enqueue.mockResolvedValueOnce(undefined);
+    await service.emit({
+      workspaceId: "workspace-a",
+      eventId: "message-a",
+      eventType: "MESSAGE_RECEIVED",
+      contactId: "contact-a",
+    });
+    expect(prisma.automationExecution.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { workspaceId: "workspace-a", contactId: "contact-a", status: "WAITING" },
+        data: expect.objectContaining({ status: "CANCELLED" }),
+      }),
+    );
+    expect(queue.enqueue).toHaveBeenCalledOnce();
+  });
+
   it("scopes builder options to the active workspace", async () => {
     vi.mocked(prisma.tag.findMany).mockResolvedValueOnce([]);
     vi.mocked(prisma.workspaceMember.findMany).mockResolvedValueOnce([]);
@@ -94,6 +112,36 @@ describe("AutomationsService", () => {
         }),
       }),
     );
+  });
+
+  it("accepts multiple AND conditions and validates inactive-deal trigger configuration", async () => {
+    vi.mocked(prisma.automation.create).mockResolvedValueOnce({ id: "rule-a" } as never);
+    await service.create("workspace-a", {
+      name: "Oportunidade parada",
+      trigger: "DEAL_INACTIVE",
+      triggerConfig: { days: 5 },
+      condition: [{ pipelineId: "pipeline-a" }, { ownerId: "user-a" }],
+      actions: [
+        { type: "SEND_MESSAGE", message: "Posso ajudar?", waitMinutes: 30 },
+        { type: "CREATE_TASK", title: "Acompanhar" },
+      ],
+    });
+    expect(prisma.automation.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          triggerConfig: { days: 5 },
+          condition: [{ pipelineId: "pipeline-a" }, { ownerId: "user-a" }],
+        }),
+      }),
+    );
+    await expect(
+      service.create("workspace-a", {
+        name: "Sem prazo",
+        trigger: "DEAL_INACTIVE",
+        triggerConfig: { days: 0 },
+        actions: [{ type: "CREATE_TASK", title: "Ligar" }],
+      }),
+    ).rejects.toThrow("prazo de inatividade");
   });
 
   it("rejects activation past the per-workspace active-rule limit", async () => {

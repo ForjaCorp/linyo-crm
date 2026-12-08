@@ -12,10 +12,12 @@ código para acompanhar contatos e oportunidades que chegam pelo WhatsApp.
 
 ## Escopo
 
-- Gatilhos: mensagem recebida (com condição opcional de palavra), novo contato
-  e mudança de etapa da oportunidade.
-- Ações ordenadas: enviar mensagem pela fila existente, criar tarefa, adicionar
-  etiqueta, mover para etapa aberta e atribuir responsável.
+- Gatilhos: mensagem recebida (com condição opcional de palavra), novo contato,
+  mudança de etapa e oportunidade aberta sem atividade por X dias.
+- Condições múltiplas, todas obrigatórias.
+- Ações ordenadas com espera opcional: enviar mensagem pela fila existente,
+  criar tarefa, adicionar etiqueta, mover para etapa aberta, atribuir responsável
+  e chamar webhooks inscritos.
 - Três modelos: boas-vindas, retorno ao orçamento e tarefa para mensagem com
   “preço”.
 - Ligar/desligar regras e consultar até 50 execuções recentes com erro legível.
@@ -26,12 +28,12 @@ código para acompanhar contatos e oportunidades que chegam pelo WhatsApp.
 
 ## Fora do escopo
 
-Canvas, código, n8n embutido, chatbot, agendamento/espera, ramificações e
-campanhas em massa.
+Canvas, código, n8n embutido, chatbot, ramificações e campanhas em massa.
 
 ## Critérios de aceite
 
 - O dono cria uma regra usando formulário, liga e consulta seu histórico.
 - Admin não acessa dados de outro workspace; usuário sem papel ADMIN não edita.
 - Eventos repetidos não duplicam execução e falhas ficam visíveis para suporte.
-- Testes cobrem eventos recebidos, idempotência, limite de envio e isolamento.
+- Testes cobrem eventos recebidos, inatividade, condições AND, espera e
+  cancelamento por resposta, idempotência, limite de envio e isolamento.

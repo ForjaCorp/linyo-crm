@@ -207,6 +207,7 @@ model Automation {
   workspaceId String    @map("workspace_id") @db.Uuid
   name        String
   trigger     String
+  triggerConfig Json? @map("trigger_config")
   condition   Json?
   actions     Json
   isActive    Boolean   @default(false) @map("is_active")
@@ -234,6 +235,7 @@ model AutomationExecution {
   errorMessage String?  @map("error_message") @db.Text
   startedAt   DateTime? @map("started_at")
   finishedAt  DateTime? @map("finished_at")
+  nextActionIndex Int @default(0) @map("next_action_index")
   createdAt   DateTime  @default(now()) @map("created_at")
 
   workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -692,6 +694,7 @@ model Deal {
   @@index([workspaceId, lostAt])
   @@index([workspaceId, sourcePlatform])
   @@index([workspaceId, campaignId])
+  @@index([workspaceId, status, updatedAt])
   @@map("deals")
 }
 

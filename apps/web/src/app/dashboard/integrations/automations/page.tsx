@@ -4,29 +4,39 @@ import { RoleGuard } from "@/components/RoleGuard";
 import { useAuth } from "@/context/auth-context";
 import { useCallback, useEffect, useState } from "react";
 
-type Trigger = "MESSAGE_RECEIVED" | "CONTACT_CREATED" | "DEAL_STAGE_CHANGED";
+type Trigger = "MESSAGE_RECEIVED" | "CONTACT_CREATED" | "DEAL_STAGE_CHANGED" | "DEAL_INACTIVE";
+type ConditionKey = "contains" | "stageId" | "pipelineId" | "source" | "tagId" | "ownerId";
 type Action = {
-  type: "SEND_MESSAGE" | "CREATE_TASK" | "ADD_TAG" | "MOVE_STAGE" | "ASSIGN_OWNER";
+  type: "SEND_MESSAGE" | "CREATE_TASK" | "ADD_TAG" | "MOVE_STAGE" | "ASSIGN_OWNER" | "CALL_WEBHOOK";
   value: string;
+  waitMinutes?: number;
 };
 type Automation = {
   id: string;
   name: string;
   trigger: Trigger;
-  condition: { contains?: string; stageId?: string } | null;
-  actions: { type: Action["type"]; message?: string; title?: string; id?: string }[];
+  condition: Partial<Record<ConditionKey, string>> | Partial<Record<ConditionKey, string>>[] | null;
+  triggerConfig?: { days?: number };
+  actions: {
+    type: Action["type"];
+    message?: string;
+    title?: string;
+    id?: string;
+    waitMinutes?: number;
+  }[];
   isActive: boolean;
 };
 type Options = {
-  tags: { id: string; name: string }[];
-  members: { id: string; name: string }[];
-  stages: { id: string; key?: string; name: string }[];
+  tags: { id: string; name: string; pipelineId?: string }[];
+  members: { id: string; name: string; pipelineId?: string }[];
+  stages: { id: string; key?: string; name: string; pipelineId: string }[];
 };
 
 const triggerLabels: Record<Trigger, string> = {
   MESSAGE_RECEIVED: "Mensagem recebida",
   CONTACT_CREATED: "Novo contato",
   DEAL_STAGE_CHANGED: "Oportunidade mudou de etapa",
+  DEAL_INACTIVE: "Oportunidade parada há X dias",
 };
 const actionLabels: Record<Action["type"], string> = {
   SEND_MESSAGE: "Enviar mensagem no WhatsApp",
@@ -34,6 +44,7 @@ const actionLabels: Record<Action["type"], string> = {
   ADD_TAG: "Adicionar etiqueta",
   MOVE_STAGE: "Mover oportunidade para etapa",
   ASSIGN_OWNER: "Atribuir responsável",
+  CALL_WEBHOOK: "Chamar webhooks inscritos",
 };
 const templates = [
   {
@@ -74,7 +85,10 @@ export default function AutomationsPage() {
   const [editingId, setEditingId] = useState("");
   const [name, setName] = useState("");
   const [trigger, setTrigger] = useState<Trigger>("MESSAGE_RECEIVED");
-  const [condition, setCondition] = useState("");
+  const [conditions, setConditions] = useState<
+    { rowId: string; key: ConditionKey | ""; value: string }[]
+  >([]);
+  const [inactivityDays, setInactivityDays] = useState(7);
   const [actions, setActions] = useState<Action[]>([
     { type: "CREATE_TASK", value: "Retornar para o contato" },
   ]);
@@ -112,12 +126,9 @@ export default function AutomationsPage() {
     event.preventDefault();
     setError("");
     setNotice("");
-    const conditionValue =
-      trigger === "MESSAGE_RECEIVED" && condition.trim()
-        ? { contains: condition.trim() }
-        : trigger === "DEAL_STAGE_CHANGED" && condition
-          ? { stageId: condition }
-          : null;
+    const conditionValue = conditions
+      .filter((item) => item.key && item.value.trim())
+      .map((item) => ({ [item.key]: item.value.trim() }));
     const mappedActions = actions.map(({ type, value }) =>
       type === "SEND_MESSAGE"
         ? { type, message: value }
@@ -134,15 +145,19 @@ export default function AutomationsPage() {
           body: JSON.stringify({
             name,
             trigger,
-            condition: conditionValue,
-            actions: mappedActions,
+            condition: conditionValue.length ? conditionValue : null,
+            triggerConfig: trigger === "DEAL_INACTIVE" ? { days: inactivityDays } : null,
+            actions: mappedActions.map((action, index) => ({
+              ...action,
+              ...(actions[index].waitMinutes ? { waitMinutes: actions[index].waitMinutes } : {}),
+            })),
           }),
         },
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Não foi possível salvar a automação.");
       setName("");
-      setCondition("");
+      setConditions([]);
       setEditingId("");
       setNotice(
         editingId
@@ -161,12 +176,23 @@ export default function AutomationsPage() {
     const quoteStage =
       options.stages.find((stage) => stage.name.toLocaleLowerCase("pt-BR").includes("orçamento")) ??
       options.stages.find((stage) => stage.key === "offer_sent");
-    setCondition(
-      template.condition?.contains ??
-        (template.condition?.stageId === ""
-          ? (quoteStage?.id ?? "")
-          : template.condition?.stageId) ??
-        "",
+    const templateCondition = template.condition as Partial<Record<ConditionKey, string>> | null;
+    const templateEntry = Object.entries(templateCondition ?? {})[0] as
+      | [ConditionKey, string]
+      | undefined;
+    setConditions(
+      templateEntry
+        ? [
+            {
+              rowId: crypto.randomUUID(),
+              key: templateEntry[0],
+              value:
+                templateEntry[0] === "stageId" && templateEntry[1] === ""
+                  ? (quoteStage?.id ?? "")
+                  : templateEntry[1],
+            },
+          ]
+        : [],
     );
     setActions(
       template.actions.map((action) => ({
@@ -209,11 +235,23 @@ export default function AutomationsPage() {
     setEditingId(item.id);
     setName(item.name);
     setTrigger(item.trigger);
-    setCondition(item.condition?.contains ?? item.condition?.stageId ?? "");
+    const savedConditions = Array.isArray(item.condition)
+      ? item.condition
+      : item.condition
+        ? [item.condition]
+        : [];
+    setConditions(
+      savedConditions.flatMap((condition) => {
+        const entries = Object.entries(condition) as [ConditionKey, string][];
+        return entries.map(([key, value]) => ({ rowId: crypto.randomUUID(), key, value }));
+      }),
+    );
+    setInactivityDays(item.triggerConfig?.days ?? 7);
     setActions(
       item.actions.map((action) => ({
         type: action.type,
         value: action.message ?? action.title ?? action.id ?? "",
+        waitMinutes: action.waitMinutes,
       })),
     );
     setNotice("Edite os campos e salve as alterações.");
@@ -293,7 +331,6 @@ export default function AutomationsPage() {
                 value={trigger}
                 onChange={(event) => {
                   setTrigger(event.target.value as Trigger);
-                  setCondition("");
                 }}
                 className="mt-2 min-h-12 w-full rounded-lg border border-ink-soft bg-surface px-3 text-base text-ink"
               >
@@ -304,39 +341,134 @@ export default function AutomationsPage() {
                 ))}
               </select>
             </label>
-            {trigger === "MESSAGE_RECEIVED" ? (
-              <label className="block text-base font-medium text-ink">
-                Se a mensagem contiver (opcional)
-                <input
-                  value={condition}
-                  onChange={(event) => setCondition(event.target.value)}
-                  className="mt-2 min-h-12 w-full rounded-lg border border-ink-soft bg-surface px-3 text-base text-ink"
-                  placeholder="Ex.: preço"
-                />
-              </label>
-            ) : trigger === "DEAL_STAGE_CHANGED" ? (
-              <label className="block text-base font-medium text-ink">
-                Se mudou para esta etapa (opcional)
-                <select
-                  value={condition}
-                  onChange={(event) => setCondition(event.target.value)}
-                  className="mt-2 min-h-12 w-full rounded-lg border border-ink-soft bg-surface px-3 text-base text-ink"
-                >
-                  <option value="">Qualquer etapa</option>
-                  {options.stages.map((stage) => (
-                    <option key={stage.id} value={stage.id}>
-                      {stage.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <div className="self-center text-base text-ink-soft">
-                Para cada contato novo. Sem conversa de WhatsApp, como em importações e cadastros
-                manuais, a ação de enviar mensagem falhará e ficará registrada nas execuções.
-              </div>
-            )}
+            <fieldset className="space-y-3">
+              <legend className="text-base font-medium text-ink">
+                Se (todas as condições devem corresponder)
+              </legend>
+              {conditions.map((item, index) => (
+                <div key={item.rowId} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <select
+                    aria-label={`Tipo da condição ${index + 1}`}
+                    value={item.key}
+                    onChange={(event) =>
+                      setConditions(
+                        conditions.map((entry, i) =>
+                          i === index
+                            ? { ...entry, key: event.target.value as ConditionKey, value: "" }
+                            : entry,
+                        ),
+                      )
+                    }
+                    className="min-h-12 rounded-lg border border-ink-soft bg-surface px-3 text-base text-ink"
+                  >
+                    <option value="">Escolha uma condição</option>
+                    {trigger === "MESSAGE_RECEIVED" && (
+                      <option value="contains">Texto da mensagem</option>
+                    )}
+                    <option value="pipelineId">Funil</option>
+                    <option value="stageId">Etapa</option>
+                    <option value="source">Origem</option>
+                    <option value="tagId">Etiqueta</option>
+                    <option value="ownerId">Responsável</option>
+                  </select>
+                  {item.key === "stageId" ||
+                  item.key === "pipelineId" ||
+                  item.key === "tagId" ||
+                  item.key === "ownerId" ? (
+                    <select
+                      required
+                      aria-label={`Valor da condição ${index + 1}`}
+                      value={item.value}
+                      onChange={(event) =>
+                        setConditions(
+                          conditions.map((entry, i) =>
+                            i === index ? { ...entry, value: event.target.value } : entry,
+                          ),
+                        )
+                      }
+                      className="min-h-12 rounded-lg border border-ink-soft bg-surface px-3 text-base text-ink"
+                    >
+                      <option value="">Escolha</option>
+                      {(item.key === "stageId" || item.key === "pipelineId"
+                        ? options.stages
+                        : item.key === "tagId"
+                          ? options.tags
+                          : options.members
+                      )
+                        .filter(
+                          (option, i, list) =>
+                            item.key !== "pipelineId" ||
+                            list.findIndex(
+                              (stage) =>
+                                "pipelineId" in stage && stage.pipelineId === option.pipelineId,
+                            ) === i,
+                        )
+                        .map((option) => (
+                          <option
+                            key={option.id}
+                            value={
+                              item.key === "pipelineId"
+                                ? "pipelineId" in option
+                                  ? option.pipelineId
+                                  : option.id
+                                : option.id
+                            }
+                          >
+                            {option.name}
+                          </option>
+                        ))}
+                    </select>
+                  ) : (
+                    <input
+                      required
+                      aria-label={`Valor da condição ${index + 1}`}
+                      value={item.value}
+                      onChange={(event) =>
+                        setConditions(
+                          conditions.map((entry, i) =>
+                            i === index ? { ...entry, value: event.target.value } : entry,
+                          ),
+                        )
+                      }
+                      placeholder={item.key === "contains" ? "Ex.: preço" : "Ex.: indicação"}
+                      className="min-h-12 rounded-lg border border-ink-soft bg-surface px-3 text-base text-ink"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setConditions(conditions.filter((_, i) => i !== index))}
+                    className="min-h-12 px-3 text-base text-ink underline"
+                  >
+                    Remover
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                disabled={conditions.length >= 6}
+                onClick={() =>
+                  setConditions([...conditions, { rowId: crypto.randomUUID(), key: "", value: "" }])
+                }
+                className="min-h-12 rounded-lg border border-ink-soft px-4 text-base font-semibold text-ink"
+              >
+                Adicionar condição
+              </button>
+            </fieldset>
           </div>
+          {trigger === "DEAL_INACTIVE" && (
+            <label className="block text-base font-medium text-ink">
+              Dias sem atividade
+              <input
+                type="number"
+                min={1}
+                max={365}
+                required
+                value={inactivityDays}
+                onChange={(event) => setInactivityDays(Number(event.target.value))}
+                className="mt-2 min-h-12 w-full rounded-lg border border-ink-soft bg-surface px-3 text-base text-ink"
+              />
+            </label>
+          )}
           <div className="space-y-3">
             <h3 className="text-lg font-semibold text-ink">Então, faça em ordem</h3>
             {actions.map((action, index) => (
@@ -394,6 +526,10 @@ export default function AutomationsPage() {
                       </option>
                     ))}
                   </select>
+                ) : action.type === "CALL_WEBHOOK" ? (
+                  <p className="self-center text-sm text-ink-soft">
+                    Dispara o evento seguro para os webhooks ativos que assinam esse evento.
+                  </p>
                 ) : (
                   <input
                     required
@@ -425,6 +561,33 @@ export default function AutomationsPage() {
                 >
                   Remover
                 </button>
+                {index < actions.length - 1 && (
+                  <label className="text-base text-ink">
+                    Aguardar antes da próxima ação (minutos)
+                    <input
+                      type="number"
+                      min={1}
+                      max={10080}
+                      value={action.waitMinutes ?? ""}
+                      onChange={(event) =>
+                        setActions(
+                          actions.map((item, i) =>
+                            i === index
+                              ? {
+                                  ...item,
+                                  waitMinutes: event.target.value
+                                    ? Number(event.target.value)
+                                    : undefined,
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                      className="mt-2 min-h-12 w-full rounded-lg border border-ink-soft bg-surface px-3 text-base text-ink"
+                      placeholder="Sem espera"
+                    />
+                  </label>
+                )}
               </div>
             ))}
             <button
@@ -505,9 +668,15 @@ export default function AutomationsPage() {
                           >
                             {run.status === "COMPLETED"
                               ? "Concluída"
-                              : run.status === "FAILED"
-                                ? `Falhou: ${run.errorMessage || "Erro não informado"}`
-                                : "Em andamento"}{" "}
+                              : run.status === "WAITING"
+                                ? "Aguardando próxima ação"
+                                : run.status === "CANCELLED"
+                                  ? `Cancelada: ${run.errorMessage || "Condição encerrada"}`
+                                  : run.status === "FAILED"
+                                    ? `Falhou: ${run.errorMessage || "Erro não informado"}`
+                                    : run.status === "SKIPPED"
+                                      ? `Pulada: ${run.errorMessage || "Condição não atendida"}`
+                                      : "Em andamento"}{" "}
                             · {new Date(run.createdAt).toLocaleString("pt-BR")}
                           </li>
                         ))

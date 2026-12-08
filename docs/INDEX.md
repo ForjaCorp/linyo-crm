@@ -334,11 +334,16 @@ remaining owner validation.
 records the endpoint and processor authorization review, tenant scoping rules,
 and proving tests.
 
-### 2.10 UI acceptance criteria
+### 2.12 UI acceptance criteria
 
 [`docs/engineering/criteria-ui.md`](engineering/criteria-ui.md) records browser
 verification and E2E evidence for the UI criteria in issues #11, #12, #15 and
 #16.
+
+### 2.13 Issue 17 Automation Criteria
+
+[`docs/engineering/criteria-17.md`](engineering/criteria-17.md) records each
+automation requirement, implementation evidence and outstanding work.
 
 ---
 

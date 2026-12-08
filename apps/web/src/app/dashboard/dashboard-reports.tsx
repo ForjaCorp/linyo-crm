@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
+import { leadSourceLabels } from "@/lib/lead-source-labels";
 import { useEffect, useState } from "react";
 
 type Reports = {
@@ -61,16 +62,7 @@ function formatMoney(value: number) {
 }
 
 function displayName(value: string) {
-  const names: Record<string, string> = {
-    META_ADS: "Meta Ads",
-    GOOGLE_ADS: "Google Ads",
-    WHATSAPP: "WhatsApp",
-    REFERRAL: "Indicação",
-    ORGANIC: "Orgânico",
-    OTHER: "Outra origem",
-    UNKNOWN: "Desconhecida",
-  };
-  return names[value] ?? value.replaceAll("_", " ").toLocaleLowerCase("pt-BR");
+  return leadSourceLabels[value] ?? value.replaceAll("_", " ").toLocaleLowerCase("pt-BR");
 }
 
 function BarList({

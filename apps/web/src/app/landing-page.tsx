@@ -26,6 +26,13 @@ const features = [
   ],
 ] as const;
 
+const productShotDimensions = {
+  inbox: { desktop: [1440, 1000], mobile: [390, 844] },
+  pipeline: { desktop: [1440, 1007], mobile: [390, 946] },
+  contact: { desktop: [1440, 1462], mobile: [390, 2386] },
+  reports: { desktop: [1440, 1972], mobile: [390, 3935] },
+} as const;
+
 const faqs = [
   [
     "O Linyo é um CRM para WhatsApp?",
@@ -136,12 +143,17 @@ export default function LandingPage() {
         </div>
         <figure className={styles.heroImage}>
           <picture>
-            <source srcSet="/product-shots/pipeline-desktop.webp" media="(min-width: 761px)" />
+            <source
+              srcSet="/product-shots/pipeline-desktop.webp"
+              media="(min-width: 761px)"
+              width={productShotDimensions.pipeline.desktop[0]}
+              height={productShotDimensions.pipeline.desktop[1]}
+            />
             <img
               src="/product-shots/pipeline-mobile.webp"
               alt="Funil do Linyo com oportunidades fictícias organizadas por etapa."
-              width="1280"
-              height="800"
+              width={productShotDimensions.pipeline.mobile[0]}
+              height={productShotDimensions.pipeline.mobile[1]}
               fetchPriority="high"
             />
           </picture>
@@ -169,27 +181,35 @@ export default function LandingPage() {
           <p>Sem implantar um processo complicado antes de começar.</p>
         </div>
         <div className={styles.featureList}>
-          {features.map(([title, description, image]) => (
-            <article className={styles.feature} key={title}>
-              <div className={styles.featureHeading}>
-                <span>
-                  <Check size={17} />
-                </span>
-                <h3>{title}</h3>
-              </div>
-              <p>{description}</p>
-              <picture>
-                <source srcSet={`/product-shots/${image}-mobile.webp`} media="(max-width: 760px)" />
-                <img
-                  src={`/product-shots/${image}-desktop.webp`}
-                  alt={`${title}: tela real do Linyo com nomes fictícios.`}
-                  width="1100"
-                  height="680"
-                  loading="lazy"
-                />
-              </picture>
-            </article>
-          ))}
+          {features.map(([title, description, image]) => {
+            const dimensions = productShotDimensions[image];
+            return (
+              <article className={styles.feature} key={title}>
+                <div className={styles.featureHeading}>
+                  <span>
+                    <Check size={17} />
+                  </span>
+                  <h3>{title}</h3>
+                </div>
+                <p>{description}</p>
+                <picture>
+                  <source
+                    srcSet={`/product-shots/${image}-mobile.webp`}
+                    media="(max-width: 760px)"
+                    width={dimensions.mobile[0]}
+                    height={dimensions.mobile[1]}
+                  />
+                  <img
+                    src={`/product-shots/${image}-desktop.webp`}
+                    alt={`${title}: tela real do Linyo com nomes fictícios.`}
+                    width={dimensions.desktop[0]}
+                    height={dimensions.desktop[1]}
+                    loading="lazy"
+                  />
+                </picture>
+              </article>
+            );
+          })}
         </div>
       </section>
 

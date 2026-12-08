@@ -1,4 +1,5 @@
 import { useAuth } from "@/context/auth-context";
+import { leadSourceLabels } from "@/lib/lead-source-labels";
 import { useDraggable } from "@dnd-kit/core";
 import {
   CircleDollarSign,
@@ -102,16 +103,7 @@ export function DealCard({ deal, stages, onMoveStage, onDiscard }: DealCardProps
 
   const translateSource = (value: string | null | undefined, fallback: string) => {
     if (!value) return fallback;
-    const map: Record<string, string> = {
-      META_ADS: "Meta Ads",
-      GOOGLE_ADS: "Google Ads",
-      PAID_SOCIAL: "Social pago",
-      PAID_SEARCH: "Busca paga",
-      WHATSAPP: "WhatsApp",
-      UNKNOWN: "Não informado",
-      OTHER: "Outro",
-    };
-    return map[value] || value;
+    return leadSourceLabels[value] ?? value;
   };
 
   return (

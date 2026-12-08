@@ -15,7 +15,7 @@ test("shows the public landing page to visitors and redirects authenticated user
 
   await expect(
     page.getByRole("heading", {
-      name: /seu time vende pelo whatsapp\. organize tudo em um só lugar/i,
+      name: /seu atendimento acontece no whatsapp\. seu time precisa de contexto/i,
     }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");

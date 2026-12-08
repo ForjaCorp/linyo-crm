@@ -84,6 +84,9 @@ const defaultApiHandler: ApiHandler = async (route) => {
   if (url.pathname === "/v1/dashboard/reports") {
     return json(route, {
       leads: 0,
+      leadTrendGranularity: "day",
+      leadTrend: [],
+      whatsapp: { received: 0, sent: 0, averageFirstResponseMinutes: null },
       openDeals: 0,
       wonCount: 0,
       lostCount: 0,

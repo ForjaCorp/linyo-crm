@@ -231,7 +231,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <DashboardReports />
+      {/* The API only serves workspace-wide reports to admins and managers. */}
+      {activeWorkspace?.role !== "SELLER" && <DashboardReports />}
 
       {/* Quick Actions & Workspace Checklist Grid */}
       <div className="grid gap-6 md:grid-cols-5">

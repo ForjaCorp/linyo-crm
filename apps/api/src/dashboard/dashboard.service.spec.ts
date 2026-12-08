@@ -9,6 +9,8 @@ vi.mock("@linyo/database", () => ({
     deal: { groupBy: vi.fn() },
     pipelineStage: { findMany: vi.fn() },
     lostReason: { findMany: vi.fn() },
+    message: { groupBy: vi.fn() },
+    $queryRaw: vi.fn(),
   },
 }));
 
@@ -34,15 +36,30 @@ describe("DashboardService", () => {
     vi.mocked(prisma.lostReason.findMany).mockResolvedValue([
       { id: "reason-1", name: "Preço" },
     ] as never);
+    vi.mocked(prisma.message.groupBy).mockResolvedValue([
+      { direction: "INBOUND", _count: { _all: 5 } },
+      { direction: "OUTBOUND", _count: { _all: 3 } },
+    ] as never);
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([{ period: "2026-11-01", count: 2 }])
+      .mockResolvedValueOnce([{ averageFirstResponseMinutes: 12 }]);
   });
 
   it("returns period metrics and scopes every aggregate to the active workspace", async () => {
     const from = new Date("2026-11-01T00:00:00.000Z");
     const to = new Date("2026-12-01T00:00:00.000Z");
-    const result = await service.getReports({ workspaceId: "workspace-a", from, to });
+    const result = await service.getReports({
+      workspaceId: "workspace-a",
+      from,
+      to,
+      timeZone: "America/Fortaleza",
+    });
 
     expect(result).toMatchObject({
       leads: 4,
+      leadTrendGranularity: "day",
+      leadTrend: [{ period: "2026-11-01", count: 2 }],
+      whatsapp: { received: 5, sent: 3, averageFirstResponseMinutes: 12 },
       openDeals: 2,
       wonCount: 2,
       lostCount: 1,
@@ -80,6 +97,15 @@ describe("DashboardService", () => {
         where: { workspaceId: "workspace-a", occurredAt: { gte: from, lt: to } },
       }),
     );
+    expect(prisma.message.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          workspaceId: "workspace-a",
+          occurredAt: { gte: from, lt: to },
+        }),
+      }),
+    );
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it("returns zeroed report values when the workspace has no pipeline or outcomes", async () => {
@@ -87,15 +113,20 @@ describe("DashboardService", () => {
     vi.mocked(prisma.leadEvent.count).mockResolvedValueOnce(0);
     vi.mocked(prisma.deal.groupBy).mockReset().mockResolvedValue([]);
     vi.mocked(prisma.leadEvent.groupBy).mockResolvedValueOnce([]);
+    vi.mocked(prisma.message.groupBy).mockResolvedValueOnce([]);
+    vi.mocked(prisma.$queryRaw).mockReset().mockResolvedValue([]);
 
     const result = await service.getReports({
       workspaceId: "workspace-empty",
       from: new Date("2026-11-01T00:00:00.000Z"),
       to: new Date("2026-12-01T00:00:00.000Z"),
+      timeZone: "UTC",
     });
 
     expect(result).toMatchObject({
       leads: 0,
+      leadTrend: [],
+      whatsapp: { received: 0, sent: 0, averageFirstResponseMinutes: null },
       openDeals: 0,
       wonCount: 0,
       lostCount: 0,

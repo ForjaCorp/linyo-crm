@@ -6,7 +6,7 @@ const { prismaMock, txMock, workerMock } = vi.hoisted(() => {
     importJob: { update: vi.fn() },
     contact: { findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
     leadEvent: { create: vi.fn() },
-    tag: { findFirst: vi.fn(), create: vi.fn() },
+    tag: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
     contactTag: { createMany: vi.fn() },
     note: { create: vi.fn() },
     deal: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
@@ -174,6 +174,30 @@ describe("ImportsProcessor", () => {
       }),
     );
     expect(txMock.contact.create).not.toHaveBeenCalled();
+  });
+
+  it("applies selected bulk tags to every imported contact without treating them as columns", async () => {
+    prismaMock.importJob.findFirst.mockResolvedValue({
+      status: "PROCESSING",
+      columnMapping: { phone: "telefone", __bulkTagIds: ["tag-1"] },
+      createDeals: false,
+      uploadedByUserId: "user-1",
+    });
+    prismaMock.importJobRow.findMany.mockResolvedValue([
+      { id: "r1", rowNumber: 2, rawData: { telefone: "82999999999" } },
+      { id: "r2", rowNumber: 3, rawData: { telefone: "81988888888" } },
+    ]);
+    txMock.tag.findMany.mockResolvedValue([{ id: "tag-1" }]);
+
+    const processor = new ImportsProcessor();
+    await processor.process({ data: { importJobId: "i1", workspaceId: "workspace-1" } } as never);
+
+    expect(txMock.tag.findMany).toHaveBeenCalledTimes(2);
+    expect(txMock.contactTag.createMany).toHaveBeenCalledWith({
+      data: [{ workspaceId: "workspace-1", contactId: "contact-1", tagId: "tag-1" }],
+      skipDuplicates: true,
+    });
+    expect(txMock.contactTag.createMany).toHaveBeenCalledTimes(2);
   });
 
   it("skips missing, completed and not-yet-confirmed jobs", async () => {

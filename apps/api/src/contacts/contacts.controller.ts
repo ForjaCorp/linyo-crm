@@ -45,6 +45,11 @@ export class ContactsController {
     return this.contactsService.createTag(workspace.id, body.name);
   }
 
+  @Get("tags")
+  listTags(@ActiveWorkspace() workspace: Workspace) {
+    return this.contactsService.listTags(workspace.id);
+  }
+
   @Get(":id/tags")
   listContactTags(@Param("id") contactId: string, @ActiveWorkspace() workspace: Workspace) {
     return this.contactsService.listContactTags(workspace.id, contactId);

@@ -108,6 +108,7 @@ Este épico estará concluído quando:
 - A prévia apresenta o mapeamento, a deduplicação e a validação das linhas antes da confirmação.
 - O histórico atualiza o progresso por consulta periódica e permite baixar um CSV de erros com células neutralizadas contra fórmulas.
 - Isolamento por workspace coberto por testes unitários e por integração no banco.
+- O administrador pode selecionar até 20 tags existentes do workspace para aplicar a toda a importação; tags por coluna continuam disponíveis.
 
 ---
 

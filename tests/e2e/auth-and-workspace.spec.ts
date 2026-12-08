@@ -99,6 +99,113 @@ test("admin can use the onboarding and skip optional setup steps", async ({ page
   expect(workspaceHeaders.filter((workspaceId) => workspaceId !== workspace.id)).toEqual([]);
 });
 
+test("new admin creates a workspace, invites the team, and adds the first lead", async ({
+  page,
+}) => {
+  const newWorkspace = {
+    ...workspace,
+    id: "workspace-first-run",
+    name: "Oficina Exemplo",
+    slug: "oficina-exemplo",
+  };
+  let inviteCreated = false;
+  await mockAuthenticatedSession(page, {
+    "/workspaces": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(route.request().method() === "POST" ? newWorkspace : []),
+      }),
+    "/workspaces/members": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ members: [], invites: inviteCreated ? [{ id: "invite-e2e" }] : [] }),
+      }),
+    "/workspaces/members/invites": async (route) => {
+      expect(route.request().postDataJSON()).toMatchObject({
+        email: "equipe@oficina-exemplo.test",
+        role: "SELLER",
+      });
+      inviteCreated = true;
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ token: "invite-token-e2e" }),
+      });
+    },
+    "/v1/contacts": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ items: [], total: 0 }),
+      }),
+    "/v1/pipelines/default/board": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          pipeline: { id: "pipeline-e2e", name: "Comercial" },
+          stages: [],
+        }),
+      }),
+    "/v1/whatsapp/accounts": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(
+          route.request().method() === "POST"
+            ? { id: "whatsapp-account-e2e", status: "CONNECTING" }
+            : { items: [] },
+        ),
+      }),
+    "/v1/whatsapp/accounts/whatsapp-account-e2e/qr-code": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          qrCode:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jq1sAAAAASUVORK5CYII=",
+        }),
+      }),
+    "/v1/leads/manual": async (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          contact: { id: "contact-first-run", name: "João Silva", phoneE164: "+5582999999999" },
+          leadEvent: {
+            id: "lead-event-first-run",
+            sourcePlatform: "WHATSAPP",
+            sourceChannel: "WHATSAPP",
+          },
+          deal: { id: "deal-first-run", status: "OPEN" },
+          touchpoint: { id: "touchpoint-first-run", touchpointType: "MANUAL" },
+          action: "created",
+        }),
+      }),
+  });
+
+  await page.goto("http://localhost:3000/select-workspace");
+  await page.getByRole("textbox", { name: "Nome da Empresa / Equipe" }).fill("Oficina Exemplo");
+  await page.getByRole("button", { name: "Criar e Acessar" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/onboarding$/);
+
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Conecte o WhatsApp da empresa" })).toBeVisible();
+  await page.getByRole("button", { name: "Conectar Agora" }).click();
+  await expect(page.getByRole("img", { name: "QR Code WhatsApp" })).toBeVisible();
+  await page.getByRole("button", { name: "Pular por agora" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("textbox", { name: "E-mail da pessoa" }).fill("equipe@oficina-exemplo.test");
+  await page.getByRole("button", { name: "Criar convite" }).click();
+  await expect(page.getByText(/Convite criado/)).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Ir para o painel" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(inviteCreated).toBe(true);
+
+  await page.getByRole("button", { name: "Novo Lead" }).click();
+  await page.getByRole("textbox", { name: "Nome *" }).fill("João Silva");
+  await page.getByRole("textbox", { name: "Telefone *" }).fill("82999999999");
+  await page.getByRole("combobox", { name: "Origem comercial *" }).selectOption("WHATSAPP");
+  await page.getByRole("combobox", { name: "Canal comercial *" }).selectOption("WHATSAPP");
+  await page.getByRole("button", { name: "Criar lead" }).click();
+  await expect(page.getByText("Lead criado com sucesso!")).toBeVisible();
+});
+
 test("admin of a workspace with contacts stays on the dashboard", async ({ page }) => {
   await mockAuthenticatedSession(page);
   await page.goto("http://localhost:3000/dashboard");

@@ -159,6 +159,7 @@ docs/engineering/04-agent-guidelines.md
 docs/engineering/05-versioning-and-releases.md
 docs/engineering/06-work-management.md
 docs/engineering/07-production-deployment-runbook.md
+docs/engineering/criteria-ui.md
 ```
 
 ### 2.1 Architecture
@@ -314,6 +315,12 @@ Use this when validating:
 * service network boundaries;
 * JWT and CORS behavior;
 * deployment validation constraints.
+
+### 2.10 UI acceptance criteria
+
+[`docs/engineering/criteria-ui.md`](engineering/criteria-ui.md) records browser
+verification and E2E evidence for the UI criteria in issues #11, #12, #15 and
+#16.
 
 ---
 

@@ -158,6 +158,17 @@ export class ConversationsService {
         },
       });
 
+      await prisma.timelineEvent.create({
+        data: {
+          workspaceId: data.workspaceId,
+          contactId: data.contactId,
+          conversationId: conversation.id,
+          actorType: "system",
+          eventType: "conversation.created",
+          title: "Conversa criada",
+        },
+      });
+
       return { conversation, created: true };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

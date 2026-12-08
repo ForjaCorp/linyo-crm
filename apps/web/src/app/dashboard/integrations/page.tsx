@@ -37,6 +37,27 @@ export default function IntegrationsPage() {
               </Link>
             </div>
           </div>
+          <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/40 p-6 shadow-sm transition hover:border-slate-700 hover:bg-slate-900/60">
+            <div className="space-y-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-emerald-500/10 text-2xl text-emerald-400">
+                ↗
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-lg font-bold text-white">Webhooks de Saída</h3>
+                <p className="text-sm text-slate-400">
+                  Envie eventos do CRM para suas ferramentas e acompanhe as entregas.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6">
+              <Link
+                href="/dashboard/integrations/outgoing-webhooks"
+                className="inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              >
+                Gerenciar Webhooks
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </RoleGuard>

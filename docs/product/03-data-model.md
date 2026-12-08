@@ -1695,10 +1695,11 @@ workspace_id
 
 name
 url
-secret
+signing_secret
 
 events
-is_active
+status
+created_by_id
 
 created_at
 updated_at
@@ -1722,9 +1723,10 @@ Exemplo:
 
 ### Regras
 
-- Admin cadastra URL.
+- Toda configuração pertence a um workspace.
+- O segredo de cada destino é exibido uma única vez e criptografado no banco com `WEBHOOK_SIGNING_SECRET`.
+- O worker valida HTTPS e bloqueia endereços privados/locais após resolver DNS.
 - Admin escolhe eventos.
-- `secret` pode ser usado para assinar payload.
 - Webhook de saída deve ser assíncrono.
 
 ---
@@ -1740,6 +1742,7 @@ id
 workspace_id
 
 outgoing_webhook_id
+source_event_id
 
 event_type
 api_version
@@ -1756,6 +1759,7 @@ next_retry_at
 response_status_code
 response_body
 error_message
+outgoing_webhook_attempts (attempt_number, attempted_at, response_status_code, response_body, error_message)
 
 created_at
 updated_at
@@ -1764,19 +1768,20 @@ updated_at
 ### `status`
 
 ```txt
-pending
-success
-failed
-retrying
-cancelled
+PENDING
+DELIVERED
+FAILED
+RETRYING
 ```
 
 ### Regras
 
 - Toda entrega deve ter log.
 - Falha de webhook não pode travar a ação principal.
-- Retry básico deve existir.
-- Reenvio manual pode ficar para evolução, mas modelo deve permitir.
+- Há até quatro tentativas automáticas, com backoff de 1, 5 e 30 minutos.
+- Cada tentativa é armazenada individualmente em `outgoing_webhook_attempts`.
+- `source_event_id` impede duplicação ao recuperar eventos persistidos.
+- A leitura de entregas sempre usa `workspace_id`.
 
 ### Índices recomendados
 

@@ -1155,16 +1155,13 @@ Rules:
 
 ---
 
-## 15.2 Outgoing webhooks — planned
+## 15.2 Outgoing webhooks
 
 Purpose:
 
 ```txt
 Linyo sends domain events to external systems
 ```
-
-This design is planned for later cycles of EPIC-06. It is not available in the
-current functional MVP slice.
 
 Rules:
 
@@ -1174,6 +1171,8 @@ Rules:
 - Payloads must include `api_version`.
 - Use signing secret when configured.
 - Retry basic failures.
+- Persist one delivery per timeline event and destination; `source_event_id` makes worker recovery idempotent.
+- Resolve DNS on every attempt and redirect, reject any non-public answer, and pin the validated IP for the TLS connection.
 
 Suggested header:
 

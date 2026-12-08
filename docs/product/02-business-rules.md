@@ -112,9 +112,8 @@ E não uma ficha cheia de campos técnicos.
 Este documento descreve o comportamento alvo do MVP. A disponibilidade de cada
 fatia no repositório é definida pelo status do épico correspondente em
 `docs/backlog/`. Hoje, auth/workspaces, contatos/deals/funil, WhatsApp/inbox e
-webhooks de entrada estão implementados. Importações, tarefas/notas/tags,
-dashboard, webhooks de saída e WebSocket continuam planejados para ciclos
-posteriores do MVP.
+webhooks de entrada e saída estão implementados. Importações, tarefas/notas/tags,
+dashboard e WebSocket continuam planejados para ciclos posteriores do MVP.
 
 ### 3.1 Entra no MVP
 
@@ -1422,11 +1421,11 @@ campaign_name = Curso X - Maio
 
 ---
 
-## 22. Webhook de saída — planejado
+## 22. Webhook de saída
 
 Webhook de saída permite que o Linyo avise sistemas externos quando algo acontece.
-Ele ainda não está disponível no MVP funcional atual; esta seção define o
-contrato para os próximos ciclos do EPIC-06.
+Eventos registrados na timeline podem ser enviados aos destinos HTTPS ativos
+configurados no workspace.
 
 ### 22.1 Eventos MVP
 
@@ -1447,13 +1446,14 @@ task.completed
 
 ### 22.2 Regras
 
-* admin cadastra URL;
+* admin cadastra URL HTTPS pública na porta padrão, sem credenciais embutidas;
 * admin escolhe eventos;
 * entregas são assíncronas;
 * falha de webhook não pode travar a ação principal;
-* cada tentativa deve ser logada;
-* deve haver retry básico;
-* secret pode ser usado para assinatura.
+* cada entrega registra tentativas, status e resposta;
+* são feitas até quatro tentativas, com espera de 1, 5 e 30 minutos;
+* o payload é assinado com HMAC-SHA256 no header `X-Linyo-Signature`;
+* endereços privados/locais são bloqueados após resolução DNS e em cada redirect.
 
 ### 22.3 Versionamento
 

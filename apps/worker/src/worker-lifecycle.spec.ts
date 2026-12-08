@@ -1,11 +1,25 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { IncomingWebhookEventsProcessorService } from "./incoming-webhook-events.processor";
+import { OutgoingWebhooksProcessor } from "./outgoing-webhooks.processor";
 import { WhatsappOutboundProcessorService } from "./whatsapp-outbound.processor";
 import { areWorkersReady } from "./worker-readiness";
 
 const handlers = vi.hoisted(() => [] as Record<string, (...args: unknown[]) => void>[]);
 
-vi.mock("@linyo/database", () => ({ prisma: {}, Prisma: {} }));
+vi.mock("@linyo/database", () => ({
+  prisma: {
+    outgoingWebhook: { findMany: vi.fn().mockResolvedValue([]) },
+    outgoingWebhookDelivery: { findMany: vi.fn().mockResolvedValue([]) },
+    timelineEvent: { findMany: vi.fn().mockResolvedValue([]) },
+  },
+  OutgoingWebhookDeliveryStatus: {
+    PENDING: "PENDING",
+    RETRYING: "RETRYING",
+    DELIVERED: "DELIVERED",
+    FAILED: "FAILED",
+  },
+  Prisma: {},
+}));
 vi.mock("bullmq", () => ({
   Worker: vi.fn(() => {
     const events: Record<string, (...args: unknown[]) => void> = {};
@@ -17,25 +31,30 @@ vi.mock("bullmq", () => ({
       close: vi.fn(),
     };
   }),
+  Queue: vi.fn(() => ({ add: vi.fn(), close: vi.fn() })),
 }));
 
 describe("worker readiness (/healthz)", () => {
   beforeAll(() => vi.stubEnv("REDIS_URL", "redis://localhost:6379"));
   afterAll(() => vi.unstubAllEnvs());
 
-  it("is ready only while both queue workers are connected", async () => {
+  it("is ready only while every queue worker is connected", async () => {
     const outbound = new WhatsappOutboundProcessorService({} as never);
     const incoming = new IncomingWebhookEventsProcessorService();
+    const outgoing = new OutgoingWebhooksProcessor();
     outbound.onModuleInit();
     incoming.onModuleInit();
-    const [outboundEvents, incomingEvents] = handlers;
+    outgoing.onModuleInit();
+    const [outboundEvents, incomingEvents, outgoingEvents] = handlers;
 
     outboundEvents.ready();
     expect(areWorkersReady()).toBe(false);
     incomingEvents.ready();
+    expect(areWorkersReady()).toBe(false);
+    outgoingEvents.ready();
     expect(areWorkersReady()).toBe(true);
 
-    for (const events of handlers) {
+    for (const events of [outboundEvents, incomingEvents]) {
       events.completed({ id: "1" }, "SENT");
       events.failed({ id: "1" }, new Error("boom"));
     }
@@ -43,10 +62,14 @@ describe("worker readiness (/healthz)", () => {
     incomingEvents.error(new Error("redis down"));
     expect(areWorkersReady()).toBe(false);
     incomingEvents.ready();
+    outgoingEvents.error(new Error("redis down"));
+    expect(areWorkersReady()).toBe(false);
+    outgoingEvents.ready();
 
     await outbound.onModuleDestroy();
     expect(areWorkersReady()).toBe(false);
     outboundEvents.error(new Error("redis down"));
     await incoming.onModuleDestroy();
+    await outgoing.onModuleDestroy();
   });
 });

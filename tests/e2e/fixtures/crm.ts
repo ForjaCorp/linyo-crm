@@ -84,6 +84,13 @@ const defaultApiHandler: ApiHandler = async (route) => {
     });
   }
 
+  if (
+    url.pathname === "/v1/integrations/outgoing-webhooks" ||
+    url.pathname === "/v1/integrations/outgoing-webhooks/deliveries"
+  ) {
+    return json(route, []);
+  }
+
   return json(route, {});
 };
 

@@ -413,8 +413,8 @@ WhatsApp QR and shared inbox
 Incoming webhooks
 ```
 
-Planned MVP slices include imports, tasks/notes/tags, dashboard, outgoing
-webhooks and realtime WebSocket delivery. Consult the relevant epic before
+Planned MVP slices include imports, tasks/notes/tags, dashboard and realtime
+WebSocket delivery. Outgoing webhooks are implemented in EPIC-06. Consult the relevant epic before
 planning or implementing any of them.
 
 ---

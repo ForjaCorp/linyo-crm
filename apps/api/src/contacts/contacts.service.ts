@@ -242,7 +242,7 @@ export class ContactsService {
       return await this.updateExistingContact(client, candidates[0], data);
     }
 
-    return await client.contact.create({
+    const contact = await client.contact.create({
       data: {
         workspaceId: data.workspaceId,
         name: data.name,
@@ -259,6 +259,16 @@ export class ContactsService {
         lastInteractionAt: data.lastInteractionAt || null,
       },
     });
+    await client.timelineEvent?.create?.({
+      data: {
+        workspaceId: data.workspaceId,
+        contactId: contact.id,
+        actorType: "system",
+        eventType: "contact.created",
+        title: "Contato criado",
+      },
+    });
+    return contact;
   }
 
   private async updateExistingContact(
@@ -317,10 +327,20 @@ export class ContactsService {
     }
 
     if (Object.keys(updateData).length > 0) {
-      return await client.contact.update({
+      const contact = await client.contact.update({
         where: { id: existing.id },
         data: updateData,
       });
+      await client.timelineEvent?.create?.({
+        data: {
+          workspaceId: data.workspaceId,
+          contactId: existing.id,
+          actorType: "system",
+          eventType: "contact.updated",
+          title: "Contato atualizado",
+        },
+      });
+      return contact;
     }
 
     return existing;

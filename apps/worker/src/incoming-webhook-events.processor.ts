@@ -356,6 +356,15 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
               where: { id: contactId },
               data: updateData,
             });
+            await tx.timelineEvent?.create?.({
+              data: {
+                workspaceId,
+                contactId,
+                actorType: "system",
+                eventType: "contact.updated",
+                title: "Contato atualizado",
+              },
+            });
           }
         } else {
           const newContact = await tx.contact.create({
@@ -369,6 +378,15 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
             },
           });
           contactId = newContact.id;
+          await tx.timelineEvent?.create?.({
+            data: {
+              workspaceId,
+              contactId,
+              actorType: "system",
+              eventType: "contact.created",
+              title: "Contato criado",
+            },
+          });
         }
 
         // Create LeadEvent
@@ -382,6 +400,16 @@ export class IncomingWebhookEventsProcessorService implements OnModuleInit, OnMo
             sourceChannel,
             occurredAt,
             rawPayload: rawPayloadJson,
+          },
+        });
+        await tx.timelineEvent?.create?.({
+          data: {
+            workspaceId,
+            contactId,
+            actorType: "system",
+            eventType: "lead_event.created",
+            title: "Nova entrada de lead",
+            metadata: { leadEventId: leadEvent.id, ingestionMethod: IngestionMethod.WEBHOOK },
           },
         });
 

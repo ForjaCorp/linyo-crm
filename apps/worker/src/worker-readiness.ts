@@ -1,4 +1,4 @@
-const requiredWorkers = ["whatsapp-outbound", "incoming-webhooks"] as const;
+const requiredWorkers = ["whatsapp-outbound", "incoming-webhooks", "outgoing-webhooks"] as const;
 
 export type WorkerName = (typeof requiredWorkers)[number];
 

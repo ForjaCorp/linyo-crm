@@ -67,10 +67,11 @@ particular:
   or unredacted logs. The Supabase service-role key is not needed by this
   browser-auth topology.
 
-Variables such as R2 credentials, `WEBHOOK_SIGNING_SECRET`, and backend
-`SUPABASE_URL`/`SUPABASE_ANON_KEY` are not currently required by the running
-application flow. Add them to production only when code consumes them and the
-runtime contract is updated.
+`WEBHOOK_SIGNING_SECRET` must be configured identically in API and Worker. It
+encrypts outgoing webhook signing keys at rest and must remain stable while
+those keys are stored. R2 credentials and backend
+`SUPABASE_URL`/`SUPABASE_ANON_KEY` are not required by the current application
+flow.
 
 ## 4. Authentication, CORS, and webhooks
 

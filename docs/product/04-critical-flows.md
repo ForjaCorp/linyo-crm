@@ -52,8 +52,9 @@ Fluxos críticos do MVP alvo:
 Disponibilidade atual:
 
 - implementados: criação manual de lead, lead via webhook, WhatsApp/inbox,
-  mudança de etapa, reentrada, venda ganha/perdida e desconexão WhatsApp;
-- planejados: importação por planilha e webhooks de saída;
+  mudança de etapa, reentrada, venda ganha/perdida, webhooks de saída e
+  desconexão WhatsApp;
+- planejada: importação por planilha;
 - atualização em tempo real usa polling no MVP atual. WebSocket é evolução
   planejada, não uma dependência dos fluxos entregues.
 
@@ -1618,10 +1619,10 @@ Observação: Cliente achou caro para o momento.
 
 ---
 
-# 11. Fluxo 9 — Webhook de saída dispara (planejado)
+# 11. Fluxo 9 — Webhook de saída dispara
 
-> Este fluxo ainda não está implementado. Ele registra o contrato do próximo
-> ciclo do EPIC-06 e não deve ser apresentado como capacidade disponível.
+O worker consulta eventos persistidos na timeline e cria entregas idempotentes
+por destino e evento de origem.
 
 ## 11.1 Objetivo
 
@@ -1667,13 +1668,13 @@ task.completed
 1. Evento de domínio acontece.
 2. Sistema verifica outgoing_webhooks ativos para o evento.
 3. Para cada webhook, cria outgoing_webhook_delivery.
-4. Enfileira delivery em webhook-delivery-queue.
-5. Worker faz POST para URL configurada.
-6. Salva status code e response body.
-7. Se sucesso, status = success.
-8. Se falha, status = retrying ou failed.
-9. Agenda retry se aplicável.
-10. Exibe logs na área de configuração.
+4. Persiste a entrega e enfileira em `outgoing-webhook-deliveries`.
+5. Worker valida HTTPS e todos os endereços DNS; conecta usando IP público validado.
+6. Em redirects, repete a validação antes de cada nova conexão.
+7. Envia POST com HMAC-SHA256 em `X-Linyo-Signature`.
+8. Salva status HTTP, resposta e tentativas.
+9. Repete até quatro vezes após 1, 5 e 30 minutos.
+10. Exibe o histórico por workspace na área de integrações.
 ```
 
 ---
@@ -1769,10 +1770,14 @@ Exemplo `lead_event.created`:
 
 Usar secret para assinatura do payload quando configurado.
 
+Somente HTTPS na porta padrão é aceito. O worker bloqueia endereços privados,
+locais, reservados e DNS com qualquer resposta não pública; valida novamente
+cada destino de redirect e fixa o IP validado na conexão TLS.
+
 Header sugerido:
 
 ```txt
-X-Linyo-Signature
+X-Linyo-Signature: sha256=<hex HMAC-SHA256 do corpo JSON enviado>
 ```
 
 ---

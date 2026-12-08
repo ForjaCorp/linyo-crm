@@ -93,7 +93,7 @@ export class LeadEventsService {
 
     const client = tx ?? prisma;
 
-    return await client.leadEvent.create({
+    const leadEvent = await client.leadEvent.create({
       data: {
         workspaceId: data.workspaceId,
         contactId: data.contactId,
@@ -144,5 +144,16 @@ export class LeadEventsService {
         occurredAt: data.occurredAt ?? new Date(),
       },
     });
+    await client.timelineEvent?.create?.({
+      data: {
+        workspaceId: data.workspaceId,
+        contactId: data.contactId,
+        actorType: "system",
+        eventType: "lead_event.created",
+        title: "Nova entrada de lead",
+        metadata: { leadEventId: leadEvent.id, ingestionMethod: data.ingestionMethod },
+      },
+    });
+    return leadEvent;
   }
 }

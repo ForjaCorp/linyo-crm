@@ -102,6 +102,18 @@ enum IncomingWebhookEventStatus {
   DUPLICATE
 }
 
+enum OutgoingWebhookStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum OutgoingWebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  RETRYING
+  FAILED
+}
+
 enum ImportJobStatus {
   UPLOADED
   PROCESSING
@@ -139,6 +151,7 @@ model User {
   sentMessages            Message[]         @relation("MessageSender")
   createdIncomingWebhooks IncomingWebhook[] @relation("IncomingWebhookCreator")
   updatedIncomingWebhooks IncomingWebhook[] @relation("IncomingWebhookUpdater")
+  createdOutgoingWebhooks OutgoingWebhook[] @relation("OutgoingWebhookCreator")
   assignedTasks           Task[]            @relation("TaskAssignee")
   createdTasks            Task[]            @relation("TaskCreator")
   createdNotes            Note[]            @relation("NoteCreator")
@@ -161,24 +174,27 @@ model Workspace {
   members     WorkspaceMember[]
   invites     WorkspaceInvite[]
 
-  contacts              Contact[]
-  leadEvents            LeadEvent[]
-  deals                 Deal[]
-  dealTouchpoints       DealTouchpoint[]
-  pipelines             Pipeline[]
-  pipelineStages        PipelineStage[]
-  lostReasons           LostReason[]
-  timelineEvents        TimelineEvent[]
-  whatsappAccounts      WhatsAppAccount[]
-  conversations         Conversation[]
-  messages              Message[]
-  incomingWebhooks      IncomingWebhook[]
-  incomingWebhookEvents IncomingWebhookEvent[]
-  tasks                 Task[]
-  notes                 Note[]
-  importJobs            ImportJob[]
-  tags                  Tag[]
-  messageTemplates      MessageTemplate[]
+  contacts                  Contact[]
+  leadEvents                LeadEvent[]
+  deals                     Deal[]
+  dealTouchpoints           DealTouchpoint[]
+  pipelines                 Pipeline[]
+  pipelineStages            PipelineStage[]
+  lostReasons               LostReason[]
+  timelineEvents            TimelineEvent[]
+  whatsappAccounts          WhatsAppAccount[]
+  conversations             Conversation[]
+  messages                  Message[]
+  incomingWebhooks          IncomingWebhook[]
+  incomingWebhookEvents     IncomingWebhookEvent[]
+  outgoingWebhooks          OutgoingWebhook[]
+  outgoingWebhookDeliveries OutgoingWebhookDelivery[]
+  outgoingWebhookAttempts   OutgoingWebhookAttempt[]
+  tasks                     Task[]
+  notes                     Note[]
+  importJobs                ImportJob[]
+  tags                      Tag[]
+  messageTemplates          MessageTemplate[]
 
   @@map("workspaces")
 }
@@ -392,6 +408,71 @@ model IncomingWebhookEvent {
   @@index([workspaceId, status, receivedAt])
   @@index([workspaceId, externalEventId])
   @@map("incoming_webhook_events")
+}
+
+model OutgoingWebhook {
+  id            String                    @id @default(uuid()) @db.Uuid
+  workspaceId   String                    @map("workspace_id") @db.Uuid
+  name          String
+  url           String                    @db.Text
+  events        String[]
+  signingSecret String                    @map("signing_secret") @db.Text
+  status        OutgoingWebhookStatus     @default(ACTIVE)
+  createdById   String                    @map("created_by_id") @db.Uuid
+  createdAt     DateTime                  @default(now()) @map("created_at")
+  updatedAt     DateTime                  @updatedAt @map("updated_at")
+  workspace     Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy     User                      @relation("OutgoingWebhookCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  deliveries    OutgoingWebhookDelivery[]
+
+  @@index([workspaceId, status])
+  @@map("outgoing_webhooks")
+}
+
+model OutgoingWebhookDelivery {
+  id                 String                        @id @default(uuid()) @db.Uuid
+  workspaceId        String                        @map("workspace_id") @db.Uuid
+  outgoingWebhookId  String                        @map("outgoing_webhook_id") @db.Uuid
+  sourceEventId      String?                       @map("source_event_id") @db.Uuid
+  eventType          String                        @map("event_type")
+  apiVersion         String                        @default("v1") @map("api_version")
+  payload            Json
+  status             OutgoingWebhookDeliveryStatus @default(PENDING)
+  attemptCount       Int                           @default(0) @map("attempt_count")
+  lastAttemptAt      DateTime?                     @map("last_attempt_at")
+  nextRetryAt        DateTime?                     @map("next_retry_at")
+  responseStatusCode Int?                          @map("response_status_code")
+  responseBody       String?                       @map("response_body") @db.Text
+  errorMessage       String?                       @map("error_message") @db.Text
+  createdAt          DateTime                      @default(now()) @map("created_at")
+  updatedAt          DateTime                      @updatedAt @map("updated_at")
+  workspace          Workspace                     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  outgoingWebhook    OutgoingWebhook               @relation(fields: [outgoingWebhookId], references: [id], onDelete: Cascade)
+  sourceEvent        TimelineEvent?                @relation(fields: [sourceEventId], references: [id], onDelete: Cascade)
+  attempts           OutgoingWebhookAttempt[]
+
+  @@unique([outgoingWebhookId, sourceEventId])
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, status, nextRetryAt])
+  @@index([outgoingWebhookId, createdAt])
+  @@map("outgoing_webhook_deliveries")
+}
+
+model OutgoingWebhookAttempt {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  workspaceId        String                  @map("workspace_id") @db.Uuid
+  deliveryId         String                  @map("delivery_id") @db.Uuid
+  attemptNumber      Int                     @map("attempt_number")
+  attemptedAt        DateTime                @default(now()) @map("attempted_at")
+  responseStatusCode Int?                    @map("response_status_code")
+  responseBody       String?                 @map("response_body") @db.Text
+  errorMessage       String?                 @map("error_message") @db.Text
+  workspace          Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  delivery           OutgoingWebhookDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@unique([deliveryId, attemptNumber])
+  @@index([workspaceId, attemptedAt])
+  @@map("outgoing_webhook_attempts")
 }
 
 model ImportJob {
@@ -656,10 +737,11 @@ model TimelineEvent {
   metadata       Json?
   createdAt      DateTime @default(now()) @map("created_at")
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  contact   Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  actor     User?     @relation("TimelineActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  workspace                 Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contact                   Contact?                  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  deal                      Deal?                     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  actor                     User?                     @relation("TimelineActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  outgoingWebhookDeliveries OutgoingWebhookDelivery[]
 
   @@index([workspaceId, contactId, createdAt])
   @@map("timeline_events")

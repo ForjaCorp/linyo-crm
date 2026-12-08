@@ -171,6 +171,9 @@ function InboxContent() {
   const [isSending, setIsSending] = useState(false);
   const [sendingError, setSendingError] = useState<string | null>(null);
   const [contactTags, setContactTags] = useState<ContactTag[]>([]);
+  const [newTagName, setNewTagName] = useState("");
+  const [isCreatingTag, setIsCreatingTag] = useState(false);
+  const [tagError, setTagError] = useState<string | null>(null);
   const [isContactPanelOpen, setIsContactPanelOpen] = useState(false);
   const [quickReplies, setQuickReplies] = useState<QuickReply[]>([]);
   const [newQuickReplyName, setNewQuickReplyName] = useState("");
@@ -969,6 +972,26 @@ function InboxContent() {
     }
   };
 
+  const createContactTag = async () => {
+    if (!newTagName.trim()) return;
+    setIsCreatingTag(true);
+    setTagError(null);
+    try {
+      const res = await apiFetch("/v1/contacts/tags", {
+        method: "POST",
+        body: JSON.stringify({ name: newTagName }),
+      });
+      if (!res.ok) throw new Error();
+      const created = await res.json();
+      setContactTags((items) => [...items, { ...created, applied: false }]);
+      setNewTagName("");
+    } catch {
+      setTagError("Não foi possível criar a tag. Confira se o nome já está em uso.");
+    } finally {
+      setIsCreatingTag(false);
+    }
+  };
+
   const createQuickReply = async () => {
     if (!newQuickReplyName.trim() || !newQuickReplyContent.trim()) return;
     setIsCreatingQuickReply(true);
@@ -1760,32 +1783,62 @@ function InboxContent() {
                 </div>
               </div>
 
-              {activeConversation && contactTags.length > 0 && (
-                <div>
-                  <span className="block text-ink-soft font-bold uppercase tracking-wider mb-2 text-sm">
-                    Tags
-                  </span>
-                  <div className="space-y-2">
-                    {contactTags.map((tag) => (
-                      <label
-                        key={tag.id}
-                        className="flex items-center gap-2 text-sm text-ink cursor-pointer"
+              {activeConversation &&
+                (contactTags.length > 0 || activeWorkspace?.role === "ADMIN") && (
+                  <div>
+                    <span className="block text-ink-soft font-bold uppercase tracking-wider mb-2 text-sm">
+                      Tags
+                    </span>
+                    <div className="space-y-2">
+                      {contactTags.map((tag) => (
+                        <label
+                          key={tag.id}
+                          className="flex items-center gap-2 text-sm text-ink cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={tag.applied}
+                            onChange={() => void toggleContactTag(tag)}
+                          />
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: tag.color }}
+                          />
+                          {tag.name}
+                        </label>
+                      ))}
+                    </div>
+                    {activeWorkspace?.role === "ADMIN" && (
+                      <form
+                        className="mt-3 flex flex-wrap gap-2"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void createContactTag();
+                        }}
                       >
+                        <label className="sr-only" htmlFor="new-contact-tag">
+                          Nome da nova tag
+                        </label>
                         <input
-                          type="checkbox"
-                          checked={tag.applied}
-                          onChange={() => void toggleContactTag(tag)}
+                          id="new-contact-tag"
+                          value={newTagName}
+                          onChange={(event) => setNewTagName(event.target.value)}
+                          maxLength={50}
+                          placeholder="Nova tag"
+                          className="h-11 min-w-0 flex-1 bubble border border-line bg-canvas px-3 text-base"
                         />
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: tag.color }}
-                        />
-                        {tag.name}
-                      </label>
-                    ))}
+                        <button
+                          type="submit"
+                          disabled={isCreatingTag || !newTagName.trim()}
+                          className="h-11 bubble border border-action/30 bg-action/15 px-3 text-sm font-bold text-ink disabled:opacity-50"
+                        >
+                          {isCreatingTag ? "Salvando…" : "Criar tag"}
+                        </button>
+                      </form>
+                    )}
+                    {tagError && <p className="mt-2 text-sm text-danger">{tagError}</p>}
                   </div>
-                </div>
-              )}
+                )}
 
               {activeConversation && (
                 <>

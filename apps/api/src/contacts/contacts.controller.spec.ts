@@ -6,6 +6,7 @@ import { ContactsService } from "./contacts.service";
 describe("ContactsController", () => {
   const makeController = () => {
     const service = {
+      createTag: vi.fn(),
       listContacts: vi.fn(),
       getContactById: vi.fn(),
       mergeContacts: vi.fn(),
@@ -21,6 +22,26 @@ describe("ContactsController", () => {
 
   const workspace = { id: "workspace-1" };
   const req = { membership: { role: WorkspaceRole.MANAGER } };
+
+  it("creates a tag using the active workspace", async () => {
+    const { controller, service } = makeController();
+
+    await controller.createTag(workspace as never, { name: " Quente " });
+
+    expect(service.createTag).toHaveBeenCalledWith("workspace-1", " Quente ");
+  });
+
+  it("rejects empty and oversized tag names", async () => {
+    const { controller, service } = makeController();
+
+    await expect(controller.createTag(workspace as never, { name: "  " })).rejects.toThrow(
+      "Informe um nome de tag de até 50 caracteres",
+    );
+    await expect(
+      controller.createTag(workspace as never, { name: "x".repeat(51) }),
+    ).rejects.toThrow("Informe um nome de tag de até 50 caracteres");
+    expect(service.createTag).not.toHaveBeenCalled();
+  });
 
   it("uses workspace from guard for contact list and ignores external workspaceId", async () => {
     const { controller, service } = makeController();

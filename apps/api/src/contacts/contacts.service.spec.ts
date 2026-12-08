@@ -61,7 +61,7 @@ vi.mock("@linyo/database", async (importOriginal) => {
         findMany: vi.fn(),
         updateMany: vi.fn(),
       },
-      tag: { findMany: vi.fn() },
+      tag: { create: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
       contactTag: { deleteMany: vi.fn(), createMany: vi.fn() },
       $transaction: vi.fn(),
     },
@@ -218,6 +218,32 @@ describe("ContactsService", () => {
       select: { id: true },
     });
     expect(tx.contactTag.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("creates a trimmed tag in the active workspace", async () => {
+    vi.mocked(prisma.tag.findFirst).mockResolvedValueOnce(null);
+    vi.mocked(prisma.tag.create).mockResolvedValueOnce({ id: "tag-a", name: "Quente" } as never);
+
+    await expect(service.createTag("workspace-a", " Quente ")).resolves.toMatchObject({
+      id: "tag-a",
+      name: "Quente",
+    });
+    expect(prisma.tag.findFirst).toHaveBeenCalledWith({
+      where: { workspaceId: "workspace-a", name: "Quente", deletedAt: null },
+      select: { id: true },
+    });
+    expect(prisma.tag.create).toHaveBeenCalledWith({
+      data: { workspaceId: "workspace-a", name: "Quente" },
+    });
+  });
+
+  it("rejects a duplicate active tag in the same workspace", async () => {
+    vi.mocked(prisma.tag.findFirst).mockResolvedValueOnce({ id: "tag-a" } as never);
+
+    await expect(service.createTag("workspace-a", "Quente")).rejects.toThrow(
+      "Já existe uma tag com esse nome",
+    );
+    expect(prisma.tag.create).not.toHaveBeenCalled();
   });
 
   it("should safely update an existing contact without overwriting filled fields like name/email", async () => {

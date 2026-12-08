@@ -104,6 +104,16 @@ export class MessagesController {
       req.membership.role,
     );
 
+    if (req.membership.role === WorkspaceRole.SELLER && conversation.assigneeId === null) {
+      await this.conversationsService.assignConversation(
+        conversation.id,
+        workspace.id,
+        user.id,
+        req.membership.role,
+        user.id,
+      );
+    }
+
     const message = await this.messagesService.createOutboundTextMessage({
       workspaceId: workspace.id,
       whatsappAccountId: conversation.whatsappAccountId,

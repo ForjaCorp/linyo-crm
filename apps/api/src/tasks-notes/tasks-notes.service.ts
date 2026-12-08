@@ -8,6 +8,15 @@ import {
 
 type LinkInput = { contactId?: string; dealId?: string; conversationId?: string };
 type Actor = { workspaceId: string; userId: string; role: WorkspaceRole };
+export const NOTE_ATTACHMENT_MAX_SIZE = 5 * 1024 * 1024;
+export const NOTE_ATTACHMENT_MIME_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "text/plain",
+] as const;
+type AttachmentFile = { originalname: string; mimetype: string; buffer: Buffer };
 
 @Injectable()
 export class TasksNotesService {
@@ -66,7 +75,75 @@ export class TasksNotesService {
       }),
       prisma.timelineEvent.count({ where }),
     ]);
-    return { items, total, page, pageSize };
+    const noteIds = items
+      .map((event) => (event.metadata as { noteId?: string } | null)?.noteId)
+      .filter((id): id is string => Boolean(id));
+    const attachments = noteIds.length
+      ? await prisma.noteAttachment.findMany({
+          where: { workspaceId: actor.workspaceId, noteId: { in: noteIds } },
+          select: { id: true, noteId: true, fileName: true, mimeType: true, size: true },
+          orderBy: { createdAt: "asc" },
+        })
+      : [];
+    return {
+      items: items.map((event) => ({
+        ...event,
+        attachments: attachments.filter(
+          (attachment) =>
+            attachment.noteId === (event.metadata as { noteId?: string } | null)?.noteId,
+        ),
+      })),
+      total,
+      page,
+      pageSize,
+    };
+  }
+
+  async addNoteAttachment(actor: Actor, noteId: string, file: AttachmentFile | undefined) {
+    if (!file) throw new BadRequestException("Selecione um arquivo.");
+    if (file.buffer.byteLength > NOTE_ATTACHMENT_MAX_SIZE)
+      throw new BadRequestException("O arquivo deve ter no máximo 5 MB.");
+    if (!(NOTE_ATTACHMENT_MIME_TYPES as readonly string[]).includes(file.mimetype))
+      throw new BadRequestException("Tipo de arquivo não permitido.");
+    const note = await prisma.note.findFirst({
+      where: { id: noteId, workspaceId: actor.workspaceId, deletedAt: null },
+      select: { id: true, createdByUserId: true },
+    });
+    if (!note) throw new NotFoundException("Nota não encontrada");
+    if (note.createdByUserId !== actor.userId && actor.role !== WorkspaceRole.ADMIN)
+      throw new ForbiddenException("Somente o autor ou um administrador pode anexar arquivos");
+    return prisma.noteAttachment.create({
+      data: {
+        workspaceId: actor.workspaceId,
+        noteId: note.id,
+        fileName: safeAttachmentName(file.originalname),
+        mimeType: file.mimetype,
+        size: file.buffer.byteLength,
+        data: Uint8Array.from(file.buffer),
+      },
+      select: { id: true, noteId: true, fileName: true, mimeType: true, size: true },
+    });
+  }
+
+  async getNoteAttachment(workspaceId: string, id: string) {
+    const attachment = await prisma.noteAttachment.findFirst({
+      where: { id, workspaceId },
+      select: { fileName: true, mimeType: true, data: true },
+    });
+    if (!attachment) throw new NotFoundException("Anexo não encontrado");
+    return attachment;
+  }
+
+  async deleteNoteAttachment(actor: Actor, id: string) {
+    const attachment = await prisma.noteAttachment.findFirst({
+      where: { id, workspaceId: actor.workspaceId },
+      select: { id: true, note: { select: { createdByUserId: true } } },
+    });
+    if (!attachment) throw new NotFoundException("Anexo não encontrado");
+    if (attachment.note.createdByUserId !== actor.userId && actor.role !== WorkspaceRole.ADMIN)
+      throw new ForbiddenException("Somente o autor ou um administrador pode remover este anexo");
+    await prisma.noteAttachment.deleteMany({ where: { id, workspaceId: actor.workspaceId } });
+    return { deleted: true };
   }
 
   async listTasks(actor: Actor, status?: string, contactId?: string) {
@@ -149,7 +226,10 @@ export class TasksNotesService {
     if (!note) throw new NotFoundException("Nota não encontrada");
     if (note.createdByUserId !== actor.userId && actor.role !== WorkspaceRole.ADMIN)
       throw new ForbiddenException("Somente o autor ou um administrador pode remover esta nota");
-    await prisma.note.update({ where: { id }, data: { deletedAt: new Date() } });
+    await prisma.$transaction([
+      prisma.note.update({ where: { id }, data: { deletedAt: new Date() } }),
+      prisma.noteAttachment.deleteMany({ where: { workspaceId: actor.workspaceId, noteId: id } }),
+    ]);
     return { deleted: true };
   }
 
@@ -333,4 +413,16 @@ export class TasksNotesService {
     }
     return link;
   }
+}
+
+function safeAttachmentName(name: string) {
+  const value = name
+    .replace(/\\/g, "/")
+    .split("/")
+    .at(-1)
+    ?.replace(/\p{Cc}/gu, "")
+    .replace(/["']/g, "")
+    .trim()
+    .slice(0, 180);
+  return value && value !== "." && value !== ".." ? value : "anexo";
 }

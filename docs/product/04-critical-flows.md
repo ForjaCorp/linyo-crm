@@ -2053,7 +2053,7 @@ Falha ao iniciar uma conexão WhatsApp deve mostrar uma mensagem útil em PT-BR,
 5. Ao concluir ou alterar uma tarefa, o backend grava a mudança e um evento de timeline na mesma transação.
 6. Atraso é indicado visualmente quando o vencimento passou e a tarefa ainda está pendente; não há notificação externa.
 
-Toda leitura e alteração valida `workspace_id`. Um contato, oportunidade, conversa ou responsável de outro workspace é rejeitado. Anexos em notas aguardam a implantação do storage de arquivos prevista no EPIC-00.
+Toda leitura e alteração valida `workspace_id`. Um contato, oportunidade, conversa ou responsável de outro workspace é rejeitado. O autor da nota ou um administrador pode enviar arquivos PDF, JPEG, PNG, WebP ou texto simples de até 5 MB cada. Os bytes ficam no Postgres até a implantação do storage de arquivos; downloads são autenticados e enviados como anexo, e a exclusão segue a autoria da nota ou permissão de administrador.
 
 ## Recuperação e troca de sessão WhatsApp
 

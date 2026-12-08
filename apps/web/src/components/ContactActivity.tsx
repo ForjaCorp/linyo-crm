@@ -1,7 +1,16 @@
 "use client";
 
 import { useAuth } from "@/context/auth-context";
-import { Check, ListTodo, Loader2, Plus, StickyNote } from "lucide-react";
+import {
+  Check,
+  Download,
+  ListTodo,
+  Loader2,
+  Paperclip,
+  Plus,
+  StickyNote,
+  Trash2,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 type Event = {
@@ -12,6 +21,7 @@ type Event = {
   createdAt: string;
   actor?: { id: string; name: string } | null;
   metadata?: { noteId?: string } | null;
+  attachments?: { id: string; noteId: string; fileName: string; size: number }[];
 };
 type Task = {
   id: string;
@@ -27,6 +37,8 @@ export function ContactActivity({ contactId }: { contactId: string }) {
   const [events, setEvents] = useState<Event[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [note, setNote] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [attachmentNoteId, setAttachmentNoteId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [assignee, setAssignee] = useState("");
@@ -61,6 +73,19 @@ export function ContactActivity({ contactId }: { contactId: string }) {
   }, [refresh]);
 
   async function submit(kind: "note" | "task") {
+    if (kind === "note" && attachmentNoteId) {
+      setError("Envie os anexos pendentes antes de registrar outra nota.");
+      return;
+    }
+    if (
+      kind === "note" &&
+      files.some(
+        (file) => file.size > 5 * 1024 * 1024 || !NOTE_ATTACHMENT_TYPES.includes(file.type),
+      )
+    ) {
+      setError("Use arquivos PDF, JPG, PNG, WebP ou TXT de até 5 MB.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -80,8 +105,16 @@ export function ContactActivity({ contactId }: { contactId: string }) {
       });
       if (!response.ok)
         throw new Error("Não foi possível salvar. Confira os dados e tente novamente.");
-      if (kind === "note") setNote("");
-      else {
+      if (kind === "note") {
+        const created = (await response.json()) as { id: string };
+        setNote("");
+        if (files.length) {
+          setAttachmentNoteId(created.id);
+          await uploadNoteAttachments(created.id, files);
+          setAttachmentNoteId(null);
+          setFiles([]);
+        }
+      } else {
         setTitle("");
         setDueAt("");
         setAssignee("");
@@ -89,6 +122,39 @@ export function ContactActivity({ contactId }: { contactId: string }) {
       await refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Erro ao salvar.");
+      if (kind === "note") await refresh().catch(() => undefined);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function uploadNoteAttachments(noteId: string, selectedFiles: File[]) {
+    for (const [index, file] of selectedFiles.entries()) {
+      const form = new FormData();
+      form.append("file", file);
+      const upload = await apiFetch(`/v1/notes/${noteId}/attachments`, {
+        method: "POST",
+        body: form,
+      });
+      if (!upload.ok) {
+        setFiles(selectedFiles.slice(index));
+        throw new Error("A nota foi salva, mas não foi possível enviar um anexo.");
+      }
+    }
+    setFiles([]);
+  }
+
+  async function retryNoteAttachments() {
+    if (!attachmentNoteId) return;
+    setBusy(true);
+    setError("");
+    try {
+      await uploadNoteAttachments(attachmentNoteId, files);
+      setAttachmentNoteId(null);
+      setFiles([]);
+      await refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Não foi possível enviar os anexos.");
     } finally {
       setBusy(false);
     }
@@ -132,6 +198,29 @@ export function ContactActivity({ contactId }: { contactId: string }) {
     await refresh();
   }
 
+  async function downloadAttachment(attachmentId: string, fileName: string) {
+    const response = await apiFetch(`/v1/notes/attachments/${attachmentId}`);
+    if (!response.ok) {
+      setError("Não foi possível baixar o anexo.");
+      return;
+    }
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function removeAttachment(id: string) {
+    const response = await apiFetch(`/v1/notes/attachments/${id}`, { method: "DELETE" });
+    if (!response.ok) {
+      setError("Não foi possível remover o anexo.");
+      return;
+    }
+    await refresh();
+  }
+
   return (
     <section className="space-y-5 bubble border border-line bg-surface/20 p-5 ">
       <div>
@@ -167,13 +256,37 @@ export function ContactActivity({ contactId }: { contactId: string }) {
             className="w-full bubble border border-line bg-canvas p-3 text-sm outline-none focus:border-action"
             placeholder="Registre um detalhe importante da conversa"
           />
+          <label className="block text-sm text-ink">
+            Anexos (até 5 MB cada)
+            <input
+              aria-label="Anexar arquivos à nota"
+              type="file"
+              multiple
+              accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain"
+              onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
+              className="mt-1 block w-full text-sm text-ink file:mr-3 file:min-h-11 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:text-sm"
+            />
+          </label>
+          {files.length ? (
+            <p className="text-sm text-ink-soft">{files.map((file) => file.name).join(", ")}</p>
+          ) : null}
           <button
             type="submit"
-            disabled={busy || !note.trim()}
+            disabled={busy || !note.trim() || Boolean(attachmentNoteId)}
             className="bubble bg-action px-4 py-2 text-sm font-semibold disabled:opacity-50"
           >
             Salvar nota
           </button>
+          {attachmentNoteId ? (
+            <button
+              type="button"
+              onClick={() => void retryNoteAttachments()}
+              disabled={busy || !files.length}
+              className="bubble border border-line px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              Tentar enviar anexos novamente
+            </button>
+          ) : null}
         </form>
         <form
           className="space-y-3 bubble border border-line p-4"
@@ -293,6 +406,38 @@ export function ContactActivity({ contactId }: { contactId: string }) {
                     <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{event.description}</p>
                   )
                 ) : null}
+                {event.attachments?.length ? (
+                  <ul className="mt-2 space-y-1">
+                    {event.attachments.map((attachment) => (
+                      <li key={attachment.id} className="flex flex-wrap items-center gap-2 text-sm">
+                        <Paperclip aria-hidden="true" className="h-4 w-4" />
+                        <span>
+                          {attachment.fileName} ({formatFileSize(attachment.size)})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void downloadAttachment(attachment.id, attachment.fileName)
+                          }
+                          aria-label={`Baixar ${attachment.fileName}`}
+                          className="inline-flex min-h-11 items-center gap-1 px-2 text-ink hover:underline"
+                        >
+                          <Download className="h-4 w-4" /> Baixar
+                        </button>
+                        {event.actor?.id === crmUser?.id || activeWorkspace?.role === "ADMIN" ? (
+                          <button
+                            type="button"
+                            onClick={() => void removeAttachment(attachment.id)}
+                            aria-label={`Remover ${attachment.fileName}`}
+                            className="inline-flex min-h-11 items-center gap-1 px-2 text-danger hover:underline"
+                          >
+                            <Trash2 className="h-4 w-4" /> Remover
+                          </button>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 {event.metadata?.noteId &&
                 (event.actor?.id === crmUser?.id || activeWorkspace?.role === "ADMIN") ? (
                   <div className="mt-2 flex gap-3 text-sm">
@@ -380,4 +525,18 @@ export function ContactActivity({ contactId }: { contactId: string }) {
       </div>
     </section>
   );
+}
+
+const NOTE_ATTACHMENT_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "text/plain",
+];
+
+function formatFileSize(size: number) {
+  return size < 1024 * 1024
+    ? `${Math.ceil(size / 1024)} KB`
+    : `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }

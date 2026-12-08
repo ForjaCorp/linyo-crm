@@ -773,6 +773,10 @@ generate signed URLs
 associate files with messages/imports
 ```
 
+Note attachments currently keep files of up to 5 MB in Postgres because no
+object storage service is configured. This is a temporary shortcut; migrate
+those bytes to R2 when storage is available. Other binary files follow R2.
+
 ---
 
 ## 8.15 `RealtimeModule`
@@ -825,7 +829,8 @@ Rules:
 - Use migrations for every schema change.
 - Prefer relational structure for core CRM data.
 - JSONB can be used for flexible fields and raw payloads.
-- Do not store binary files in Postgres.
+- Keep binary files in R2, except note attachments up to 5 MB while object
+  storage is not configured; migrate those bytes to R2 when it is available.
 
 ---
 
@@ -1467,7 +1472,7 @@ call Evolution directly from random modules
 skip workspace_id in tenant-owned data
 process imports synchronously in a request
 send outgoing webhooks synchronously as part of main action
-store files in Postgres
+store note attachments up to 5 MB in Postgres as a temporary shortcut
 commit secrets
 connect local MCPs to production
 expose Evolution publicly without protection

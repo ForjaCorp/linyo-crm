@@ -197,7 +197,7 @@ export default function DashboardLayout({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="relative z-40 flex min-h-16 items-center justify-between border-b border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-4 py-3 md:px-8 md:py-4">
+          <header className="max-md:[body:has([data-chat-open])_&]:hidden relative z-40 flex min-h-16 items-center justify-between border-b border-border-brand bg-brand-purple-dark/85 backdrop-blur-xl px-4 py-3 md:px-8 md:py-4">
             <div className="flex min-w-0 items-center">
               <button
                 onClick={() => router.push("/select-workspace")}
@@ -310,7 +310,7 @@ export default function DashboardLayout({
           </header>
 
           <main
-            className={`flex-1 bg-brand-purple-dark/40 ${isInbox ? "min-h-0 overflow-hidden pb-16 md:pb-0" : "overflow-auto"}`}
+            className={`flex-1 bg-brand-purple-dark/40 ${isInbox ? "min-h-0 overflow-hidden pb-16 md:pb-0 max-md:[body:has([data-chat-open])_&]:pb-0" : "overflow-auto"}`}
           >
             <div
               className={
@@ -327,7 +327,7 @@ export default function DashboardLayout({
 
       <nav
         aria-label="Navegação móvel"
-        className="fixed bottom-0 left-0 right-0 z-50 flex h-16 items-center border-t border-border-brand/45 bg-brand-purple-dark/95 px-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.5)] md:hidden"
+        className="max-md:[body:has([data-chat-open])_&]:hidden fixed bottom-0 left-0 right-0 z-50 flex h-16 items-center border-t border-border-brand/45 bg-brand-purple-dark/95 px-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.5)] md:hidden"
       >
         <button
           type="button"

@@ -53,21 +53,22 @@ test("mantém o chat utilizável em larguras responsivas do inbox", async ({ pag
     expect(chatWidth, `largura do chat em ${width}px`).toBeGreaterThanOrEqual(360);
     expect(documentWidth, `scroll horizontal em ${width}px`).toBeLessThanOrEqual(width);
     if (width === 360) {
-      const composer = await page.getByPlaceholder("Digite uma mensagem...").boundingBox();
-      const mobileNavigation = await page
-        .getByRole("button", { name: "Todas as áreas" })
-        .boundingBox();
-      if (!composer || !mobileNavigation) {
-        throw new Error("Composer ou navegação móvel não encontrado no viewport de 360px");
+      // On phones the app bars give way to the conversation.
+      await expect(page.getByRole("button", { name: "Todas as áreas" })).toBeHidden();
+      await expect(page.getByRole("button", { name: "Buscar" })).toBeHidden();
+      for (const name of ["Voltar para lista de conversas", "Ações da conversa"]) {
+        const target = await page.getByRole("button", { name }).boundingBox();
+        expect(target?.height, name).toBeGreaterThanOrEqual(44);
       }
-      expect(composer.y + composer.height).toBeLessThanOrEqual(mobileNavigation.y);
     }
     await page.screenshot({ path: `test-results/inbox/inbox-${width}.png`, fullPage: true });
   }
 
   await page.setViewportSize({ width: 360, height: 800 });
-  const panelTrigger = page.getByRole("button", { name: "Abrir ficha do contato" });
+  const panelTrigger = page.getByRole("button", { name: "Ações da conversa" });
   await panelTrigger.click();
+  await page.screenshot({ path: "test-results/inbox/inbox-360-acoes.png" });
+  await page.getByRole("button", { name: "Ficha do contato" }).click();
   const contactPanel = page.getByRole("dialog", { name: "Ficha do contato" });
   await expect(contactPanel.getByRole("button", { name: "Arquivar conversa" })).toBeVisible();
   await page.keyboard.press("Escape");

@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Clock,
+  EllipsisVertical,
   Inbox,
   Loader2,
   MessageSquare,
@@ -1168,17 +1169,19 @@ function InboxContent() {
       {/* COLUMN 2: MESSAGE THREAD */}
       <section
         aria-label="Conversa ativa"
+        // The dashboard layout hides its own bars on phones while this is present.
+        data-chat-open={activeConversation ? "" : undefined}
         className={`min-w-0 flex-1 flex-col bg-brand-purple-dark/20 relative ${activeConversation ? "flex" : "hidden xl:flex"}`}
       >
         {activeConversation ? (
           <>
             {/* Thread Header */}
-            <div className="flex items-center justify-between border-b border-border-brand/40 p-4 flex-none bg-brand-purple-dark/45">
-              <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-2 border-b border-border-brand/40 p-2 md:p-4 flex-none bg-brand-purple-dark/45">
+              <div className="flex items-center gap-2 md:gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={() => setActiveConversationId(null)}
-                  className="mr-1 rounded-lg p-1.5 text-brand-white-muted hover:bg-brand-purple-light/40 hover:text-brand-white xl:hidden cursor-pointer"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-brand-white-muted hover:bg-brand-purple-light/40 hover:text-brand-white xl:hidden cursor-pointer"
                   aria-label="Voltar para lista de conversas"
                 >
                   <ArrowLeft className="h-5 w-5" />
@@ -1196,11 +1199,59 @@ function InboxContent() {
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                popoverTarget="chat-actions"
+                aria-label="Ações da conversa"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-brand-white hover:bg-brand-purple-light/40 md:hidden"
+              >
+                <EllipsisVertical className="h-5 w-5" />
+              </button>
+              <div
+                id="chat-actions"
+                popover="auto"
+                className="fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-none rounded-t-2xl border-t border-border-brand bg-brand-purple-dark p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-brand-white shadow-2xl backdrop:bg-black/60 md:hidden"
+              >
+                {[
+                  {
+                    label: "Ficha do contato",
+                    icon: User,
+                    run: () => setIsContactPanelOpen(true),
+                  },
+                  {
+                    label: "Qualificar oportunidade",
+                    icon: Target,
+                    run: handleQualifyConversation,
+                    disabled: isQualifying,
+                  },
+                  { label: "Fechar conversa", icon: X, run: handleCloseActiveConversation },
+                ].map(({ label, icon: Icon, run, disabled }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={disabled}
+                    popoverTarget="chat-actions"
+                    popoverTargetAction="hide"
+                    onClick={() => {
+                      contactPanelTriggerRef.current = document.querySelector<HTMLButtonElement>(
+                        '[aria-label="Ações da conversa"]',
+                      );
+                      void run();
+                    }}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-lg px-4 text-base hover:bg-brand-purple-light/40 disabled:opacity-50"
+                  >
+                    <Icon className="h-5 w-5 text-brand-orange" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="hidden items-center gap-1.5 shrink-0 md:flex">
                 <button
-                  ref={contactPanelTriggerRef}
                   type="button"
-                  onClick={() => setIsContactPanelOpen(true)}
+                  onClick={(event) => {
+                    contactPanelTriggerRef.current = event.currentTarget;
+                    setIsContactPanelOpen(true);
+                  }}
                   className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 p-2 text-brand-white transition hover:bg-brand-purple-light/45 xl:hidden"
                   aria-label="Abrir ficha do contato"
                   aria-haspopup="dialog"
@@ -1224,11 +1275,11 @@ function InboxContent() {
                 <button
                   type="button"
                   onClick={handleCloseActiveConversation}
-                  className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 p-2 sm:px-3.5 sm:py-1.5 text-xs font-bold text-brand-white transition hover:bg-brand-purple-light/45 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer font-heading gap-1 sm:gap-1.5"
+                  className="inline-flex items-center justify-center rounded-xl border border-border-brand bg-brand-purple-light/20 px-3.5 py-1.5 text-xs font-bold text-brand-white transition hover:bg-brand-purple-light/45 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer font-heading gap-1.5"
                   title="Fechar conversa"
                 >
                   <X className="h-3.5 w-3.5 text-brand-white-muted" />
-                  <span className="hidden sm:inline">Fechar</span>
+                  <span>Fechar</span>
                 </button>
               </div>
             </div>
@@ -1429,12 +1480,12 @@ function InboxContent() {
                     onKeyDown={handleKeyDown}
                     disabled={isSending}
                     placeholder="Digite uma mensagem..."
-                    className="min-w-0 flex-1 rounded-xl border border-border-brand bg-brand-purple-dark/80 px-4 text-sm text-brand-white placeholder-brand-purple-muted outline-none focus:border-brand-orange disabled:opacity-50 transition-colors h-10"
+                    className="min-w-0 flex-1 rounded-xl border border-border-brand bg-brand-purple-dark/80 px-4 text-base md:text-sm text-brand-white placeholder-brand-purple-muted outline-none focus:border-brand-orange disabled:opacity-50 transition-colors h-11"
                   />
                   <button
                     type="submit"
                     disabled={isSending || !newMessageText.trim()}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition shrink-0 cursor-pointer"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition shrink-0 cursor-pointer"
                     title="Enviar mensagem"
                     aria-label="Enviar mensagem"
                   >
@@ -1550,7 +1601,7 @@ function InboxContent() {
                       !isWhatsAppConnected(whatsappAccounts)
                     }
                     placeholder="Digite a primeira mensagem..."
-                    className="min-w-0 flex-1 rounded-xl border border-border-brand bg-brand-purple-dark/80 px-4 text-sm text-brand-white placeholder-brand-purple-muted outline-none focus:border-brand-orange disabled:opacity-50 transition-colors h-10"
+                    className="min-w-0 flex-1 rounded-xl border border-border-brand bg-brand-purple-dark/80 px-4 text-base md:text-sm text-brand-white placeholder-brand-purple-muted outline-none focus:border-brand-orange disabled:opacity-50 transition-colors h-11"
                   />
                   <button
                     type="submit"
@@ -1560,7 +1611,7 @@ function InboxContent() {
                       !startModeContact.phoneE164 ||
                       !isWhatsAppConnected(whatsappAccounts)
                     }
-                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition shrink-0 cursor-pointer"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-r from-brand-orange to-amber-600 text-brand-white shadow hover:from-brand-orange-hover hover:to-amber-700 disabled:opacity-50 disabled:hover:from-brand-orange transition shrink-0 cursor-pointer"
                     title="Enviar mensagem"
                     aria-label="Enviar mensagem"
                   >

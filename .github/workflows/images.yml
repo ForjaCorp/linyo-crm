@@ -22,7 +22,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [api, worker, web]
+        include:
+          - { target: api, app: wzrrx1yxryfxnwif2yrcpejn }
+          - { target: worker, app: mk80sgdcs2mnoxskkzrvngsh }
+          - { target: web, app: eqjumst52zuntgsok4rnw2y8 }
     services:
       postgres:
         image: postgres:16-alpine
@@ -83,6 +86,20 @@ jobs:
           done
           docker logs app
           exit 1
+      - name: Check the pull-only Dockerfile Coolify uses
+        if: env.SKIP != 'true'
+        run: >-
+          docker buildx build --builder default -f deploy/${{ matrix.target }}.Dockerfile
+          --build-arg SOURCE_COMMIT=${{ github.sha }} .
       - name: Push
         if: env.PUSH == 'true' && env.SKIP != 'true'
         run: docker push --all-tags "ghcr.io/forjacorp/linyo-${{ matrix.target }}"
+      - name: Ask Coolify to deploy
+        if: env.PUSH == 'true' && env.SKIP != 'true' && github.ref == 'refs/heads/main'
+        env:
+          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP: ${{ matrix.app }}
+        run: |
+          if [ -z "$COOLIFY_TOKEN" ]; then echo "COOLIFY_TOKEN not set; skipping"; exit 0; fi
+          curl -fsS -X POST "$COOLIFY_URL/api/v1/deploy?uuid=$APP" -H "Authorization: Bearer $COOLIFY_TOKEN"

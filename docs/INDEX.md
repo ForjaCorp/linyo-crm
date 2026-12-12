@@ -274,11 +274,11 @@ Use this when changing:
 docs/engineering/06-work-management.md
 ```
 
-Repository backlog and Linear coordination rules.
+Repository backlog and GitHub Issues coordination rules.
 
 Use this when:
 
-* creating or updating Linear projects or issues;
+* creating or updating GitHub issues;
 * changing backlog scope or delivery status;
 * assigning, prioritizing or planning documented work.
 

@@ -22,7 +22,7 @@ Agent files point to docs instead of copying them.
 
 Statuses are `planned`, `in_progress`, `blocked`, `done`, `deferred`. The epic's
 `Status` field is authoritative: keep no second list of active epics and do not
-mirror Linear state.
+mirror issue tracker state.
 
 ## Stop conditions
 

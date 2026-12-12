@@ -23,7 +23,7 @@ Any change to what a user sees or touches loads
 
 ## Read before acting
 
-- Linear work: `docs/engineering/06-work-management.md`.
+- Issue and work tracking (GitHub Issues): `docs/engineering/06-work-management.md`.
 - Provisioning, deploying, diagnosing or recovering production:
   `docs/engineering/07-production-deployment-runbook.md`. It is the as-built
   Coolify procedure; planning inventories and local Compose files are not.
